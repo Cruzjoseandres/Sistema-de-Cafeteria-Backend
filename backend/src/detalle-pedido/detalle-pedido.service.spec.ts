@@ -27,6 +27,7 @@ describe('DetallePedidoService', () => {
   });
 
   it('rejects reducing cantidad below already-delivered cantidad_entregada', async () => {
+    let qbCall = 0;
     const mockManager = {
       findOne: jest.fn().mockResolvedValue({
         id: 5,
@@ -36,13 +37,24 @@ describe('DetallePedidoService', () => {
         producto: { precio: 10 },
         cuenta: { id: 1 },
       }),
-      createQueryBuilder: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnThis(),
-        addSelect: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        orderBy: jest.fn().mockReturnThis(),
-        setLock: jest.fn().mockReturnThis(),
-        getRawMany: jest.fn().mockResolvedValue([{ id: 1, estadoId: 1 }]),
+      createQueryBuilder: jest.fn().mockImplementation(() => {
+        qbCall += 1;
+        if (qbCall === 1) {
+          return {
+            select: jest.fn().mockReturnThis(),
+            where: jest.fn().mockReturnThis(),
+            andWhere: jest.fn().mockReturnThis(),
+            getRawOne: jest.fn().mockResolvedValue({ cuentaId: 1 }),
+          };
+        }
+        return {
+          select: jest.fn().mockReturnThis(),
+          addSelect: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          orderBy: jest.fn().mockReturnThis(),
+          setLock: jest.fn().mockReturnThis(),
+          getRawMany: jest.fn().mockResolvedValue([{ id: 1, estadoId: 1 }]),
+        };
       }),
       query: jest.fn().mockResolvedValue([{ id: 1, estadoId: 1 }]),
       save: jest.fn(),

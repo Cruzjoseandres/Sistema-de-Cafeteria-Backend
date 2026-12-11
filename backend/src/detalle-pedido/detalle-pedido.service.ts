@@ -114,11 +114,21 @@ export class DetallePedidoService {
 
   async update(id: number, updateDetallePedidoDto: UpdateDetallePedidoDto) {
     return this.dataSource.transaction(async manager => {
-      const detalle = await manager.findOne(DetallePedido, { where: { id, D_E_L_E_T_E_D: false }, relations: ['producto', 'cuenta'] });
-      if (!detalle) throw new NotFoundException(`Detalle #${id} no encontrado`);
-      const [cuenta] = await this.lockAccounts(manager, [detalle.cuenta.id]);
+      const ref = await manager
+        .createQueryBuilder(DetallePedido, 'dp')
+        .select('dp.id_cuenta', 'cuentaId')
+        .where('dp.id = :id', { id })
+        .andWhere('dp.D_E_L_E_T_E_D = false')
+        .getRawOne<{ cuentaId: number }>();
+      if (!ref?.cuentaId) throw new NotFoundException(`Detalle #${id} no encontrado`);
+      const [cuenta] = await this.lockAccounts(manager, [Number(ref.cuentaId)]);
       if (!cuenta) throw new NotFoundException('Cuenta no encontrada');
       if (cuenta.estadoId === 3) throw new BadRequestException('La cuenta ya fue pagada');
+
+      // Re-leer el detalle DESPUÉS de adquirir el bloqueo sobre la cuenta
+      const detalle = await manager.findOne(DetallePedido, { where: { id, D_E_L_E_T_E_D: false }, relations: ['producto', 'cuenta'] });
+      if (!detalle) throw new NotFoundException(`Detalle #${id} no encontrado`);
+
       const quantityChanged = updateDetallePedidoDto.cantidad !== undefined;
       const finalCantidad = quantityChanged ? Number(updateDetallePedidoDto.cantidad) : Number(detalle.cantidad);
       if (finalCantidad < 1) throw new BadRequestException('La cantidad debe ser al menos 1');
@@ -147,12 +157,32 @@ export class DetallePedidoService {
   async bulkUpdateEntrega(items: { id: number; cantidad_entregada: number }[]) {
     if (!items || items.length === 0) return { updated: 0 };
     return this.dataSource.transaction(async manager => {
+      const detailIds = Array.from(new Set(items.map(i => Number(i.id))));
+      const refs = await manager
+        .createQueryBuilder(DetallePedido, 'dp')
+        .select('dp.id', 'id')
+        .addSelect('dp.id_cuenta', 'cuentaId')
+        .where('dp.id IN (:...detailIds)', { detailIds })
+        .andWhere('dp.D_E_L_E_T_E_D = false')
+        .getRawMany<{ id: number; cuentaId: number }>();
+
+      const refMap = new Map(refs.map(r => [Number(r.id), Number(r.cuentaId)]));
+      for (const id of detailIds) {
+        if (!refMap.has(id)) throw new NotFoundException(`Detalle #${id} no encontrado`);
+      }
+
+      // Bloquear TODAS las cuentas involucradas en orden ascendente ANTES de leer detalles
+      const uniqueCuentaIds = Array.from(new Set(refs.map(r => Number(r.cuentaId)))).sort((a, b) => a - b);
+      const lockedAccounts = await this.lockAccounts(manager, uniqueCuentaIds);
+      const accountEstadoMap = new Map(lockedAccounts.map(c => [Number(c.id), Number(c.estadoId)]));
+
       for (const { id, cantidad_entregada } of items) {
-        const detalle = await manager.findOne(DetallePedido, { where: { id, D_E_L_E_T_E_D: false }, relations: ['cuenta'] });
+        const cuentaId = refMap.get(Number(id))!;
+        if (!accountEstadoMap.has(cuentaId)) throw new NotFoundException('Cuenta no encontrada');
+        if (accountEstadoMap.get(cuentaId) === 3) throw new BadRequestException('La cuenta ya fue pagada');
+
+        const detalle = await manager.findOne(DetallePedido, { where: { id: Number(id), D_E_L_E_T_E_D: false } });
         if (!detalle) throw new NotFoundException(`Detalle #${id} no encontrado`);
-        const [cuenta] = await this.lockAccounts(manager, [detalle.cuenta.id]);
-        if (!cuenta) throw new NotFoundException('Cuenta no encontrada');
-        if (cuenta.estadoId === 3) throw new BadRequestException('La cuenta ya fue pagada');
         const delivered = Number(cantidad_entregada);
         if (delivered < 0 || delivered > detalle.cantidad) throw new BadRequestException('La cantidad entregada debe estar entre 0 y la cantidad solicitada');
         detalle.cantidad_entregada = delivered;
@@ -164,11 +194,19 @@ export class DetallePedidoService {
 
   async remove(id: number) {
     return this.dataSource.transaction(async manager => {
-      const detalle = await manager.findOne(DetallePedido, { where: { id, D_E_L_E_T_E_D: false }, relations: ['cuenta'] });
-      if (!detalle) throw new NotFoundException(`Detalle #${id} no encontrado`);
-      const [cuenta] = await this.lockAccounts(manager, [detalle.cuenta.id]);
+      const ref = await manager
+        .createQueryBuilder(DetallePedido, 'dp')
+        .select('dp.id_cuenta', 'cuentaId')
+        .where('dp.id = :id', { id })
+        .andWhere('dp.D_E_L_E_T_E_D = false')
+        .getRawOne<{ cuentaId: number }>();
+      if (!ref?.cuentaId) throw new NotFoundException(`Detalle #${id} no encontrado`);
+      const [cuenta] = await this.lockAccounts(manager, [Number(ref.cuentaId)]);
       if (!cuenta) throw new NotFoundException('Cuenta no encontrada');
       if (cuenta.estadoId === 3) throw new BadRequestException('La cuenta ya fue pagada');
+
+      const detalle = await manager.findOne(DetallePedido, { where: { id, D_E_L_E_T_E_D: false } });
+      if (!detalle) throw new NotFoundException(`Detalle #${id} no encontrado`);
       detalle.D_E_L_E_T_E_D = true;
       await manager.save(detalle);
       await manager.query('UPDATE cuenta SET total = COALESCE((SELECT SUM(subtotal) FROM detalle_pedido WHERE id_cuenta = $1 AND "D_E_L_E_T_E_D" = false), 0) WHERE id = $1', [cuenta.id]);

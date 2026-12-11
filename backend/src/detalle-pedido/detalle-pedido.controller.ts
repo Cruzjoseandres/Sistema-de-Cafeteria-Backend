@@ -1,7 +1,8 @@
-import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards  } from '@nestjs/common';
+import { ParseArrayPipe, ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
 import { DetallePedidoService } from './detalle-pedido.service';
 import { CreateDetallePedidoDto } from './dto/create-detalle-pedido.dto';
 import { UpdateDetallePedidoDto } from './dto/update-detalle-pedido.dto';
+import { BulkEntregaItemDto } from './dto/bulk-entrega.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -19,7 +20,10 @@ export class DetallePedidoController {
 
   @Post('bulk')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async createBulk(@Body() createDetallePedidoDtoArray: CreateDetallePedidoDto[]) {
+  async createBulk(
+    @Body(new ParseArrayPipe({ items: CreateDetallePedidoDto, whitelist: true }))
+    createDetallePedidoDtoArray: CreateDetallePedidoDto[],
+  ) {
     return await this.detallePedidoService.createBulk(createDetallePedidoDtoArray);
   }
 
@@ -44,7 +48,10 @@ export class DetallePedidoController {
 
   @Patch('bulk-entrega')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async bulkUpdateEntrega(@Body() items: { id: number; cantidad_entregada: number }[]) {
+  async bulkUpdateEntrega(
+    @Body(new ParseArrayPipe({ items: BulkEntregaItemDto, whitelist: true }))
+    items: BulkEntregaItemDto[],
+  ) {
     return await this.detallePedidoService.bulkUpdateEntrega(items);
   }
 

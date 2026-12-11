@@ -42,7 +42,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
         password: process.env.DB_PASSWORD,
         database: process.env.DB_NAME,
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: process.env.TYPEORM_SYNCHRONIZE === 'true' || (process.env.NODE_ENV !== 'production' && process.env.TYPEORM_SYNCHRONIZE !== 'false'),
+        synchronize: process.env.NODE_ENV !== 'production' && process.env.TYPEORM_SYNCHRONIZE !== 'false',
         ssl: process.env.DB_SSL === 'false'
           ? false
           : process.env.DB_SSL_CA

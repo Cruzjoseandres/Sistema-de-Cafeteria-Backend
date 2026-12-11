@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, HttpException, HttpStatus, BadRequestException, ConflictException } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import type { Response } from 'express';
@@ -86,7 +87,8 @@ export class CuentaService {
     return cuenta;
   }
 
-  async update(id: number, updateCuentaDto: UpdateCuentaDto) {
+  async update(id: number, updateCuentaDto: UpdateCuentaDto, idempotencyKey?: string) {
+    const requestHash = createHash('sha256').update(JSON.stringify(updateCuentaDto ?? {})).digest('hex');
     return this.dataSource.transaction(async (manager) => {
       const cuentaRef = await manager
         .createQueryBuilder(Cuenta, 'cuenta')
@@ -110,6 +112,23 @@ export class CuentaService {
         .andWhere('cuenta.D_E_L_E_T_E_D = false')
         .getOne();
       if (!locked) throw new NotFoundException('Cuenta #' + id + ' no encontrada');
+
+      const scopedKey = idempotencyKey && Number(updateCuentaDto.id_estado) === 3
+        ? `cuenta-pay:${id}:${String(idempotencyKey).slice(0, 180)}`
+        : null;
+      if (scopedKey) {
+        const existingKeyRows = await manager.query(
+          'SELECT "response", "request_hash" FROM "idempotency_key" WHERE "key" = $1',
+          [scopedKey],
+        );
+        if (Array.isArray(existingKeyRows) && existingKeyRows.length > 0 && existingKeyRows[0]?.response) {
+          if (existingKeyRows[0].request_hash && existingKeyRows[0].request_hash !== requestHash) {
+            throw new ConflictException('La clave de idempotencia ya fue utilizada con un contenido distinto');
+          }
+          return existingKeyRows[0].response;
+        }
+      }
+
       const cuenta = await manager.findOneOrFail(Cuenta, { where: { id }, relations: ['estado'] });
       const financialFields = ['tipo_pago', 'monto_pagado', 'monto_cambio', 'monto_efectivo', 'monto_qr', 'comprobantes', 'total', 'id_estado'];
       if (cuenta.estado?.id === 3 && financialFields.some(field => (updateCuentaDto as any)[field] !== undefined)) {
@@ -143,9 +162,18 @@ export class CuentaService {
         const cents = (value: unknown) => Math.round(Number(value || 0) * 100);
         const totalCents = cents(cuenta.total);
         if (cuenta.tipo_pago === 'Mixto') {
-          const ef = cents(cuenta.monto_efectivo), qr = cents(cuenta.monto_qr);
-          if (ef < 0 || qr < 0 || qr > totalCents || ef + qr < totalCents) throw new BadRequestException('Montos de pago mixto inválidos');
-          cuenta.monto_efectivo = ef / 100; cuenta.monto_qr = qr / 100;
+          const efReceivedCents = cents(updateCuentaDto.monto_efectivo ?? cuenta.monto_efectivo);
+          const qrCents = cents(updateCuentaDto.monto_qr ?? cuenta.monto_qr);
+          if (efReceivedCents < 0 || qrCents < 0 || qrCents > totalCents || efReceivedCents + qrCents < totalCents) {
+            throw new BadRequestException('Montos de pago mixto inválidos');
+          }
+          const netEfCents = totalCents - qrCents;
+          const totalReceivedCents = efReceivedCents + qrCents;
+          const cambioCents = totalReceivedCents - totalCents;
+          cuenta.monto_qr = qrCents / 100;
+          cuenta.monto_efectivo = netEfCents / 100;
+          cuenta.monto_pagado = totalReceivedCents / 100;
+          cuenta.monto_cambio = cambioCents / 100;
         } else if (cuenta.tipo_pago === 'Efectivo') {
           const paidCents = updateCuentaDto.monto_pagado !== undefined ? cents(updateCuentaDto.monto_pagado) : totalCents;
           if (paidCents < totalCents) throw new BadRequestException('El monto pagado no cubre el total');
@@ -154,22 +182,37 @@ export class CuentaService {
           cuenta.monto_efectivo = totalCents / 100;
           cuenta.monto_qr = 0;
         } else if (cuenta.tipo_pago === 'QR') {
-          cuenta.monto_qr = Number(cuenta.total) || 0;
+          cuenta.monto_qr = totalCents / 100;
           cuenta.monto_efectivo = 0;
+          cuenta.monto_pagado = totalCents / 100;
+          cuenta.monto_cambio = 0;
+        } else if (cuenta.tipo_pago === 'Tarjeta') {
+          cuenta.monto_qr = 0;
+          cuenta.monto_efectivo = 0;
+          cuenta.monto_pagado = totalCents / 100;
+          cuenta.monto_cambio = 0;
         }
         cuenta.fecha_pago = cuenta.fecha_pago ?? new Date();
       }
 
       await manager.save(cuenta);
-      return manager.findOne(Cuenta, { where: { id, D_E_L_E_T_E_D: false }, relations: ['pedido', 'estado'] });
+      const updatedCuenta = await manager.findOne(Cuenta, { where: { id, D_E_L_E_T_E_D: false }, relations: ['pedido', 'estado'] });
+      if (scopedKey && updatedCuenta) {
+        await manager.query(
+          'INSERT INTO "idempotency_key" ("key", "response", "request_hash") VALUES ($1, $2::jsonb, $3) ON CONFLICT ("key") DO NOTHING',
+          [scopedKey, JSON.stringify(updatedCuenta), requestHash],
+        );
+      }
+      return updatedCuenta;
     });
   }
 
-  async cobrarTodoPedido(idPedido: number, dto: CobrarTodoDto) {
+  async cobrarTodoPedido(idPedido: number, dto: CobrarTodoDto, idempotencyKey?: string) {
     if (!['Efectivo', 'QR', 'Mixto', 'Tarjeta'].includes(dto.tipo_pago || '')) {
       throw new BadRequestException('Tipo de pago inválido');
     }
 
+    const requestHash = createHash('sha256').update(JSON.stringify(dto ?? {})).digest('hex');
     return this.dataSource.transaction(async (manager) => {
       const lockedPedido = await manager
         .createQueryBuilder(Pedido, 'pedido')
@@ -179,6 +222,20 @@ export class CuentaService {
         .getOne();
       if (!lockedPedido) {
         throw new NotFoundException(`Pedido #${idPedido} no encontrado`);
+      }
+
+      const scopedKey = idempotencyKey ? `cobrar-todo:${idPedido}:${String(idempotencyKey).slice(0, 180)}` : null;
+      if (scopedKey) {
+        const existingKeyRows = await manager.query(
+          'SELECT "response", "request_hash" FROM "idempotency_key" WHERE "key" = $1',
+          [scopedKey],
+        );
+        if (Array.isArray(existingKeyRows) && existingKeyRows.length > 0 && existingKeyRows[0]?.response) {
+          if (existingKeyRows[0].request_hash && existingKeyRows[0].request_hash !== requestHash) {
+            throw new ConflictException('La clave de idempotencia ya fue utilizada con un contenido distinto');
+          }
+          return existingKeyRows[0].response;
+        }
       }
 
       const cuentasPendientes = await manager
@@ -261,11 +318,18 @@ export class CuentaService {
         await manager.save(cuenta);
       }
 
-      return manager.find(Cuenta, {
+      const result = await manager.find(Cuenta, {
         where: { pedido: { id: idPedido }, D_E_L_E_T_E_D: false },
         relations: ['pedido', 'estado'],
         order: { id: 'ASC' },
       });
+      if (scopedKey) {
+        await manager.query(
+          'INSERT INTO "idempotency_key" ("key", "response", "request_hash") VALUES ($1, $2::jsonb, $3) ON CONFLICT ("key") DO NOTHING',
+          [scopedKey, JSON.stringify(result), requestHash],
+        );
+      }
+      return result;
     });
   }
 

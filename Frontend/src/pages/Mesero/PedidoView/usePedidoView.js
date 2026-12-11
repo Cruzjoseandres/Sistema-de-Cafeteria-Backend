@@ -897,9 +897,7 @@ export const usePedidoView = () => {
             } else {
                 const isMixto = paymentData.tipo_pago === 'Mixto';
                 const qrAmt = isMixto ? Number(paymentData.monto_qr_transferido) || 0 : 0;
-                const efectivoReal = isMixto
-                    ? Math.max(0, Number(( (Number(paymentData.monto_efectivo_recibido) || 0) - Number(paymentData.monto_cambio || 0) ).toFixed(2)))
-                    : 0;
+                const efectivoRecibido = isMixto ? Number(paymentData.monto_efectivo_recibido) || 0 : 0;
 
                 const payload = {
                     id_estado: 3,
@@ -907,7 +905,7 @@ export const usePedidoView = () => {
                     monto_pagado: Number(paymentData.monto_pagado),
                     monto_cambio: Number(paymentData.monto_cambio),
                     comprobantes: paymentData.comprobantes,
-                    ...(isMixto && { monto_qr: qrAmt, monto_efectivo: efectivoReal })
+                    ...(isMixto && { monto_qr: qrAmt, monto_efectivo: efectivoRecibido })
                 };
                 await updateCuenta(targetCuentaId, payload, paymentKey);
                 showSuccess('Pago registrado y cuenta cerrada correctamente.');

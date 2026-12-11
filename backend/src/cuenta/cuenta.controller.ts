@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, UseInterceptors, UploadedFile, Res, HttpException, HttpStatus, ParseIntPipe, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, UseInterceptors, UploadedFile, Res, HttpException, HttpStatus, ParseIntPipe, BadRequestException, Headers } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { CuentaService } from './cuenta.service';
@@ -69,8 +69,10 @@ export class CuentaController {
   async cobrarTodoPedido(
     @Param('idPedido', ParseIntPipe) idPedido: number,
     @Body() cobrarTodoDto: CobrarTodoDto,
+    @Headers('x-idempotency-key') xIdempotencyKey?: string,
+    @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return await this.cuentaService.cobrarTodoPedido(idPedido, cobrarTodoDto);
+    return await this.cuentaService.cobrarTodoPedido(idPedido, cobrarTodoDto, xIdempotencyKey || idempotencyKey);
   }
 
   @Get(':id')
@@ -81,8 +83,13 @@ export class CuentaController {
 
   @Patch(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async update(@Param('id', ParseIntPipe) id: number, @Body() updateCuentaDto: UpdateCuentaDto) {
-    return await this.cuentaService.update(id, updateCuentaDto);
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateCuentaDto: UpdateCuentaDto,
+    @Headers('x-idempotency-key') xIdempotencyKey?: string,
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ) {
+    return await this.cuentaService.update(id, updateCuentaDto, xIdempotencyKey || idempotencyKey);
   }
 
   @Delete(':id')

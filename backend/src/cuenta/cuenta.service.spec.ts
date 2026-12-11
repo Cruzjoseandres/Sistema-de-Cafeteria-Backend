@@ -155,4 +155,37 @@ describe('CuentaService', () => {
     await expect(service.uploadQRToCloudinary(fakeFile)).rejects.toThrow('Cloudinary upload failed');
     expect(cloudinaryMock.deleteImage).not.toHaveBeenCalled();
   });
+
+  it('computes net cash, total received, and change server-side on individual Mixto payment', async () => {
+    const cuentaEntity: any = { id: 10, total: 100, estado: { id: 1 } };
+    const mockManager = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        setLock: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getRawOne: jest.fn().mockResolvedValue({ pedidoId: 99 }),
+        getOne: jest.fn().mockResolvedValue({ id: 10 }),
+      }),
+      findOneOrFail: jest.fn().mockResolvedValue(cuentaEntity),
+      save: jest.fn().mockImplementation(async (c) => c),
+      findOne: jest.fn().mockResolvedValue(cuentaEntity),
+      query: jest.fn().mockResolvedValue([]),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(mockManager));
+
+    await service.update(10, {
+      id_estado: 3,
+      tipo_pago: 'Mixto',
+      monto_efectivo: 100,
+      monto_qr: 50,
+      monto_pagado: 1,
+      monto_cambio: 999,
+    });
+
+    expect(cuentaEntity.monto_qr).toBe(50);
+    expect(cuentaEntity.monto_efectivo).toBe(50);
+    expect(cuentaEntity.monto_pagado).toBe(150);
+    expect(cuentaEntity.monto_cambio).toBe(50);
+  });
 });
