@@ -4,16 +4,21 @@ export class AlignSchemaAndIdempotency1765400200000 implements MigrationInterfac
   name = 'AlignSchemaAndIdempotency1765400200000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    // 1. Alinear pedido.fecha_apertura preservando datos si existía fecha_creacion
-    await queryRunner.query(`ALTER TABLE "pedido" ADD COLUMN IF NOT EXISTS "fecha_apertura" TIMESTAMP NOT NULL DEFAULT now()`);
+    // 1. Alinear pedido.fecha_apertura preservando valores existentes si la columna ya existía
     await queryRunner.query(`
       DO $$
       BEGIN
-        IF EXISTS (
+        IF NOT EXISTS (
           SELECT 1 FROM information_schema.columns
-          WHERE table_schema = 'public' AND table_name = 'pedido' AND column_name = 'fecha_creacion'
+          WHERE table_schema = 'public' AND table_name = 'pedido' AND column_name = 'fecha_apertura'
         ) THEN
-          UPDATE "pedido" SET "fecha_apertura" = "fecha_creacion" WHERE "fecha_creacion" IS NOT NULL;
+          ALTER TABLE "pedido" ADD COLUMN "fecha_apertura" TIMESTAMP NOT NULL DEFAULT now();
+          IF EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'pedido' AND column_name = 'fecha_creacion'
+          ) THEN
+            EXECUTE 'UPDATE "pedido" SET "fecha_apertura" = "fecha_creacion" WHERE "fecha_creacion" IS NOT NULL';
+          END IF;
         END IF;
       END
       $$;

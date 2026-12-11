@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Not, Repository } from 'typeorm';
 import { Pedido } from './entities/pedido.entity';
@@ -220,13 +221,18 @@ export class PedidoService {
       if (!lockedPedido) throw new NotFoundException(`Pedido con ID ${idPedido} no encontrado`);
 
       const scopedKey = idempotencyKey ? `sync-draft:${idPedido}:${String(idempotencyKey).slice(0, 180)}` : null;
+      const requestHash = scopedKey ? createHash('sha256').update(JSON.stringify(dto)).digest('hex') : null;
       if (scopedKey) {
         const existingKeyRows = await manager.query(
-          'SELECT "response" FROM "idempotency_key" WHERE "key" = $1',
+          'SELECT "response", "request_hash" FROM "idempotency_key" WHERE "key" = $1',
           [scopedKey],
         );
         if (Array.isArray(existingKeyRows) && existingKeyRows.length > 0 && existingKeyRows[0]?.response) {
-          return existingKeyRows[0].response;
+          const existingRow = existingKeyRows[0];
+          if (existingRow.request_hash && existingRow.request_hash !== requestHash) {
+            throw new ConflictException('La clave de idempotencia ya fue utilizada con un contenido distinto');
+          }
+          return existingRow.response;
         }
       }
 
@@ -396,8 +402,8 @@ export class PedidoService {
       const response = { cuentaIdMap, cuentas, detallesPorCuenta };
       if (scopedKey) {
         await manager.query(
-          'INSERT INTO "idempotency_key" ("key", "response") VALUES ($1, $2::jsonb) ON CONFLICT ("key") DO NOTHING',
-          [scopedKey, JSON.stringify(response)],
+          'INSERT INTO "idempotency_key" ("key", "response", "request_hash") VALUES ($1, $2::jsonb, $3) ON CONFLICT ("key") DO NOTHING',
+          [scopedKey, JSON.stringify(response), requestHash],
         );
       }
 

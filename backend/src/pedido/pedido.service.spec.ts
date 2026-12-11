@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { DataSource } from 'typeorm';
 import { Pedido } from './entities/pedido.entity';
@@ -95,7 +96,9 @@ describe('PedidoService', () => {
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
-  it('returns persisted idempotency_key response on syncDraft retry without duplicating accounts', async () => {
+  it('returns persisted idempotency_key response on syncDraft retry with matching request_hash', async () => {
+    const dto = { newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente A' }] };
+    const matchingHash = createHash('sha256').update(JSON.stringify(dto)).digest('hex');
     const persisted = { cuentaIdMap: { [-1]: 77 }, cuentas: [{ id: 77 }], detallesPorCuenta: { 77: [] } };
     const mockManager = {
       createQueryBuilder: jest.fn().mockReturnValue({
@@ -104,18 +107,36 @@ describe('PedidoService', () => {
         andWhere: jest.fn().mockReturnThis(),
         getOne: jest.fn().mockResolvedValue({ id: 42 }),
       }),
-      query: jest.fn().mockResolvedValue([{ response: persisted }]),
+      query: jest.fn().mockResolvedValue([{ response: persisted, request_hash: matchingHash }]),
       save: jest.fn(),
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
 
-    const res = await service.syncDraft(
-      42,
-      { newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente A' }] },
-      'MESERO',
-      'retry-key-123',
-    );
+    const res = await service.syncDraft(42, dto, 'MESERO', 'retry-key-123');
     expect(res).toEqual(persisted);
+    expect(mockManager.save).not.toHaveBeenCalled();
+  });
+
+  it('throws ConflictException on syncDraft when idempotency_key is reused with different payload', async () => {
+    const originalDto = { newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente A' }] };
+    const differentDto = { newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente B' }] };
+    const originalHash = createHash('sha256').update(JSON.stringify(originalDto)).digest('hex');
+    const persisted = { cuentaIdMap: { [-1]: 77 }, cuentas: [{ id: 77 }], detallesPorCuenta: { 77: [] } };
+    const mockManager = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        setLock: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue({ id: 42 }),
+      }),
+      query: jest.fn().mockResolvedValue([{ response: persisted, request_hash: originalHash }]),
+      save: jest.fn(),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(mockManager));
+
+    await expect(
+      service.syncDraft(42, differentDto, 'MESERO', 'retry-key-123'),
+    ).rejects.toThrow(ConflictException);
     expect(mockManager.save).not.toHaveBeenCalled();
   });
 });

@@ -19,6 +19,9 @@ export class Reserva {
     @Column()
     fecha_reserva: Date;
 
+    @Column({ default: 1, nullable: true })
+    cantidad_personas: number;
+
     @ManyToOne(() => Mesa)
     @JoinColumn({ name: 'id_mesa' })
     mesa: Mesa;
