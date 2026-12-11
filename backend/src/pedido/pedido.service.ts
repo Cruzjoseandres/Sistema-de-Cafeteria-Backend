@@ -99,7 +99,17 @@ export class PedidoService {
   }
 
   async update(id: number, updatePedidoDto: UpdatePedidoDto) {
-    return await this.pedidoRepository.manager.transaction(async (manager) => {
+    return await this.dataSource.transaction(async (manager) => {
+      const lockedPedido = await manager
+        .createQueryBuilder(Pedido, 'pedido')
+        .setLock('pessimistic_write')
+        .where('pedido.id = :id', { id })
+        .andWhere('pedido.D_E_L_E_T_E_D = false')
+        .getOne();
+      if (!lockedPedido) {
+        throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
+      }
+
       const pedido = await manager.findOne(Pedido, {
         where: { id, D_E_L_E_T_E_D: false },
         relations: ['mesa', 'usuario', 'usuario.persona', 'estado']
@@ -109,8 +119,18 @@ export class PedidoService {
       }
 
       if (updatePedidoDto.id_estado) {
+        if (Number(updatePedidoDto.id_estado) === 3) {
+          const cuentasActivas = await manager.find(Cuenta, {
+            where: { pedido: { id }, D_E_L_E_T_E_D: false },
+            relations: ['estado'],
+          });
+          const cuentasPendientes = cuentasActivas.filter(c => c.estado?.id !== 3);
+          if (cuentasPendientes.length > 0) {
+            throw new BadRequestException('No se puede cerrar el pedido mientras existan cuentas pendientes de pago');
+          }
+        }
         pedido.estado = { id: updatePedidoDto.id_estado } as any;
-        if (updatePedidoDto.id_estado === 3 && !pedido.fecha_cierre) pedido.fecha_cierre = new Date();
+        if (Number(updatePedidoDto.id_estado) === 3 && !pedido.fecha_cierre) pedido.fecha_cierre = new Date();
       }
 
       if (updatePedidoDto.id_mesa !== undefined) {
@@ -151,9 +171,22 @@ export class PedidoService {
 
   async remove(id: number, justificativo: string) {
     return this.dataSource.transaction(async (manager) => {
-      const pedido = await manager.findOne(Pedido, { where: { id, D_E_L_E_T_E_D: false } });
+      const pedido = await manager
+        .createQueryBuilder(Pedido, 'pedido')
+        .setLock('pessimistic_write')
+        .where('pedido.id = :id', { id })
+        .andWhere('pedido.D_E_L_E_T_E_D = false')
+        .getOne();
       if (!pedido) throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
-      const cuentas = await manager.find(Cuenta, { where: { pedido: { id }, D_E_L_E_T_E_D: false } });
+
+      const cuentas = await manager.find(Cuenta, {
+        where: { pedido: { id }, D_E_L_E_T_E_D: false },
+        relations: ['estado'],
+      });
+      if (cuentas.some(c => c.estado?.id === 3)) {
+        throw new BadRequestException('No se puede eliminar un pedido que ya tiene cuentas pagadas');
+      }
+
       const ids = cuentas.map(c => c.id);
       if (ids.length) await manager.update(DetallePedido, { cuenta: { id: In(ids) } } as any, { D_E_L_E_T_E_D: true });
       await manager.update(Cuenta, { pedido: { id }, D_E_L_E_T_E_D: false }, { D_E_L_E_T_E_D: true });

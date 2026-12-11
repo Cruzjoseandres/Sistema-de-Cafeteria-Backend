@@ -9,14 +9,20 @@ import { CuentaService } from './cuenta.service';
 describe('CuentaService', () => {
   let service: CuentaService;
   let transactionMock: jest.Mock;
+  let cloudinaryMock: { uploadImage: jest.Mock; deleteImage: jest.Mock; extractPublicId: jest.Mock };
 
   beforeEach(async () => {
     transactionMock = jest.fn();
+    cloudinaryMock = {
+      uploadImage: jest.fn(),
+      deleteImage: jest.fn().mockResolvedValue(undefined),
+      extractPublicId: jest.fn((url: string) => `id:${url}`),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CuentaService,
         { provide: getRepositoryToken(Cuenta), useValue: {} },
-        { provide: CloudinaryService, useValue: {} },
+        { provide: CloudinaryService, useValue: cloudinaryMock },
         { provide: DataSource, useValue: { transaction: transactionMock } },
       ],
     }).compile();
@@ -112,5 +118,37 @@ describe('CuentaService', () => {
       service.cobrarTodoPedido(99, { tipo_pago: 'Efectivo', monto_pagado: 40, expected_total: 40 }),
     ).rejects.toThrow(ConflictException);
     expect(mockManager.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects creating a cuenta on an already closed pedido', async () => {
+    const mockManager = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        setLock: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue({ id: 5 }),
+      }),
+      findOne: jest.fn().mockResolvedValue({ id: 5, estado: { id: 3 } }),
+      save: jest.fn(),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(mockManager));
+
+    await expect(
+      service.create({ id_pedido: 5, nombre_cliente: 'Cliente Tardio' }),
+    ).rejects.toThrow(BadRequestException);
+    expect(mockManager.save).not.toHaveBeenCalled();
+  });
+
+  it('keeps previous QR intact and does not delete it if uploading the new QR fails', async () => {
+    cloudinaryMock.uploadImage
+      .mockResolvedValueOnce('https://cdn.example/qr-v1.png')
+      .mockRejectedValueOnce(new Error('Cloudinary upload failed'));
+
+    const fakeFile = { buffer: Buffer.from('img') } as Express.Multer.File;
+    await service.uploadQRToCloudinary(fakeFile);
+    cloudinaryMock.deleteImage.mockClear();
+
+    await expect(service.uploadQRToCloudinary(fakeFile)).rejects.toThrow('Cloudinary upload failed');
+    expect(cloudinaryMock.deleteImage).not.toHaveBeenCalled();
   });
 });

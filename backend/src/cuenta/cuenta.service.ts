@@ -6,6 +6,7 @@ import { CreateCuentaDto } from './dto/create-cuenta.dto';
 import { UpdateCuentaDto } from './dto/update-cuenta.dto';
 import { CobrarTodoDto } from './dto/cobrar-todo.dto';
 import { Cuenta } from './entities/cuenta.entity';
+import { Pedido } from '../pedido/entities/pedido.entity';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
 const QR_FOLDER = 'cafeteria_qr';
@@ -24,15 +25,38 @@ export class CuentaService {
   ) { }
 
   async create(createCuentaDto: CreateCuentaDto) {
-    const cuenta = {
-      nombre_cliente: createCuentaDto.nombre_cliente,
-      total: 0,
-      pedido: { id: Number(createCuentaDto.id_pedido) } as any,
-      estado: { id: 1 } as any,
-    };
+    const idPedido = Number(createCuentaDto.id_pedido);
+    return this.dataSource.transaction(async (manager) => {
+      const lockedPedido = await manager
+        .createQueryBuilder(Pedido, 'pedido')
+        .setLock('pessimistic_write')
+        .where('pedido.id = :idPedido', { idPedido })
+        .andWhere('pedido.D_E_L_E_T_E_D = false')
+        .getOne();
+      if (!lockedPedido) {
+        throw new NotFoundException(`Pedido #${idPedido} no encontrado`);
+      }
+      const pedido = await manager.findOne(Pedido, {
+        where: { id: idPedido, D_E_L_E_T_E_D: false },
+        relations: ['estado'],
+      });
+      if (!pedido || pedido.estado?.id === 3) {
+        throw new BadRequestException('No se pueden agregar cuentas a un pedido cerrado');
+      }
 
-    const cuentaCreada = await this.cuentaRepository.save(cuenta);
-    return this.findOne(cuentaCreada.id);
+      const cuenta = manager.create(Cuenta, {
+        nombre_cliente: createCuentaDto.nombre_cliente,
+        total: 0,
+        pedido: { id: idPedido } as any,
+        estado: { id: 1 } as any,
+      });
+
+      const cuentaCreada = await manager.save(cuenta);
+      return manager.findOne(Cuenta, {
+        where: { id: cuentaCreada.id, D_E_L_E_T_E_D: false },
+        relations: ['pedido', 'estado'],
+      });
+    });
   }
 
   async findAll() {
@@ -227,10 +251,22 @@ export class CuentaService {
   }
 
   async remove(id: number) {
-    const cuenta = await this.findOne(id);
-    cuenta.D_E_L_E_T_E_D = true;
-    await this.cuentaRepository.save(cuenta);
-    return { message: `Cuenta #${id} eliminada` };
+    return this.dataSource.transaction(async (manager) => {
+      const locked = await manager
+        .createQueryBuilder(Cuenta, 'cuenta')
+        .setLock('pessimistic_write')
+        .where('cuenta.id = :id', { id })
+        .andWhere('cuenta.D_E_L_E_T_E_D = false')
+        .getOne();
+      if (!locked) throw new NotFoundException(`Cuenta #${id} no encontrada`);
+      const cuenta = await manager.findOneOrFail(Cuenta, { where: { id }, relations: ['estado'] });
+      if (cuenta.estado?.id === 3) {
+        throw new BadRequestException('No se puede eliminar una cuenta ya pagada');
+      }
+      cuenta.D_E_L_E_T_E_D = true;
+      await manager.save(cuenta);
+      return { message: `Cuenta #${id} eliminada` };
+    });
   }
 
   // ---- Lógica para Gestión del QR Oficial de Pagos (Cloudinary) ----
@@ -240,17 +276,20 @@ export class CuentaService {
       throw new HttpException('No se subió ningún archivo', HttpStatus.BAD_REQUEST);
     }
 
-    // Eliminar el QR anterior de Cloudinary
-    if (currentQrPublicId) {
-      await this.cloudinaryService.deleteImage(currentQrPublicId).catch(() => { });
-    }
+    const previousPublicId = currentQrPublicId;
 
-    // Subir el nuevo QR a Cloudinary (sin recorte, solo optimización)
+    // 1. Subir el nuevo QR primero; si falla, el QR vigente sigue intacto
     const url = await this.cloudinaryService.uploadImage(file.buffer, QR_FOLDER);
     const publicId = this.cloudinaryService.extractPublicId(url);
 
+    // 2. Confirmar la nueva referencia en memoria
     currentQrUrl = url;
     currentQrPublicId = publicId;
+
+    // 3. Retirar el QR anterior solo después de confirmar el reemplazo
+    if (previousPublicId && previousPublicId !== publicId) {
+      await this.cloudinaryService.deleteImage(previousPublicId).catch(() => { });
+    }
 
     return { message: 'QR actualizado con éxito', url };
   }
