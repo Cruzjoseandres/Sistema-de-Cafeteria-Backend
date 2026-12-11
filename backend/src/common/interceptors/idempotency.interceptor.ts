@@ -11,6 +11,7 @@ import { createHash } from 'crypto';
 
 interface IdempotencyRecord {
   status: 'IN_PROGRESS' | 'COMPLETED';
+  requestHash: string;
   response?: any;
   timestamp: number;
 }
@@ -54,6 +55,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     const explicitKey =
       req.headers['x-idempotency-key'] || req.headers['idempotency-key'];
+    const bodyString = req.body ? JSON.stringify(req.body) : '';
+    const requestHash = createHash('sha256').update(bodyString).digest('hex');
 
     let idempotencyKey: string;
     if (explicitKey) {
@@ -63,7 +66,6 @@ export class IdempotencyInterceptor implements NestInterceptor {
       // Si el cliente no pasa encabezado explícito, generamos un fingerprint determinista
       // basado en Método + URL + Usuario (o IP) + Cuerpo
       const userId = req.user?.userId || req.ip || 'anon';
-      const bodyString = req.body ? JSON.stringify(req.body) : '';
       const rawString = `${method}:${req.originalUrl || req.url}:${userId}:${bodyString}`;
       idempotencyKey = createHash('sha256').update(rawString).digest('hex');
     }
@@ -83,6 +85,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
       const isExpired = now - existing.timestamp > IdempotencyInterceptor.TTL_MS;
 
       if (!isExpired) {
+        if (existing.requestHash !== requestHash) {
+          throw new ConflictException(
+            'La clave de idempotencia ya fue utilizada con un contenido distinto.',
+          );
+        }
+
         if (existing.status === 'IN_PROGRESS') {
           // Si otra solicitud idéntica está ejecutándose en este exacto momento
           throw new ConflictException(
@@ -105,6 +113,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     // Registrar solicitud en progreso de manera atómica
     IdempotencyInterceptor.store.set(idempotencyKey, {
       status: 'IN_PROGRESS',
+      requestHash,
       timestamp: now,
     });
 
@@ -112,6 +121,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       tap((response) => {
         IdempotencyInterceptor.store.set(idempotencyKey, {
           status: 'COMPLETED',
+          requestHash,
           response,
           timestamp: Date.now(),
         });
