@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, OnModuleInit, ConflictException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, OnModuleInit, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateMesaDto } from './dto/create-mesa.dto';
@@ -7,6 +7,8 @@ import { Mesa } from './entities/mesa.entity';
 
 @Injectable()
 export class MesaService implements OnModuleInit {
+  private readonly logger = new Logger(MesaService.name);
+
   constructor(
     @InjectRepository(Mesa)
     private mesaRepository: Repository<Mesa>,
@@ -28,7 +30,11 @@ export class MesaService implements OnModuleInit {
         es_juntada: true,
         estado: { id: 1 } as any,
       });
-      try { await this.mesaRepository.save(mesaParaLlevar); } catch (error) {
+      try { await this.mesaRepository.save(mesaParaLlevar); } catch (error: any) {
+        if (error?.code === '23503') {
+          this.logger.warn('Omitiendo creación inicial de mesa PARA LLEVAR: estado #1 aún no existe en la BD.');
+          return;
+        }
         // Another application instance may have inserted the unique active row.
         const raced = await this.mesaRepository.findOne({ where: { numero: 0, D_E_L_E_T_E_D: false } });
         if (!raced) throw error;
