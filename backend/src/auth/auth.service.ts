@@ -18,7 +18,7 @@ export class AuthService {
         const isInactive = Boolean(user?.estado) && (
             inactiveStates.has(estadoNombre) ||
             inactiveStates.has(estadoAmbito) ||
-            user.estado.D_E_L_E_T_E_D === true
+            user?.estado?.D_E_L_E_T_E_D === true
         );
         if (user && !isInactive && await bcrypt.compare(pass, user.password)) {
             const { password, ...result } = user;

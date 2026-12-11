@@ -8,7 +8,7 @@ describe('MesaController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MesaController],
-      providers: [MesaService],
+      providers: [{ provide: MesaService, useValue: {} }],
     }).compile();
 
     controller = module.get<MesaController>(MesaController);

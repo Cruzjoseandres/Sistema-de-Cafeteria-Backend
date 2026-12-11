@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { CreateDetallePedidoDto } from './dto/create-detalle-pedido.dto';
 import { UpdateDetallePedidoDto } from './dto/update-detalle-pedido.dto';
 import { DetallePedido } from './entities/detalle-pedido.entity';
@@ -19,13 +19,23 @@ export class DetallePedidoService {
     private readonly dataSource: DataSource,
   ) { }
 
+  private lockAccounts(manager: EntityManager, ids: number[]) {
+    return manager.createQueryBuilder(Cuenta, 'cuenta')
+      .select('cuenta.id', 'id')
+      .addSelect('cuenta.id_estado', 'estadoId')
+      .where({ id: In(ids), D_E_L_E_T_E_D: false })
+      .orderBy('cuenta.id', 'ASC')
+      .setLock('pessimistic_write')
+      .getRawMany<{ id: number; estadoId: number | null }>();
+  }
+
   async create(createDetallePedidoDto: CreateDetallePedidoDto) {
     return this.dataSource.transaction(async manager => {
       const cantidad = Number(createDetallePedidoDto.cantidad);
       if (cantidad < 1) throw new BadRequestException('La cantidad debe ser al menos 1');
-      const cuenta = await manager.findOne(Cuenta, { where: { id: Number(createDetallePedidoDto.id_cuenta), D_E_L_E_T_E_D: false }, relations: ['estado'], lock: { mode: 'pessimistic_write' } });
+      const [cuenta] = await this.lockAccounts(manager, [Number(createDetallePedidoDto.id_cuenta)]);
       if (!cuenta) throw new NotFoundException('Cuenta no encontrada');
-      if (cuenta.estado?.id === 3) throw new BadRequestException('La cuenta ya fue pagada');
+      if (cuenta.estadoId === 3) throw new BadRequestException('La cuenta ya fue pagada');
       const producto = await manager.findOne(Producto, { where: { id: Number(createDetallePedidoDto.id_producto), D_E_L_E_T_E_D: false, disponible: true } });
       if (!producto) throw new BadRequestException(`Producto #${createDetallePedidoDto.id_producto} no está disponible`);
       const detalle = await manager.save(DetallePedido, manager.create(DetallePedido, { cantidad, precio_unitario: Number(producto.precio), subtotal: Number(producto.precio) * cantidad, comentario: createDetallePedidoDto.comentario || '', cuenta: { id: cuenta.id } as any, producto: { id: producto.id } as any, estado: { id: 1 } as any }));
@@ -60,9 +70,9 @@ export class DetallePedidoService {
     });
 
     const cuentasIds = Array.from(new Set(createDetallePedidoDtoArray.map(d => Number(d.id_cuenta))));
-    const cuentas = await manager.find(Cuenta, { where: { id: In(cuentasIds), D_E_L_E_T_E_D: false }, relations: ['estado'], lock: { mode: 'pessimistic_write' } });
+    const cuentas = await this.lockAccounts(manager, cuentasIds);
     if (cuentas.length !== cuentasIds.length) throw new NotFoundException('Una o más cuentas no existen');
-    if (cuentas.some(c => c.estado?.id === 3)) throw new BadRequestException('La cuenta ya fue pagada');
+    if (cuentas.some(c => c.estadoId === 3)) throw new BadRequestException('La cuenta ya fue pagada');
     const detallesCreados = await manager.save(DetallePedido, detallesToInsert);
 
     // Recalcular total de las cuentas involucradas solo una vez
@@ -106,9 +116,9 @@ export class DetallePedidoService {
     return this.dataSource.transaction(async manager => {
       const detalle = await manager.findOne(DetallePedido, { where: { id, D_E_L_E_T_E_D: false }, relations: ['producto', 'cuenta'] });
       if (!detalle) throw new NotFoundException(`Detalle #${id} no encontrado`);
-      const cuenta = await manager.findOne(Cuenta, { where: { id: detalle.cuenta.id, D_E_L_E_T_E_D: false }, relations: ['estado'], lock: { mode: 'pessimistic_write' } });
+      const [cuenta] = await this.lockAccounts(manager, [detalle.cuenta.id]);
       if (!cuenta) throw new NotFoundException('Cuenta no encontrada');
-      if (cuenta.estado?.id === 3) throw new BadRequestException('La cuenta ya fue pagada');
+      if (cuenta.estadoId === 3) throw new BadRequestException('La cuenta ya fue pagada');
       const quantityChanged = updateDetallePedidoDto.cantidad !== undefined;
       if (quantityChanged) {
         detalle.cantidad = Number(updateDetallePedidoDto.cantidad);
@@ -133,9 +143,9 @@ export class DetallePedidoService {
       for (const { id, cantidad_entregada } of items) {
         const detalle = await manager.findOne(DetallePedido, { where: { id, D_E_L_E_T_E_D: false }, relations: ['cuenta'] });
         if (!detalle) throw new NotFoundException(`Detalle #${id} no encontrado`);
-        const cuenta = await manager.findOne(Cuenta, { where: { id: detalle.cuenta.id, D_E_L_E_T_E_D: false }, relations: ['estado'], lock: { mode: 'pessimistic_write' } });
+        const [cuenta] = await this.lockAccounts(manager, [detalle.cuenta.id]);
         if (!cuenta) throw new NotFoundException('Cuenta no encontrada');
-        if (cuenta.estado?.id === 3) throw new BadRequestException('La cuenta ya fue pagada');
+        if (cuenta.estadoId === 3) throw new BadRequestException('La cuenta ya fue pagada');
         const delivered = Number(cantidad_entregada);
         if (delivered < 0 || delivered > detalle.cantidad) throw new BadRequestException('La cantidad entregada debe estar entre 0 y la cantidad solicitada');
         detalle.cantidad_entregada = delivered;
@@ -149,9 +159,9 @@ export class DetallePedidoService {
     return this.dataSource.transaction(async manager => {
       const detalle = await manager.findOne(DetallePedido, { where: { id, D_E_L_E_T_E_D: false }, relations: ['cuenta'] });
       if (!detalle) throw new NotFoundException(`Detalle #${id} no encontrado`);
-      const cuenta = await manager.findOne(Cuenta, { where: { id: detalle.cuenta.id, D_E_L_E_T_E_D: false }, relations: ['estado'], lock: { mode: 'pessimistic_write' } });
+      const [cuenta] = await this.lockAccounts(manager, [detalle.cuenta.id]);
       if (!cuenta) throw new NotFoundException('Cuenta no encontrada');
-      if (cuenta.estado?.id === 3) throw new BadRequestException('La cuenta ya fue pagada');
+      if (cuenta.estadoId === 3) throw new BadRequestException('La cuenta ya fue pagada');
       detalle.D_E_L_E_T_E_D = true;
       await manager.save(detalle);
       await manager.query('UPDATE cuenta SET total = COALESCE((SELECT SUM(subtotal) FROM detalle_pedido WHERE id_cuenta = $1 AND "D_E_L_E_T_E_D" = false), 0) WHERE id = $1', [cuenta.id]);

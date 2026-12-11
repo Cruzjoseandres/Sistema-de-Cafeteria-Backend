@@ -31,7 +31,11 @@ export class PedidoService {
     return this.dataSource.transaction(async (manager) => {
       const mesaId = Number(createPedidoDto.id_mesa);
       if (createPedidoDto.id_mesa !== undefined && createPedidoDto.id_mesa !== null && mesaId !== 0) {
-        const mesa = await manager.findOne(Mesa, { where: { id: mesaId, D_E_L_E_T_E_D: false }, lock: { mode: 'pessimistic_write' } });
+        const mesa = await manager.createQueryBuilder(Mesa, 'mesa')
+          .setLock('pessimistic_write')
+          .where('mesa.id = :id', { id: mesaId })
+          .andWhere('mesa.D_E_L_E_T_E_D = false')
+          .getOne();
         if (!mesa) throw new NotFoundException(`Mesa con ID ${mesaId} no encontrada`);
         if (!mesa.es_juntada) {
           const occupied = await manager.findOne(Pedido, { where: { D_E_L_E_T_E_D: false, mesa: { id: mesaId }, estado: { id: Not(3) } } });
