@@ -93,8 +93,9 @@ export class ProductoService {
       producto.categoria = { id: Number(updateProductoDto.id_categoria) } as any;
     }
 
-    // Determinar las URLs existentes que se conservan
+    // Determinar las URLs existentes que se conservan y las que se retirarán tras guardar
     let keptPaths: string[] = producto.imagePaths || [];
+    let removedUrls: string[] = [];
     if (updateProductoDto.imagePaths !== undefined) {
       let urlsToKeep: string[];
       try {
@@ -106,25 +107,54 @@ export class ProductoService {
         throw new BadRequestException('imagePaths debe ser una lista de cadenas');
       }
 
-      // Eliminar de Cloudinary las imágenes que ya no se conservan
-      const removedUrls = keptPaths.filter(url => !urlsToKeep.includes(url));
+      removedUrls = keptPaths.filter(url => !urlsToKeep.includes(url));
+      keptPaths = urlsToKeep;
+    }
+
+    // 1. Subir primero las nuevas imágenes a Cloudinary
+    const newPaths: string[] = [];
+    if (imagenes && imagenes.length > 0) {
+      try {
+        for (const img of imagenes) {
+          const uploadedUrl = await this.cloudinaryService.uploadImage(img.buffer, CLOUDINARY_FOLDER);
+          newPaths.push(uploadedUrl);
+        }
+      } catch (err) {
+        // Limpiar solo las recién subidas si falla alguna subida; las antiguas siguen intactas
+        await Promise.allSettled(
+          newPaths.map(url => {
+            const publicId = this.cloudinaryService.extractPublicId(url);
+            return publicId ? this.cloudinaryService.deleteImage(publicId) : Promise.resolve();
+          }),
+        );
+        throw err;
+      }
+    }
+
+    // 2. Guardar en BD antes de borrar las imágenes anteriores
+    producto.imagePaths = [...keptPaths, ...newPaths];
+    try {
+      await this.productoRepository.save(producto);
+    } catch (err) {
+      await Promise.allSettled(
+        newPaths.map(url => {
+          const publicId = this.cloudinaryService.extractPublicId(url);
+          return publicId ? this.cloudinaryService.deleteImage(publicId) : Promise.resolve();
+        }),
+      );
+      throw err;
+    }
+
+    // 3. Eliminar de Cloudinary las imágenes retiradas SOLO después de confirmar el guardado
+    if (removedUrls.length > 0) {
       await Promise.allSettled(
         removedUrls.map(url => {
           const publicId = this.cloudinaryService.extractPublicId(url);
           return publicId ? this.cloudinaryService.deleteImage(publicId) : Promise.resolve();
-        })
+        }),
       );
-      keptPaths = urlsToKeep;
     }
 
-    // Subir las nuevas imágenes a Cloudinary en paralelo
-    const newPaths = imagenes && imagenes.length > 0
-      ? await Promise.all(imagenes.map(img => this.cloudinaryService.uploadImage(img.buffer, CLOUDINARY_FOLDER)))
-      : [];
-
-    producto.imagePaths = [...keptPaths, ...newPaths];
-
-    await this.productoRepository.save(producto);
     return this.findOne(id);
   }
 
@@ -135,14 +165,15 @@ export class ProductoService {
       throw new BadRequestException('La imagen no pertenece a este producto');
     }
 
-    // Eliminar de Cloudinary
-    const publicId = this.cloudinaryService.extractPublicId(imageUrl);
-    if (publicId) {
-      await this.cloudinaryService.deleteImage(publicId);
-    }
-
     producto.imagePaths = producto.imagePaths.filter(url => url !== imageUrl);
     await this.productoRepository.save(producto);
+
+    // Eliminar de Cloudinary solo después de confirmar el guardado en BD
+    const publicId = this.cloudinaryService.extractPublicId(imageUrl);
+    if (publicId) {
+      await this.cloudinaryService.deleteImage(publicId).catch(() => { });
+    }
+
     return this.findOne(id);
   }
 

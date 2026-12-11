@@ -7,7 +7,14 @@ export class UpdateProductoDto {
     precio?: number;
     @IsOptional() @IsString()
     descripcion?: string;
-    @IsOptional() @Transform(({ value }) => value === true || value === 'true') @IsBoolean()
+    @IsOptional()
+    @Transform(({ obj, key }) => {
+        const raw = obj?.[key];
+        if (raw === true || raw === 'true') return true;
+        if (raw === false || raw === 'false') return false;
+        return raw;
+    })
+    @IsBoolean()
     disponible?: boolean;
     @IsOptional() @IsInt() @Min(1)
     id_categoria?: number;
