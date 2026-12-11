@@ -2,9 +2,12 @@ import { Mesa } from "src/mesa/entities/mesa.entity";
 import { Usuario } from "src/usuario/entities/usuario.entity";
 import { Estado } from "src/estado/entities/estado.entity";
 import { Cuenta } from "src/cuenta/entities/cuenta.entity";
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn } from "typeorm";
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, Index } from "typeorm";
 
 @Entity()
+@Index(['mesa'])
+@Index(['usuario'])
+@Index(['estado'])
 export class Pedido {
     @PrimaryGeneratedColumn()
     id: number;

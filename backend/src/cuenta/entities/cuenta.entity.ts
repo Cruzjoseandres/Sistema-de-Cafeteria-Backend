@@ -1,8 +1,10 @@
 import { Pedido } from '../../pedido/entities/pedido.entity';
 import { Estado } from '../../estado/entities/estado.entity';
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, Index } from 'typeorm';
 
 @Entity()
+@Index(['pedido'])
+@Index(['estado'])
 export class Cuenta {
     @PrimaryGeneratedColumn()
     id: number;
@@ -30,6 +32,9 @@ export class Cuenta {
 
     @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
     monto_qr: number; // Fracción pagada por QR (para pagos mixtos)
+
+    @Column({ type: 'timestamptz', nullable: true })
+    fecha_pago: Date | null;
 
     @ManyToOne(() => Pedido)
     @JoinColumn({ name: 'id_pedido' })

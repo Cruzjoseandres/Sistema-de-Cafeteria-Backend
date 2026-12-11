@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleInit, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateMesaDto } from './dto/create-mesa.dto';
@@ -28,7 +28,11 @@ export class MesaService implements OnModuleInit {
         es_juntada: true,
         estado: { id: 1 } as any,
       });
-      await this.mesaRepository.save(mesaParaLlevar);
+      try { await this.mesaRepository.save(mesaParaLlevar); } catch (error) {
+        // Another application instance may have inserted the unique active row.
+        const raced = await this.mesaRepository.findOne({ where: { numero: 0, D_E_L_E_T_E_D: false } });
+        if (!raced) throw error;
+      }
     }
   }
 
@@ -45,7 +49,6 @@ export class MesaService implements OnModuleInit {
   }
 
   async findAll() {
-    await this.ensureMesaParaLlevar();
     return this.mesaRepository.find({
       where: { D_E_L_E_T_E_D: false },
       relations: ['estado'],

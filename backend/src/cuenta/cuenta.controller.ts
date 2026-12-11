@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, UseInterceptors, UploadedFile, Res, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, UseInterceptors, UploadedFile, Res, HttpException, HttpStatus, ParseIntPipe, BadRequestException } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { CuentaService } from './cuenta.service';
@@ -29,14 +29,16 @@ export class CuentaController {
   // ---- Endpoints para manejo del QR Oficial ----
   
   @Post('qr')
-  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMINISTRADOR')
   @UseInterceptors(FileInterceptor('file', {
+    limits: { fileSize: 5 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
-      if (file.mimetype.match(/\/(jpg|jpeg|png|gif)$/)) {
+      const allowed: Record<string, string[]> = { 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'], 'image/webp': ['.webp'], 'image/gif': ['.gif'] };
+      const extension = file.originalname.toLowerCase().match(/\.[^.]+$/)?.[0];
+      if (extension && allowed[file.mimetype]?.includes(extension)) {
         cb(null, true);
       } else {
-        cb(new HttpException('Solo se permiten imágenes', HttpStatus.BAD_REQUEST), false);
+        cb(new BadRequestException('Solo se permiten imágenes JPEG, PNG, WebP o GIF'), false);
       }
     }
   }))
@@ -57,25 +59,25 @@ export class CuentaController {
 
   @Get('pedido/:idPedido')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async findByPedido(@Param('idPedido') idPedido: string) {
-    return await this.cuentaService.findByPedido(+idPedido);
+  async findByPedido(@Param('idPedido', ParseIntPipe) idPedido: number) {
+    return await this.cuentaService.findByPedido(idPedido);
   }
 
   @Get(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async findOne(@Param('id') id: string) {
-    return await this.cuentaService.findOne(+id);
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    return await this.cuentaService.findOne(id);
   }
 
   @Patch(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async update(@Param('id') id: string, @Body() updateCuentaDto: UpdateCuentaDto) {
-    return await this.cuentaService.update(+id, updateCuentaDto);
+  async update(@Param('id', ParseIntPipe) id: number, @Body() updateCuentaDto: UpdateCuentaDto) {
+    return await this.cuentaService.update(id, updateCuentaDto);
   }
 
   @Delete(':id')
   @Roles('ADMINISTRADOR')
-  async remove(@Param('id') id: string) {
-    return await this.cuentaService.remove(+id);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    return await this.cuentaService.remove(id);
   }
 }

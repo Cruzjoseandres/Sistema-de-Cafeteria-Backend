@@ -12,7 +12,15 @@ export class AuthService {
 
     async validateUser(username: string, pass: string): Promise<any> {
         const user = await this.usuarioService.findByUsername(username);
-        if (user && await bcrypt.compare(pass, user.password)) {
+        const estadoNombre = String(user?.estado?.nombre ?? '').trim().toLowerCase();
+        const estadoAmbito = String(user?.estado?.ambito ?? '').trim().toLowerCase();
+        const inactiveStates = new Set(['inactivo', 'bloqueado', 'deshabilitado', 'inactive', 'blocked']);
+        const isInactive = Boolean(user?.estado) && (
+            inactiveStates.has(estadoNombre) ||
+            inactiveStates.has(estadoAmbito) ||
+            user.estado.D_E_L_E_T_E_D === true
+        );
+        if (user && !isInactive && await bcrypt.compare(pass, user.password)) {
             const { password, ...result } = user;
             return result;
         }

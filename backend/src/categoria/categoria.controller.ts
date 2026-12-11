@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards  } from '@nestjs/common';
 import { CategoriaService } from './categoria.service';
 import { CreateCategoriaDto } from './dto/create-categoria.dto';
 import { UpdateCategoriaDto } from './dto/update-categoria.dto';
@@ -25,19 +25,19 @@ export class CategoriaController {
 
   @Get(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async findOne(@Param('id') id: string) {
-    return await this.categoriaService.findOne(+id);
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    return await this.categoriaService.findOne(id);
   }
 
   @Patch(':id')
   @Roles('ADMINISTRADOR')
-  async update(@Param('id') id: string, @Body() updateCategoriaDto: UpdateCategoriaDto) {
-    return await this.categoriaService.update(+id, updateCategoriaDto);
+  async update(@Param('id', ParseIntPipe) id: number, @Body() updateCategoriaDto: UpdateCategoriaDto) {
+    return await this.categoriaService.update(id, updateCategoriaDto);
   }
 
   @Delete(':id')
   @Roles('ADMINISTRADOR')
-  async remove(@Param('id') id: string) {
-    return await this.categoriaService.remove(+id);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    return await this.categoriaService.remove(id);
   }
 }

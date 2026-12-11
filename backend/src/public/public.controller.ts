@@ -1,10 +1,12 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Producto } from '../producto/entities/producto.entity';
 import { Categoria } from '../categoria/entities/categoria.entity';
+import { Public } from '../auth/public.decorator';
 
 @Controller('public')
+@Public()
 export class PublicController {
     constructor(
         @InjectRepository(Producto)
@@ -39,13 +41,13 @@ export class PublicController {
     }
 
     @Get('productos/:id')
-    async getProducto(@Param('id') id: string) {
+    async getProducto(@Param('id', ParseIntPipe) id: number) {
         const producto = await this.productoRepository.findOne({
-            where: { id: +id, D_E_L_E_T_E_D: false },
+            where: { id, D_E_L_E_T_E_D: false, disponible: true },
             relations: ['categoria'],
         });
 
-        if (!producto) return null;
+        if (!producto) throw new NotFoundException(`Producto #${id} no encontrado`);
 
         return {
             ...producto,

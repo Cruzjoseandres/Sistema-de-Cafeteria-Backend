@@ -1,7 +1,9 @@
 import { Categoria } from '../../categoria/entities/categoria.entity';
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, Index } from 'typeorm';
 
 @Entity()
+@Index(['categoria'])
+@Index(['disponible'])
 export class Producto {
     @PrimaryGeneratedColumn()
     id: number;

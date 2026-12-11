@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { Usuario } from './entities/usuario.entity';
@@ -14,9 +14,13 @@ export class UsuarioService {
     private usuarioRepository: Repository<Usuario>,
     @InjectRepository(Persona)
     private personaRepository: Repository<Persona>,
+    private readonly dataSource: DataSource,
   ) { }
 
   async create(createUsuarioDto: CreateUsuarioDto) {
+    return this.dataSource.transaction(async (manager) => {
+    const duplicate = await manager.findOne(Usuario, { where: { username: createUsuarioDto.username, D_E_L_E_T_E_D: false } });
+    if (duplicate) throw new ConflictException('El nombre de usuario ya está en uso');
     // Crear persona primero
     const persona = this.personaRepository.create({
       nombre: createUsuarioDto.nombre,
@@ -24,7 +28,7 @@ export class UsuarioService {
       telefono: createUsuarioDto.telefono || '',
       email: createUsuarioDto.email || '',
     });
-    const savedPersona = await this.personaRepository.save(persona);
+    const savedPersona = await manager.save(persona);
 
     // Hash password
     const hashedPassword = await bcrypt.hash(createUsuarioDto.password, 10);
@@ -38,15 +42,24 @@ export class UsuarioService {
       estado: createUsuarioDto.id_estado ? { id: createUsuarioDto.id_estado } as any : undefined,
     });
 
-    const saved = await this.usuarioRepository.save(usuario);
-    return this.findOne(saved.id);
+    const saved = await manager.save(usuario);
+    const result = await manager.findOne(Usuario, { where: { id: saved.id }, relations: ['rol', 'persona', 'estado'] });
+    if (!result) throw new NotFoundException(`Usuario #${saved.id} no encontrado`);
+    const { password: _password, ...safeResult } = result;
+    return safeResult;
+    });
   }
 
   async findByUsername(username: string): Promise<Usuario | null> {
-    return this.usuarioRepository.findOne({
-      where: { username, D_E_L_E_T_E_D: false },
-      relations: ['rol', 'persona', 'estado'],
-    });
+    return this.usuarioRepository
+      .createQueryBuilder('usuario')
+      .leftJoinAndSelect('usuario.rol', 'rol')
+      .leftJoinAndSelect('usuario.persona', 'persona')
+      .leftJoinAndSelect('usuario.estado', 'estado')
+      .addSelect('usuario.password')
+      .where('usuario.username = :username', { username })
+      .andWhere('usuario.D_E_L_E_T_E_D = :deleted', { deleted: false })
+      .getOne();
   }
 
   async findAll() {
@@ -93,7 +106,9 @@ export class UsuarioService {
     }
 
     await this.usuarioRepository.save(usuario);
-    return this.findOne(id);
+    const result = await this.findOne(id);
+    const { password: _password, ...safeResult } = result;
+    return safeResult;
   }
 
   async remove(id: number) {

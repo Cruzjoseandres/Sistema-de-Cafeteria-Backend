@@ -1,7 +1,9 @@
 import { Pedido } from "src/pedido/entities/pedido.entity";
 import { Estado } from "src/estado/entities/estado.entity";
-import { Column, Entity, JoinColumn, OneToMany, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn } from "typeorm";
+import { Column, Entity, JoinColumn, OneToMany, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, Index } from "typeorm";
 
+@Index('UQ_mesa_numero_active', ['numero'], { unique: true, where: '"D_E_L_E_T_E_D" = false' })
+@Index(['estado'])
 @Entity()
 export class Mesa {
     @PrimaryGeneratedColumn()
@@ -36,6 +38,5 @@ export class Mesa {
     D_E_L_E_T_E_D: boolean;
 
     @OneToMany(() => Pedido, (pedido) => pedido.mesa)
-    @JoinColumn()
     pedidos: Pedido[];
 }

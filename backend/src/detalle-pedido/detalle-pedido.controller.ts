@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards  } from '@nestjs/common';
 import { DetallePedidoService } from './detalle-pedido.service';
 import { CreateDetallePedidoDto } from './dto/create-detalle-pedido.dto';
 import { UpdateDetallePedidoDto } from './dto/update-detalle-pedido.dto';
@@ -32,14 +32,14 @@ export class DetallePedidoController {
 
   @Get('cuenta/:idCuenta')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async findByCuenta(@Param('idCuenta') idCuenta: string) {
-    return await this.detallePedidoService.findByCuenta(+idCuenta);
+  async findByCuenta(@Param('idCuenta', ParseIntPipe) idCuenta: number) {
+    return await this.detallePedidoService.findByCuenta(idCuenta);
   }
 
   @Get(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async findOne(@Param('id') id: string) {
-    return await this.detallePedidoService.findOne(+id);
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    return await this.detallePedidoService.findOne(id);
   }
 
   @Patch('bulk-entrega')
@@ -50,13 +50,13 @@ export class DetallePedidoController {
 
   @Patch(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async update(@Param('id') id: string, @Body() updateDetallePedidoDto: UpdateDetallePedidoDto) {
-    return await this.detallePedidoService.update(+id, updateDetallePedidoDto);
+  async update(@Param('id', ParseIntPipe) id: number, @Body() updateDetallePedidoDto: UpdateDetallePedidoDto) {
+    return await this.detallePedidoService.update(id, updateDetallePedidoDto);
   }
 
   @Delete(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async remove(@Param('id') id: string) {
-    return await this.detallePedidoService.remove(+id);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    return await this.detallePedidoService.remove(id);
   }
 }

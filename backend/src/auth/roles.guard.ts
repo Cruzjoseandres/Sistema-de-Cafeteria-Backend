@@ -18,6 +18,7 @@ export class RolesGuard implements CanActivate {
 
         const { user } = context.switchToHttp().getRequest();
         // Validamos que el rol del usuario (sacado del JWT) esté en los requeridos
+        if (!user?.rol) return false;
         return requiredRoles.includes(user.rol);
     }
 }

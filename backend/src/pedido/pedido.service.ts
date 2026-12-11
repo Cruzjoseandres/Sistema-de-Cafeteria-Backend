@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, In, Not, Repository } from 'typeorm';
 import { Pedido } from './entities/pedido.entity';
 import { Cuenta } from '../cuenta/entities/cuenta.entity';
 import { DetallePedido } from '../detalle-pedido/entities/detalle-pedido.entity';
@@ -24,16 +24,28 @@ export class PedidoService {
     @InjectRepository(Mesa)
     private readonly mesaRepository: Repository<Mesa>,
     private readonly cloudinaryService: CloudinaryService,
+    private readonly dataSource: DataSource,
   ) { }
 
   async create(createPedidoDto: CreatePedidoDto) {
-    const nuevoPedido = this.pedidoRepository.create({
-      mesa: createPedidoDto.id_mesa ? { id: createPedidoDto.id_mesa } as any : null,
-      usuario: { id: createPedidoDto.id_usuario },
-      estado: { id: 1 }, // PENDIENTE por defecto
-      fecha_apertura: new Date(),
+    return this.dataSource.transaction(async (manager) => {
+      const mesaId = Number(createPedidoDto.id_mesa);
+      if (createPedidoDto.id_mesa !== undefined && createPedidoDto.id_mesa !== null && mesaId !== 0) {
+        const mesa = await manager.findOne(Mesa, { where: { id: mesaId, D_E_L_E_T_E_D: false }, lock: { mode: 'pessimistic_write' } });
+        if (!mesa) throw new NotFoundException(`Mesa con ID ${mesaId} no encontrada`);
+        if (!mesa.es_juntada) {
+          const occupied = await manager.findOne(Pedido, { where: { D_E_L_E_T_E_D: false, mesa: { id: mesaId }, estado: { id: Not(3) } } });
+          if (occupied) throw new ConflictException(`La Mesa ${mesa.numero} ya está ocupada por el Pedido #${occupied.id}`);
+        }
+      }
+      const nuevoPedido = manager.create(Pedido, {
+        mesa: createPedidoDto.id_mesa && mesaId !== 0 ? { id: mesaId } as any : null,
+        usuario: { id: createPedidoDto.id_usuario } as any,
+        estado: { id: 1 } as any,
+        fecha_apertura: new Date(),
+      });
+      return manager.save(nuevoPedido);
     });
-    return await this.pedidoRepository.save(nuevoPedido);
   }
 
   async findAll() {
@@ -94,6 +106,7 @@ export class PedidoService {
 
       if (updatePedidoDto.id_estado) {
         pedido.estado = { id: updatePedidoDto.id_estado } as any;
+        if (updatePedidoDto.id_estado === 3 && !pedido.fecha_cierre) pedido.fecha_cierre = new Date();
       }
 
       if (updatePedidoDto.id_mesa !== undefined) {
@@ -133,17 +146,31 @@ export class PedidoService {
   }
 
   async remove(id: number, justificativo: string) {
-    const pedido = await this.findOne(id);
-    pedido.D_E_L_E_T_E_D = true;
-    pedido.justificativo_eliminacion = justificativo;
-    return await this.pedidoRepository.save(pedido);
+    return this.dataSource.transaction(async (manager) => {
+      const pedido = await manager.findOne(Pedido, { where: { id, D_E_L_E_T_E_D: false } });
+      if (!pedido) throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
+      const cuentas = await manager.find(Cuenta, { where: { pedido: { id }, D_E_L_E_T_E_D: false } });
+      const ids = cuentas.map(c => c.id);
+      if (ids.length) await manager.update(DetallePedido, { cuenta: { id: In(ids) } } as any, { D_E_L_E_T_E_D: true });
+      await manager.update(Cuenta, { pedido: { id }, D_E_L_E_T_E_D: false }, { D_E_L_E_T_E_D: true });
+      pedido.D_E_L_E_T_E_D = true;
+      pedido.justificativo_eliminacion = justificativo;
+      return manager.save(pedido);
+    });
   }
 
-  async generateWhatsAppPdf(id: number, apiUrl: string) {
+  async generateWhatsAppPdf(id: number) {
     const pedido = await this.findOne(id);
     const cuentas = await this.cuentaRepository.find({
       where: { pedido: { id }, D_E_L_E_T_E_D: false }
     });
+    const cuentaIds = cuentas.map(c => c.id);
+    const allDetalles = cuentaIds.length ? await this.detallePedidoRepository.find({ where: { cuenta: { id: In(cuentaIds) }, D_E_L_E_T_E_D: false }, relations: ['producto'] }) : [];
+    const detallesPorCuenta = new Map<number, DetallePedido[]>();
+    for (const detalle of allDetalles) {
+      const key = detalle.cuenta.id;
+      detallesPorCuenta.set(key, [...(detallesPorCuenta.get(key) || []), detalle]);
+    }
     
     let totalPedido = 0;
     const itemsTableBody: any[] = [
@@ -151,10 +178,7 @@ export class PedidoService {
     ];
 
     for (const cuenta of cuentas) {
-      const detalles = await this.detallePedidoRepository.find({
-        where: { cuenta: { id: cuenta.id }, D_E_L_E_T_E_D: false },
-        relations: ['producto']
-      });
+      const detalles = detallesPorCuenta.get(cuenta.id) || [];
       
       if (detalles.length > 0) {
         itemsTableBody.push([

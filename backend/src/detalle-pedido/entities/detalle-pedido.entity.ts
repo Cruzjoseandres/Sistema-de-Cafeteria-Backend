@@ -1,9 +1,12 @@
 import { Cuenta } from '../../cuenta/entities/cuenta.entity';
 import { Producto } from '../../producto/entities/producto.entity';
 import { Estado } from '../../estado/entities/estado.entity';
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, Index } from 'typeorm';
 
 @Entity()
+@Index(['cuenta'])
+@Index(['producto'])
+@Index(['estado'])
 export class DetallePedido {
     @PrimaryGeneratedColumn()
     id: number;
@@ -16,6 +19,9 @@ export class DetallePedido {
 
     @Column({ type: 'decimal', precision: 10, scale: 2 })
     subtotal: number;
+
+    @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+    precio_unitario: number | null;
 
     @Column({ nullable: true })
     comentario: string;

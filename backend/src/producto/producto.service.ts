@@ -41,7 +41,7 @@ export class ProductoService {
     const qb = this.productoRepository
       .createQueryBuilder('producto')
       .leftJoinAndSelect('producto.categoria', 'categoria')
-      .leftJoin('detalle_pedido', 'dp', 'dp.id_producto = producto.id')
+      .leftJoin('detalle_pedido', 'dp', 'dp.id_producto = producto.id AND dp."D_E_L_E_T_E_D" = false')
       .where('producto.D_E_L_E_T_E_D = :deleted', { deleted: false })
       .addSelect('COALESCE(SUM(dp.cantidad), 0)', 'total_solicitado')
       .groupBy('producto.id')
@@ -100,7 +100,10 @@ export class ProductoService {
       try {
         urlsToKeep = JSON.parse(updateProductoDto.imagePaths);
       } catch {
-        urlsToKeep = [];
+        throw new BadRequestException('imagePaths debe ser un JSON válido que contenga una lista de imágenes');
+      }
+      if (!Array.isArray(urlsToKeep) || !urlsToKeep.every((url): url is string => typeof url === 'string')) {
+        throw new BadRequestException('imagePaths debe ser una lista de cadenas');
       }
 
       // Eliminar de Cloudinary las imágenes que ya no se conservan

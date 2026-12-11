@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards  } from '@nestjs/common';
 import { UsuarioService } from './usuario.service';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
@@ -25,19 +25,19 @@ export class UsuarioController {
 
   @Get(':id')
   @Roles('ADMINISTRADOR')
-  async findOne(@Param('id') id: string) {
-    return await this.usuarioService.findOne(+id);
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    return await this.usuarioService.findOne(id);
   }
 
   @Patch(':id')
   @Roles('ADMINISTRADOR')
-  async update(@Param('id') id: string, @Body() updateUsuarioDto: UpdateUsuarioDto) {
-    return await this.usuarioService.update(+id, updateUsuarioDto);
+  async update(@Param('id', ParseIntPipe) id: number, @Body() updateUsuarioDto: UpdateUsuarioDto) {
+    return await this.usuarioService.update(id, updateUsuarioDto);
   }
 
   @Delete(':id')
   @Roles('ADMINISTRADOR')
-  async remove(@Param('id') id: string) {
-    return await this.usuarioService.remove(+id);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    return await this.usuarioService.remove(id);
   }
 }

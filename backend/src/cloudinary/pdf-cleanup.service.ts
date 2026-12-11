@@ -30,12 +30,17 @@ export class PdfCleanupService {
     try {
       // Buscar todos los archivos raw en la carpeta cafeteria_pedidos
       // con más de 30 días de antigüedad
-      const result = await cloudinary.search
-        .expression(`folder:cafeteria_pedidos AND resource_type:raw AND uploaded_at<${thirtyDaysAgo}`)
-        .max_results(100)
-        .execute();
-
-      const resources = result?.resources ?? [];
+      const resources: any[] = [];
+      let nextCursor: string | undefined;
+      do {
+        const result = await cloudinary.search
+          .expression(`folder:cafeteria_pedidos AND resource_type:image AND format:pdf AND uploaded_at<${thirtyDaysAgo}`)
+          .max_results(100)
+          .next_cursor(nextCursor)
+          .execute();
+        resources.push(...(result?.resources ?? []));
+        nextCursor = result?.next_cursor;
+      } while (nextCursor);
 
       if (resources.length === 0) {
         this.logger.log('✅ No hay PDFs antiguos para eliminar.');
@@ -46,7 +51,7 @@ export class PdfCleanupService {
 
       // Eliminar en lotes para no saturar la API
       const publicIds = resources.map((r: any) => r.public_id);
-      await cloudinary.api.delete_resources(publicIds, { resource_type: 'raw' });
+      await cloudinary.api.delete_resources(publicIds, { resource_type: 'image' });
 
       this.logger.log(`✅ ${publicIds.length} PDFs eliminados correctamente.`);
     } catch (error) {

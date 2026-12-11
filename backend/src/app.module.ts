@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ConfigModule } from '@nestjs/config';
@@ -24,11 +24,15 @@ import { AuthModule } from './auth/auth.module';
 import { PublicModule } from './public/public.module';
 import { ReporteModule } from './reporte/reporte.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
+import { JwtAuthGuard } from './auth/jwt-auth.guard';
+import { RolesGuard } from './auth/roles.guard';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
     TypeOrmModule.forRootAsync({
       useFactory: () => ({
         type: 'postgres',
@@ -38,8 +42,9 @@ import { CloudinaryModule } from './cloudinary/cloudinary.module';
         password: process.env.DB_PASSWORD,
         database: process.env.DB_NAME,
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: true, // TypeORM crea/actualiza las tablas automáticamente
-        ssl: { rejectUnauthorized: false }, // Requerido por Supabase
+        synchronize: process.env.TYPEORM_SYNCHRONIZE === 'true' || (process.env.NODE_ENV !== 'production' && process.env.TYPEORM_SYNCHRONIZE !== 'false'),
+        ssl: process.env.DB_SSL === 'false' ? false : process.env.DB_SSL_CA ? { rejectUnauthorized: true, ca: process.env.DB_SSL_CA } : { rejectUnauthorized: false },
+        extra: { max: parseInt(process.env.DB_POOL_MAX || '10', 10), idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000, statement_timeout: 30000, idle_in_transaction_session_timeout: 30000 },
       }),
     }),
     ServeStaticModule.forRoot({
@@ -73,6 +78,9 @@ import { CloudinaryModule } from './cloudinary/cloudinary.module';
       provide: APP_FILTER,
       useClass: AllExceptionsFilter,
     },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
 export class AppModule { }

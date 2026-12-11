@@ -19,7 +19,7 @@ export class ReporteService {
     async getVentasGenerales(startDate?: string, endDate?: string) {
         let query = this.cuentaRepository
             .createQueryBuilder('cuenta')
-            .select("TO_CHAR(cuenta.updated_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/La_Paz', 'YYYY-MM-DD')", 'fecha')
+            .select("TO_CHAR(COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz', 'YYYY-MM-DD')", 'fecha')
             .addSelect('SUM(cuenta.total)', 'total_ventas')
             .addSelect(
                 `SUM(CASE 
@@ -39,15 +39,15 @@ export class ReporteService {
             .andWhere('cuenta.id_estado = 3'); // SOLO CUENTAS PAGADAS
 
         if (startDate && endDate) {
-            query = query.andWhere("cuenta.updated_at::date >= :startDate AND cuenta.updated_at::date <= :endDate", { startDate, endDate });
+            query = query.andWhere("(COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz')::date >= :startDate AND (COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz')::date <= :endDate", { startDate, endDate });
         } else if (startDate) {
-            query = query.andWhere("cuenta.updated_at::date >= :startDate", { startDate });
+            query = query.andWhere("(COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz')::date >= :startDate", { startDate });
         } else if (endDate) {
-            query = query.andWhere("cuenta.updated_at::date <= :endDate", { endDate });
+            query = query.andWhere("(COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz')::date <= :endDate", { endDate });
         }
 
         const result = await query
-            .groupBy("TO_CHAR(cuenta.updated_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/La_Paz', 'YYYY-MM-DD')")
+            .groupBy("TO_CHAR(COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz', 'YYYY-MM-DD')")
             .orderBy('fecha', 'ASC')
             .getRawMany();
 
@@ -64,18 +64,20 @@ export class ReporteService {
             .createQueryBuilder('dp')
             .innerJoin('dp.producto', 'producto')
             .innerJoin('dp.cuenta', 'cuenta')
+            .innerJoin('cuenta.pedido', 'pedido')
             .select('producto.nombre', 'producto')
             .addSelect('SUM(dp.cantidad)', 'cantidad_vendida')
             .addSelect('SUM(dp.subtotal)', 'ingreso_generado')
             .where('dp.D_E_L_E_T_E_D = false')
             .andWhere('cuenta.id_estado = 3'); // Solo cuentas pagadas
+        query = query.andWhere('cuenta.D_E_L_E_T_E_D = false').andWhere('pedido.D_E_L_E_T_E_D = false');
 
         if (startDate && endDate) {
-            query = query.andWhere("cuenta.updated_at::date >= :startDate AND cuenta.updated_at::date <= :endDate", { startDate, endDate });
+            query = query.andWhere("(COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz')::date >= :startDate AND (COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz')::date <= :endDate", { startDate, endDate });
         } else if (startDate) {
-            query = query.andWhere("cuenta.updated_at::date >= :startDate", { startDate });
+            query = query.andWhere("(COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz')::date >= :startDate", { startDate });
         } else if (endDate) {
-            query = query.andWhere("cuenta.updated_at::date <= :endDate", { endDate });
+            query = query.andWhere("(COALESCE(cuenta.fecha_pago, cuenta.updated_at) AT TIME ZONE 'America/La_Paz')::date <= :endDate", { endDate });
         }
 
         const result = await query
@@ -108,6 +110,8 @@ export class ReporteService {
             query = query.andWhere("pedido.created_at::date >= :startDate AND pedido.created_at::date <= :endDate", { startDate, endDate });
         } else if (startDate) {
             query = query.andWhere("pedido.created_at::date >= :startDate", { startDate });
+        } else if (endDate) {
+            query = query.andWhere("pedido.created_at::date <= :endDate", { endDate });
         }
 
         const result = await query
@@ -143,6 +147,8 @@ export class ReporteService {
             query = query.andWhere("pedido.created_at::date >= :startDate AND pedido.created_at::date <= :endDate", { startDate, endDate });
         } else if (startDate) {
             query = query.andWhere("pedido.created_at::date >= :startDate", { startDate });
+        } else if (endDate) {
+            query = query.andWhere("pedido.created_at::date <= :endDate", { endDate });
         }
 
         const rawResults = await query
@@ -172,7 +178,8 @@ export class ReporteService {
         if (startDate && endDate) {
             startOfDayUTC = new Date(`${startDate}T00:00:00.000Z`);
             startOfDayUTC.setUTCHours(startOfDayUTC.getUTCHours() + 4);
-            endOfDayUTC = new Date(`${endDate}T23:59:59.999Z`);
+            endOfDayUTC = new Date(`${endDate}T00:00:00.000Z`);
+            endOfDayUTC.setUTCDate(endOfDayUTC.getUTCDate() + 1);
             endOfDayUTC.setUTCHours(endOfDayUTC.getUTCHours() + 4);
         } else {
             // Obtenemos la fecha local (UTC-4 para Bolivia)
@@ -183,7 +190,8 @@ export class ReporteService {
             startOfDayUTC = new Date(`${todayStr}T00:00:00.000Z`);
             startOfDayUTC.setUTCHours(startOfDayUTC.getUTCHours() + 4); // Offset inverso para que en BD funcione (04:00Z)
 
-            endOfDayUTC = new Date(`${todayStr}T23:59:59.999Z`);
+            endOfDayUTC = new Date(`${todayStr}T00:00:00.000Z`);
+            endOfDayUTC.setUTCDate(endOfDayUTC.getUTCDate() + 1);
             endOfDayUTC.setUTCHours(endOfDayUTC.getUTCHours() + 4);
         }
 
@@ -194,7 +202,7 @@ export class ReporteService {
             .where('cuenta.D_E_L_E_T_E_D = false')
             .andWhere('cuenta.id_estado = 3') // 3 = PAGADO/COMPLETADO
             // .andWhere("TO_CHAR(cuenta.updated_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/La_Paz', 'YYYY-MM-DD') = :today", { today: todayStr })
-            .andWhere('cuenta.updated_at >= :startOfDay AND cuenta.updated_at <= :endOfDay', { startOfDay: startOfDayUTC, endOfDay: endOfDayUTC })
+            .andWhere('COALESCE(cuenta.fecha_pago, cuenta.updated_at) >= :startOfDay AND COALESCE(cuenta.fecha_pago, cuenta.updated_at) < :endOfDay', { startOfDay: startOfDayUTC, endOfDay: endOfDayUTC })
             .getRawOne();
 
         const total_sales_today = parseFloat(ventasHoy?.total_ventas) || 0;
@@ -208,7 +216,7 @@ export class ReporteService {
             .addSelect('COALESCE(SUM(cuenta.monto_qr), 0)', 'sum_qr')
             .where('cuenta.D_E_L_E_T_E_D = false')
             .andWhere('cuenta.id_estado = 3')
-            .andWhere('cuenta.updated_at >= :startOfDay AND cuenta.updated_at <= :endOfDay', { startOfDay: startOfDayUTC, endOfDay: endOfDayUTC })
+            .andWhere('COALESCE(cuenta.fecha_pago, cuenta.updated_at) >= :startOfDay AND COALESCE(cuenta.fecha_pago, cuenta.updated_at) < :endOfDay', { startOfDay: startOfDayUTC, endOfDay: endOfDayUTC })
             .groupBy('cuenta.tipo_pago')
             .getRawMany();
 

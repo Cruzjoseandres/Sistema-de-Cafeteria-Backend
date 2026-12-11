@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, NotFoundException, HttpException, HttpStatus, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import type { Response } from 'express';
 import { CreateCuentaDto } from './dto/create-cuenta.dto';
 import { UpdateCuentaDto } from './dto/update-cuenta.dto';
@@ -19,6 +19,7 @@ export class CuentaService {
     @InjectRepository(Cuenta)
     private cuentaRepository: Repository<Cuenta>,
     private cloudinaryService: CloudinaryService,
+    private readonly dataSource: DataSource,
   ) { }
 
   async create(createCuentaDto: CreateCuentaDto) {
@@ -61,7 +62,11 @@ export class CuentaService {
   }
 
   async update(id: number, updateCuentaDto: UpdateCuentaDto) {
-    const cuenta = await this.findOne(id);
+    return this.dataSource.transaction(async (manager) => {
+    const cuenta = await manager.findOne(Cuenta, { where: { id, D_E_L_E_T_E_D: false }, relations: ['estado'], lock: { mode: 'pessimistic_write' } });
+    if (!cuenta) throw new NotFoundException(`Cuenta #${id} no encontrada`);
+    const financialFields = ['tipo_pago', 'monto_pagado', 'monto_efectivo', 'monto_qr', 'total', 'id_estado'];
+    if (cuenta.estado?.id === 3 && financialFields.some(field => (updateCuentaDto as any)[field] !== undefined)) throw new BadRequestException('La cuenta ya fue pagada');
     if (updateCuentaDto.nombre_cliente) cuenta.nombre_cliente = updateCuentaDto.nombre_cliente;
     if (updateCuentaDto.id_estado) {
       cuenta.estado = { id: Number(updateCuentaDto.id_estado) } as any;
@@ -85,33 +90,31 @@ export class CuentaService {
       cuenta.comprobantes = updateCuentaDto.comprobantes;
     }
 
-    if (cuenta.estado?.id === 3) {
+    if (Number(updateCuentaDto.id_estado) === 3) {
+      if (!['Efectivo', 'QR', 'Mixto', 'Tarjeta'].includes(cuenta.tipo_pago || '')) throw new BadRequestException('Tipo de pago inválido');
+      const cents = (value: unknown) => Math.round(Number(value || 0) * 100);
+      const totalCents = cents(cuenta.total);
       if (cuenta.tipo_pago === 'Mixto') {
-        const ef = Number(cuenta.monto_efectivo) || 0;
-        const qr = Number(cuenta.monto_qr) || 0;
-        const totalReq = Number(cuenta.total) || 0;
-        if (ef < 0 || qr < 0) {
-          throw new HttpException('En pago Mixto, los montos no pueden ser negativos.', HttpStatus.BAD_REQUEST);
-        }
-        if (qr > (totalReq + 0.001)) {
-          throw new HttpException('En pago Mixto, el monto transferido por QR no puede ser mayor al total de la cuenta.', HttpStatus.BAD_REQUEST);
-        }
-        if (Math.abs((ef + qr) - totalReq) > 0.01) {
-          throw new HttpException(`En pago Mixto, la suma de efectivo neto (Bs. ${ef.toFixed(2)}) y QR (Bs. ${qr.toFixed(2)}) debe ser exactamente igual al total de la cuenta (Bs. ${totalReq.toFixed(2)}).`, HttpStatus.BAD_REQUEST);
-        }
-        cuenta.monto_efectivo = ef;
-        cuenta.monto_qr = qr;
+        const ef = cents(cuenta.monto_efectivo), qr = cents(cuenta.monto_qr);
+        if (ef < 0 || qr < 0 || qr > totalCents || ef + qr < totalCents) throw new BadRequestException('Montos de pago mixto inválidos');
+        cuenta.monto_efectivo = ef / 100; cuenta.monto_qr = qr / 100;
       } else if (cuenta.tipo_pago === 'Efectivo') {
-        cuenta.monto_efectivo = Number(cuenta.total) || 0;
+        const paidCents = updateCuentaDto.monto_pagado !== undefined ? cents(updateCuentaDto.monto_pagado) : totalCents;
+        if (paidCents < totalCents) throw new BadRequestException('El monto pagado no cubre el total');
+        cuenta.monto_pagado = paidCents / 100;
+        cuenta.monto_cambio = (paidCents - totalCents) / 100;
+        cuenta.monto_efectivo = totalCents / 100;
         cuenta.monto_qr = 0;
       } else if (cuenta.tipo_pago === 'QR') {
         cuenta.monto_qr = Number(cuenta.total) || 0;
         cuenta.monto_efectivo = 0;
       }
+      cuenta.fecha_pago = cuenta.fecha_pago ?? new Date();
     }
 
-    await this.cuentaRepository.save(cuenta);
-    return this.findOne(id);
+    await manager.save(cuenta);
+    return manager.findOne(Cuenta, { where: { id, D_E_L_E_T_E_D: false }, relations: ['pedido', 'estado'] });
+    });
   }
 
   async updateTotal(id: number, total: number) {

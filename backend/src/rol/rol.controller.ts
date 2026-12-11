@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards  } from '@nestjs/common';
 import { RolService } from './rol.service';
 import { CreateRolDto } from './dto/create-rol.dto';
 import { UpdateRolDto } from './dto/update-rol.dto';
@@ -25,19 +25,19 @@ export class RolController {
 
   @Get(':id')
   @Roles('ADMINISTRADOR')
-  async findOne(@Param('id') id: string) {
-    return await this.rolService.findOne(+id);
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    return await this.rolService.findOne(id);
   }
 
   @Patch(':id')
   @Roles('ADMINISTRADOR')
-  async update(@Param('id') id: string, @Body() updateRolDto: UpdateRolDto) {
-    return await this.rolService.update(+id, updateRolDto);
+  async update(@Param('id', ParseIntPipe) id: number, @Body() updateRolDto: UpdateRolDto) {
+    return await this.rolService.update(id, updateRolDto);
   }
 
   @Delete(':id')
   @Roles('ADMINISTRADOR')
-  async remove(@Param('id') id: string) {
-    return await this.rolService.remove(+id);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    return await this.rolService.remove(id);
   }
 }

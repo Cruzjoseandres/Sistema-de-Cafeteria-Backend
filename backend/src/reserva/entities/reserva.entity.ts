@@ -1,8 +1,11 @@
 import { Mesa } from '../../mesa/entities/mesa.entity';
 import { Estado } from '../../estado/entities/estado.entity';
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, Index } from 'typeorm';
 
 @Entity()
+@Index(['mesa'])
+@Index(['estado'])
+@Index(['fecha_reserva'])
 export class Reserva {
     @PrimaryGeneratedColumn()
     id: number;

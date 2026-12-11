@@ -18,6 +18,7 @@ interface IdempotencyRecord {
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
   private static readonly TTL_MS = 30000; // 30 segundos de ventana para deduplicación
+  private static readonly MAX_ENTRIES = 1000;
   private static readonly store = new Map<string, IdempotencyRecord>();
 
   constructor() {
@@ -42,6 +43,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const method = req.method.toUpperCase();
+    const contentType = String(req.headers?.['content-type'] ?? '').toLowerCase();
+    if ((req.originalUrl || req.url || '').startsWith('/auth/') || contentType.includes('multipart/form-data')) {
+      return next.handle();
+    }
     // Métodos seguros (lectura) no requieren idempotencia
     if (['GET', 'HEAD', 'OPTIONS'].includes(method)) {
       return next.handle();
@@ -52,17 +57,26 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     let idempotencyKey: string;
     if (explicitKey) {
-      idempotencyKey = String(explicitKey);
+      const userId = req.user?.userId || req.ip || 'anon';
+      idempotencyKey = `${method}:${req.originalUrl || req.url}:${userId}:${String(explicitKey)}`;
     } else {
       // Si el cliente no pasa encabezado explícito, generamos un fingerprint determinista
       // basado en Método + URL + Usuario (o IP) + Cuerpo
-      const userId = req.user?.id || req.ip || 'anon';
+      const userId = req.user?.userId || req.ip || 'anon';
       const bodyString = req.body ? JSON.stringify(req.body) : '';
       const rawString = `${method}:${req.originalUrl || req.url}:${userId}:${bodyString}`;
       idempotencyKey = createHash('sha256').update(rawString).digest('hex');
     }
 
     const now = Date.now();
+    for (const [key, record] of IdempotencyInterceptor.store.entries()) {
+      if (now - record.timestamp > IdempotencyInterceptor.TTL_MS) IdempotencyInterceptor.store.delete(key);
+    }
+    while (IdempotencyInterceptor.store.size >= IdempotencyInterceptor.MAX_ENTRIES) {
+      const oldestKey = IdempotencyInterceptor.store.keys().next().value;
+      if (oldestKey === undefined) break;
+      IdempotencyInterceptor.store.delete(oldestKey);
+    }
     const existing = IdempotencyInterceptor.store.get(idempotencyKey);
 
     if (existing) {

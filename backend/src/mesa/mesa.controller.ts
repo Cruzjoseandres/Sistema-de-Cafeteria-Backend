@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards  } from '@nestjs/common';
 import { MesaService } from './mesa.service';
 import { CreateMesaDto } from './dto/create-mesa.dto';
 import { UpdateMesaDto } from './dto/update-mesa.dto';
@@ -25,19 +25,19 @@ export class MesaController {
 
   @Get(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async findOne(@Param('id') id: string) {
-    return await this.mesaService.findOne(+id);
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    return await this.mesaService.findOne(id);
   }
 
   @Patch(':id')
   @Roles('ADMINISTRADOR')
-  async update(@Param('id') id: string, @Body() updateMesaDto: UpdateMesaDto) {
-    return await this.mesaService.update(+id, updateMesaDto);
+  async update(@Param('id', ParseIntPipe) id: number, @Body() updateMesaDto: UpdateMesaDto) {
+    return await this.mesaService.update(id, updateMesaDto);
   }
 
   @Delete(':id')
   @Roles('ADMINISTRADOR')
-  async remove(@Param('id') id: string) {
-    return await this.mesaService.remove(+id);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    return await this.mesaService.remove(id);
   }
 }

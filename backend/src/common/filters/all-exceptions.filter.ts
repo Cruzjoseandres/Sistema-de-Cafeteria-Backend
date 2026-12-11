@@ -24,26 +24,30 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const res = exception.getResponse() as any;
-      errorName = exception.name;
+      errorName = status >= 500 && process.env.NODE_ENV !== 'development' ? 'InternalServerError' : exception.name;
 
-      if (typeof res === 'object' && res !== null) {
-        if (Array.isArray(res.message)) {
-          message = res.message.join('. ');
-        } else if (typeof res.message === 'string') {
-          message = res.message;
-        } else if (typeof res.error === 'string') {
-          message = res.error;
+      if (status >= 500 && process.env.NODE_ENV !== 'development') {
+        message = 'Ocurrió un error inesperado en el servidor al procesar la solicitud.';
+      } else {
+        if (typeof res === 'object' && res !== null) {
+          if (Array.isArray(res.message)) {
+            message = res.message.join('. ');
+          } else if (typeof res.message === 'string') {
+            message = res.message;
+          } else if (typeof res.error === 'string') {
+            message = res.error;
+          } else {
+            message = exception.message;
+          }
+        } else if (typeof res === 'string') {
+          message = res;
         } else {
           message = exception.message;
         }
-      } else if (typeof res === 'string') {
-        message = res;
-      } else {
-        message = exception.message;
       }
     } else if (exception && typeof exception === 'object') {
       // Manejo de errores de base de datos de Postgres (TypeORM QueryFailedError) y otros errores
-      errorName = exception.name || 'DatabaseError';
+      errorName = process.env.NODE_ENV === 'development' ? (exception.name || 'Error') : 'InternalServerError';
       const pgCode = exception.code;
       const exceptionMsg = exception.message || '';
 
@@ -59,11 +63,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else if (pgCode === '22P02' || exceptionMsg.includes('invalid input syntax')) {
         status = HttpStatus.BAD_REQUEST;
         message = 'El formato de uno o más datos ingresados es incorrecto (por ejemplo, texto donde se espera un número o ID inválido).';
-      } else if (exceptionMsg) {
-        // En desarrollo o si el mensaje es explícito, lo mostramos amigablemente
-        message = process.env.NODE_ENV !== 'production' ? exceptionMsg : message;
+      } else if (exceptionMsg && process.env.NODE_ENV === 'development') {
+        message = exceptionMsg;
       }
-    } else if (typeof exception === 'string') {
+    } else if (typeof exception === 'string' && process.env.NODE_ENV === 'development') {
       message = exception;
     }
 
