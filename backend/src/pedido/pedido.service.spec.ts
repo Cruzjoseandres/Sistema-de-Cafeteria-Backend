@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, ValidationPipe } from '@nestjs/common';
+import { CreatePedidoDto } from './dto/create-pedido.dto';
+import { UpdatePedidoDto } from './dto/update-pedido.dto';
 import { createHash } from 'crypto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { DataSource } from 'typeorm';
@@ -87,6 +89,45 @@ describe('PedidoService', () => {
 
     await expect(service.update(42, { id_estado: 3 })).rejects.toThrow(BadRequestException);
     expect(mockManager.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects reopening a closed pedido', async () => {
+    const mockManager = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        setLock: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue({ id: 42 }),
+      }),
+      findOne: jest.fn().mockResolvedValue({ id: 42, estado: { id: 3 }, mesa: { id: 7 } }),
+      save: jest.fn(),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(mockManager));
+
+    await expect(service.update(42, { id_estado: 1 })).rejects.toThrow(BadRequestException);
+    expect(mockManager.save).not.toHaveBeenCalled();
+  });
+
+  it('preserves id_mesa (number and null) through global ValidationPipe on CreatePedidoDto and UpdatePedidoDto', async () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: false,
+      transform: true,
+      transformOptions: { enableImplicitConversion: true },
+    });
+
+    const created = await pipe.transform({ id_mesa: 7, id_usuario: 1 }, { type: 'body', metatype: CreatePedidoDto });
+    expect(created).toEqual({ id_mesa: 7, id_usuario: 1 });
+
+    const createdNull = await pipe.transform({ id_mesa: null, id_usuario: 1 }, { type: 'body', metatype: CreatePedidoDto });
+    expect(createdNull).toEqual({ id_mesa: null, id_usuario: 1 });
+
+    const moved = await pipe.transform({ id_mesa: 8 }, { type: 'body', metatype: UpdatePedidoDto });
+    expect(moved).toEqual({ id_mesa: 8 });
+
+    await expect(
+      pipe.transform({ id_mesa: 1.5 }, { type: 'body', metatype: UpdatePedidoDto }),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('rejects syncDraft when MESERO tries to delete an existing cuenta', async () => {

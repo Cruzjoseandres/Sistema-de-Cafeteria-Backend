@@ -121,6 +121,15 @@ export class PedidoService {
         throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
       }
 
+      if (pedido.estado?.id === 3) {
+        if (updatePedidoDto.id_estado !== undefined && Number(updatePedidoDto.id_estado) !== 3) {
+          throw new BadRequestException('Un pedido cerrado no puede reabrirse');
+        }
+        if (updatePedidoDto.id_mesa !== undefined) {
+          throw new BadRequestException('No se puede cambiar la mesa de un pedido cerrado');
+        }
+      }
+
       if (updatePedidoDto.id_estado) {
         if (Number(updatePedidoDto.id_estado) === 3) {
           const cuentasActivas = await manager.find(Cuenta, {
