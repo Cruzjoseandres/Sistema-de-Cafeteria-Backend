@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { DataSource } from 'typeorm';
 import { Pedido } from './entities/pedido.entity';
@@ -85,6 +85,37 @@ describe('PedidoService', () => {
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
 
     await expect(service.update(42, { id_estado: 3 })).rejects.toThrow(BadRequestException);
+    expect(mockManager.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects syncDraft when MESERO tries to delete an existing cuenta', async () => {
+    await expect(
+      service.syncDraft(42, { deletedCuentaIds: [5] }, 'MESERO', 'key-1'),
+    ).rejects.toThrow(ForbiddenException);
+    expect(transactionMock).not.toHaveBeenCalled();
+  });
+
+  it('returns persisted idempotency_key response on syncDraft retry without duplicating accounts', async () => {
+    const persisted = { cuentaIdMap: { [-1]: 77 }, cuentas: [{ id: 77 }], detallesPorCuenta: { 77: [] } };
+    const mockManager = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        setLock: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue({ id: 42 }),
+      }),
+      query: jest.fn().mockResolvedValue([{ response: persisted }]),
+      save: jest.fn(),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(mockManager));
+
+    const res = await service.syncDraft(
+      42,
+      { newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente A' }] },
+      'MESERO',
+      'retry-key-123',
+    );
+    expect(res).toEqual(persisted);
     expect(mockManager.save).not.toHaveBeenCalled();
   });
 });

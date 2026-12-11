@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, Headers, ParseIntPipe } from '@nestjs/common';
 import { PedidoService } from './pedido.service';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 import { UpdatePedidoDto } from './dto/update-pedido.dto';
@@ -50,8 +50,19 @@ export class PedidoController {
 
   @Post(':id/sync-draft')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async syncDraft(@Param('id', ParseIntPipe) id: number, @Body() syncDraftDto: SyncDraftDto) {
-    return await this.pedidoService.syncDraft(id, syncDraftDto);
+  async syncDraft(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() syncDraftDto: SyncDraftDto,
+    @Req() req: { user: { userId: number; rol?: string } },
+    @Headers('x-idempotency-key') xIdempotencyKey?: string,
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ) {
+    return await this.pedidoService.syncDraft(
+      id,
+      syncDraftDto,
+      req.user?.rol,
+      xIdempotencyKey || idempotencyKey,
+    );
   }
 
   @Post(':id/whatsapp-pdf')

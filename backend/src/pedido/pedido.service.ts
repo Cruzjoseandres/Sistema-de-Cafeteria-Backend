@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Not, Repository } from 'typeorm';
 import { Pedido } from './entities/pedido.entity';
@@ -205,7 +205,11 @@ export class PedidoService {
     });
   }
 
-  async syncDraft(idPedido: number, dto: SyncDraftDto) {
+  async syncDraft(idPedido: number, dto: SyncDraftDto, userRole?: string, idempotencyKey?: string) {
+    if ((dto.deletedCuentaIds?.length ?? 0) > 0 && userRole !== 'ADMINISTRADOR') {
+      throw new ForbiddenException('Solo un ADMINISTRADOR puede eliminar cuentas existentes');
+    }
+
     return this.dataSource.transaction(async (manager) => {
       const lockedPedido = await manager
         .createQueryBuilder(Pedido, 'pedido')
@@ -214,6 +218,17 @@ export class PedidoService {
         .andWhere('pedido.D_E_L_E_T_E_D = false')
         .getOne();
       if (!lockedPedido) throw new NotFoundException(`Pedido con ID ${idPedido} no encontrado`);
+
+      const scopedKey = idempotencyKey ? `sync-draft:${idPedido}:${String(idempotencyKey).slice(0, 180)}` : null;
+      if (scopedKey) {
+        const existingKeyRows = await manager.query(
+          'SELECT "response" FROM "idempotency_key" WHERE "key" = $1',
+          [scopedKey],
+        );
+        if (Array.isArray(existingKeyRows) && existingKeyRows.length > 0 && existingKeyRows[0]?.response) {
+          return existingKeyRows[0].response;
+        }
+      }
 
       const pedidoFull = await manager.findOne(Pedido, {
         where: { id: idPedido, D_E_L_E_T_E_D: false },
@@ -378,7 +393,15 @@ export class PedidoService {
         if (cId && detallesPorCuenta[cId]) detallesPorCuenta[cId].push(d);
       }
 
-      return { cuentaIdMap, cuentas, detallesPorCuenta };
+      const response = { cuentaIdMap, cuentas, detallesPorCuenta };
+      if (scopedKey) {
+        await manager.query(
+          'INSERT INTO "idempotency_key" ("key", "response") VALUES ($1, $2::jsonb) ON CONFLICT ("key") DO NOTHING',
+          [scopedKey, JSON.stringify(response)],
+        );
+      }
+
+      return response;
     });
   }
 

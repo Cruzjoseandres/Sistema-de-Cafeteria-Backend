@@ -172,17 +172,9 @@ export class InitialSchema1765399900000 implements MigrationInterface {
     `);
   }
 
-  async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query('DROP TABLE IF EXISTS "reserva"');
-    await queryRunner.query('DROP TABLE IF EXISTS "detalle_pedido"');
-    await queryRunner.query('DROP TABLE IF EXISTS "cuenta"');
-    await queryRunner.query('DROP TABLE IF EXISTS "pedido"');
-    await queryRunner.query('DROP TABLE IF EXISTS "mesa"');
-    await queryRunner.query('DROP TABLE IF EXISTS "producto"');
-    await queryRunner.query('DROP TABLE IF EXISTS "categoria"');
-    await queryRunner.query('DROP TABLE IF EXISTS "usuario"');
-    await queryRunner.query('DROP TABLE IF EXISTS "persona"');
-    await queryRunner.query('DROP TABLE IF EXISTS "rol"');
-    await queryRunner.query('DROP TABLE IF EXISTS "estado"');
+  async down(_queryRunner: QueryRunner): Promise<void> {
+    throw new Error(
+      'Reversión bloqueada: InitialSchema adopta bases existentes con CREATE TABLE IF NOT EXISTS y no debe eliminar tablas automáticamente.',
+    );
   }
 }
