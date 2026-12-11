@@ -20,6 +20,7 @@ const PedidoView = () => {
         filtroCategoria, setFiltroCategoria,
         productosSeleccionados, toggleProductoChecklist, clearChecklist, updateChecklistCount, setChecklistCount, updateChecklistComment,
         handleAddCuenta, handleDeleteCuenta,
+        canDeleteCuenta,
         handleOpenAddItem, handleAddMultipleItems,
         handleCambiarCantidadDetalle, handleDeleteDetalle, handleEntregarItem,
         handleTerminarPedido, handleCancelarPedido, confirmCancelarPedido, navigateBack,
@@ -523,10 +524,12 @@ const PedidoView = () => {
                                             <div className="d-flex flex-row flex-nowrap justify-content-end gap-2 p-2 mb-2 bg-light rounded border" style={{ overflowX: 'auto' }}>
                                                 {cuenta.estado?.id !== 3 ? (
                                                     <>
-                                                        <Button variant="outline-danger" size="sm" className="d-flex align-items-center justify-content-center gap-1 px-3 py-1 rounded text-nowrap"
-                                                            onClick={() => handleDeleteCuenta(cuenta.id)}>
-                                                            <span className="material-symbols-outlined fs-6">delete</span> Eliminar
-                                                        </Button>
+                                                        {canDeleteCuenta(cuenta) && (
+                                                            <Button variant="outline-danger" size="sm" className="d-flex align-items-center justify-content-center gap-1 px-3 py-1 rounded text-nowrap"
+                                                                onClick={() => handleDeleteCuenta(cuenta.id)}>
+                                                                <span className="material-symbols-outlined fs-6">delete</span> {cuenta.isNew || cuenta.id < 0 ? 'Descartar' : 'Eliminar'}
+                                                            </Button>
+                                                        )}
                                                         <Button variant="primary" size="sm" className="d-flex align-items-center justify-content-center gap-1 px-3 py-1 rounded fw-bold text-nowrap"
                                                             onClick={() => handleOpenAddItem(cuenta.id)}>
                                                             <span className="material-symbols-outlined fs-6">add_circle</span> Añadir

@@ -7,6 +7,7 @@ import { getAllProductos } from '../../../../services/ProductoService';
 import { getAllCategorias } from '../../../../services/CategoriaService';
 import { getAllMesas } from '../../../../services/MesaService';
 import { useNotification } from '../../../../hooks/useNotification';
+import { getUserFromToken, getUserInfo } from '../../../../utils/TokenUtilities';
 
 const generateTempId = () => -Math.floor(Math.random() * 1000000000);
 
@@ -17,6 +18,10 @@ export const usePedidoView = () => {
 
     const queryParams = new URLSearchParams(location.search);
     const viewMode = queryParams.get('mode') || 'edit';
+    const isAdmin = getUserFromToken()?.rol === 'ADMINISTRADOR' || getUserInfo()?.rol === 'ADMINISTRADOR';
+    const canDeleteCuenta = (cuenta) => Boolean(
+        cuenta && (!cuenta.estado || cuenta.estado.id !== 3) && (isAdmin || cuenta.isNew || cuenta.id < 0)
+    );
 
     // DB State
     const [pedido, setPedido] = useState(null);
@@ -334,7 +339,24 @@ export const usePedidoView = () => {
     };
 
     const handleDeleteCuenta = async (cuentaId) => {
-        const confirmed = await showConfirm('¿Estás seguro de quitar esta cuenta y todos sus items de tu borrador?');
+        const targetCuenta = draftCuentas.find(c => c.id === cuentaId) || cuentas.find(c => c.id === cuentaId);
+        if (!targetCuenta) return;
+
+        if (!canDeleteCuenta(targetCuenta)) {
+            showError(
+                targetCuenta.estado?.id === 3
+                    ? 'No se puede eliminar una cuenta pagada.'
+                    : 'Solo un administrador puede eliminar cuentas existentes.'
+            );
+            return;
+        }
+
+        const isDraftCuenta = Boolean(targetCuenta.isNew || targetCuenta.id < 0);
+        const confirmMessage = isDraftCuenta
+            ? '¿Estás seguro de descartar esta cuenta nueva y todos sus items de tu borrador?'
+            : '¿Estás seguro de quitar esta cuenta y todos sus items de tu borrador?';
+
+        const confirmed = await showConfirm(confirmMessage);
         if (confirmed) {
             setDraftCuentas(prev => prev.filter(c => c.id !== cuentaId));
             setDraftDetallesPorCuenta(prev => {
@@ -957,6 +979,7 @@ export const usePedidoView = () => {
         filtroCategoria, setFiltroCategoria,
         productosSeleccionados, toggleProductoChecklist, clearChecklist, updateChecklistCount, setChecklistCount, updateChecklistComment,
         handleAddCuenta, handleDeleteCuenta,
+        isAdmin, canDeleteCuenta,
         handleOpenAddItem, handleAddMultipleItems,
         handleCambiarCantidadDetalle, handleDeleteDetalle, handleEntregarItem,
         handleTerminarPedido, handleCancelarPedido, confirmCancelarPedido, navigateBack,
