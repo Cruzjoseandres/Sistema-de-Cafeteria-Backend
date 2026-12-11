@@ -64,6 +64,23 @@ export async function runSeed(): Promise<void> {
       `);
 
       if (!existingAdmin.length) {
+        const adminUsername = (process.env.SEED_ADMIN_USERNAME || '').trim();
+        const adminPassword = (process.env.SEED_ADMIN_PASSWORD || '').trim();
+
+        if (!adminUsername || !adminPassword) {
+          const msg =
+            'Omitiendo creación de administrador inicial: defina SEED_ADMIN_USERNAME y SEED_ADMIN_PASSWORD explícitamente.';
+          if (process.env.NODE_ENV === 'production') {
+            throw new Error(msg);
+          }
+          console.warn(msg);
+          return;
+        }
+
+        if (adminPassword.length < 10) {
+          throw new Error('SEED_ADMIN_PASSWORD debe tener al menos 10 caracteres.');
+        }
+
         const adminRoles = await manager.query(
           `SELECT "id" FROM "rol" WHERE LOWER("nombre") = 'administrador' AND "D_E_L_E_T_E_D" = false ORDER BY "id" ASC LIMIT 1`,
         );
@@ -71,8 +88,6 @@ export async function runSeed(): Promise<void> {
           throw new Error('No se pudo resolver el rol ADMINISTRADOR durante el seed');
         }
 
-        const adminUsername = (process.env.SEED_ADMIN_USERNAME || 'admin').trim() || 'admin';
-        const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin123!';
         const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
         const insertedPersona = await manager.query(
