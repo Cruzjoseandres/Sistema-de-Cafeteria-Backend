@@ -7,6 +7,8 @@ import { DetallePedido } from '../detalle-pedido/entities/detalle-pedido.entity'
 import { Mesa } from '../mesa/entities/mesa.entity';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 import { UpdatePedidoDto } from './dto/update-pedido.dto';
+import { SyncDraftDto } from './dto/sync-draft.dto';
+import { Producto } from '../producto/entities/producto.entity';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 const PdfPrinter = require('pdfmake/js/Printer').default;
 const virtualfs = require('pdfmake/js/virtual-fs').default;
@@ -179,20 +181,204 @@ export class PedidoService {
         .getOne();
       if (!pedido) throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
 
-      const cuentas = await manager.find(Cuenta, {
-        where: { pedido: { id }, D_E_L_E_T_E_D: false },
-        relations: ['estado'],
-      });
-      if (cuentas.some(c => c.estado?.id === 3)) {
+      // Bloquear TODAS las cuentas activas en el mismo orden que cobro (Pedido -> Cuenta ASC)
+      const lockedCuentas = await manager
+        .createQueryBuilder(Cuenta, 'cuenta')
+        .select('cuenta.id', 'id')
+        .addSelect('cuenta.id_estado', 'estadoId')
+        .setLock('pessimistic_write')
+        .where('cuenta.id_pedido = :id', { id })
+        .andWhere('cuenta.D_E_L_E_T_E_D = false')
+        .orderBy('cuenta.id', 'ASC')
+        .getRawMany<{ id: number; estadoId: number | null }>();
+
+      if (lockedCuentas.some(c => Number(c.estadoId) === 3)) {
         throw new BadRequestException('No se puede eliminar un pedido que ya tiene cuentas pagadas');
       }
 
-      const ids = cuentas.map(c => c.id);
+      const ids = lockedCuentas.map(c => Number(c.id));
       if (ids.length) await manager.update(DetallePedido, { cuenta: { id: In(ids) } } as any, { D_E_L_E_T_E_D: true });
       await manager.update(Cuenta, { pedido: { id }, D_E_L_E_T_E_D: false }, { D_E_L_E_T_E_D: true });
       pedido.D_E_L_E_T_E_D = true;
       pedido.justificativo_eliminacion = justificativo;
       return manager.save(pedido);
+    });
+  }
+
+  async syncDraft(idPedido: number, dto: SyncDraftDto) {
+    return this.dataSource.transaction(async (manager) => {
+      const lockedPedido = await manager
+        .createQueryBuilder(Pedido, 'pedido')
+        .setLock('pessimistic_write')
+        .where('pedido.id = :idPedido', { idPedido })
+        .andWhere('pedido.D_E_L_E_T_E_D = false')
+        .getOne();
+      if (!lockedPedido) throw new NotFoundException(`Pedido con ID ${idPedido} no encontrado`);
+
+      const pedidoFull = await manager.findOne(Pedido, {
+        where: { id: idPedido, D_E_L_E_T_E_D: false },
+        relations: ['estado'],
+      });
+      if (!pedidoFull || pedidoFull.estado?.id === 3) {
+        throw new BadRequestException('No se puede modificar un pedido cerrado');
+      }
+
+      const lockedCuentas = await manager
+        .createQueryBuilder(Cuenta, 'cuenta')
+        .select('cuenta.id', 'id')
+        .addSelect('cuenta.id_estado', 'estadoId')
+        .setLock('pessimistic_write')
+        .where('cuenta.id_pedido = :idPedido', { idPedido })
+        .andWhere('cuenta.D_E_L_E_T_E_D = false')
+        .orderBy('cuenta.id', 'ASC')
+        .getRawMany<{ id: number; estadoId: number | null }>();
+
+      const cuentaEstadoMap = new Map<number, number | null>(
+        lockedCuentas.map(c => [Number(c.id), c.estadoId !== null ? Number(c.estadoId) : null]),
+      );
+
+      // 1. Eliminar cuentas
+      for (const cuentaId of dto.deletedCuentaIds ?? []) {
+        if (!cuentaEstadoMap.has(cuentaId)) continue;
+        if (cuentaEstadoMap.get(cuentaId) === 3) {
+          throw new BadRequestException(`No se puede eliminar la cuenta pagada #${cuentaId}`);
+        }
+        await manager.update(DetallePedido, { cuenta: { id: cuentaId }, D_E_L_E_T_E_D: false } as any, { D_E_L_E_T_E_D: true });
+        await manager.update(Cuenta, { id: cuentaId }, { D_E_L_E_T_E_D: true });
+        cuentaEstadoMap.delete(cuentaId);
+      }
+
+      // 2. Crear nuevas cuentas
+      const cuentaIdMap: Record<number, number> = {};
+      for (const nc of dto.newCuentas ?? []) {
+        const created = manager.create(Cuenta, {
+          nombre_cliente: nc.nombre_cliente,
+          total: 0,
+          pedido: { id: idPedido } as any,
+          estado: { id: 1 } as any,
+        });
+        const saved = await manager.save(created);
+        cuentaIdMap[nc.tempId] = saved.id;
+        cuentaEstadoMap.set(saved.id, 1);
+      }
+
+      const affectedCuentaIds = new Set<number>();
+
+      // 3. Eliminar detalles
+      for (const detalleId of dto.deletedDetalleIds ?? []) {
+        const det = await manager.findOne(DetallePedido, {
+          where: { id: detalleId, D_E_L_E_T_E_D: false },
+          relations: ['cuenta'],
+        });
+        if (!det) continue;
+        const cId = det.cuenta?.id;
+        if (!cId || !cuentaEstadoMap.has(cId)) continue;
+        if (cuentaEstadoMap.get(cId) === 3) {
+          throw new BadRequestException('No se pueden eliminar productos de una cuenta pagada');
+        }
+        det.D_E_L_E_T_E_D = true;
+        await manager.save(det);
+        affectedCuentaIds.add(cId);
+      }
+
+      // 4. Crear nuevos detalles
+      const newDetalles = dto.newDetalles ?? [];
+      if (newDetalles.length > 0) {
+        const productIds = Array.from(new Set(newDetalles.map(d => Number(d.id_producto))));
+        const productos = await manager.find(Producto, {
+          where: { id: In(productIds), D_E_L_E_T_E_D: false, disponible: true },
+        });
+        const prodMap = new Map(productos.map(p => [p.id, p]));
+
+        for (const item of newDetalles) {
+          const realCuentaId = cuentaIdMap[item.id_cuenta] ?? item.id_cuenta;
+          if (!cuentaEstadoMap.has(realCuentaId)) {
+            throw new BadRequestException(`Cuenta #${realCuentaId} no pertenece al pedido #${idPedido}`);
+          }
+          if (cuentaEstadoMap.get(realCuentaId) === 3) {
+            throw new BadRequestException('No se pueden agregar productos a una cuenta pagada');
+          }
+          const prod = prodMap.get(Number(item.id_producto));
+          if (!prod) {
+            throw new BadRequestException(`Producto #${item.id_producto} no disponible`);
+          }
+          const qty = Number(item.cantidad);
+          if (qty < 1) throw new BadRequestException('La cantidad debe ser al menos 1');
+          const unitPrice = Number(prod.precio);
+          const detalle = manager.create(DetallePedido, {
+            cantidad: qty,
+            cantidad_entregada: 0,
+            precio_unitario: unitPrice,
+            subtotal: unitPrice * qty,
+            comentario: item.comentario || '',
+            cuenta: { id: realCuentaId } as any,
+            producto: { id: prod.id } as any,
+            estado: { id: 1 } as any,
+          });
+          await manager.save(detalle);
+          affectedCuentaIds.add(realCuentaId);
+        }
+      }
+
+      // 5. Actualizar detalles existentes
+      for (const upd of dto.updatedDetalles ?? []) {
+        const det = await manager.findOne(DetallePedido, {
+          where: { id: upd.id, D_E_L_E_T_E_D: false },
+          relations: ['cuenta', 'producto'],
+        });
+        if (!det) continue;
+        const cId = det.cuenta?.id;
+        if (!cId || !cuentaEstadoMap.has(cId)) continue;
+        if (cuentaEstadoMap.get(cId) === 3) {
+          throw new BadRequestException('No se pueden modificar productos de una cuenta pagada');
+        }
+        const finalCantidad = upd.cantidad !== undefined ? Number(upd.cantidad) : Number(det.cantidad);
+        if (finalCantidad < 1) throw new BadRequestException('La cantidad debe ser al menos 1');
+        if (Number(det.cantidad_entregada || 0) > finalCantidad) {
+          throw new BadRequestException('La cantidad solicitada no puede ser menor a la cantidad ya entregada');
+        }
+        if (upd.cantidad !== undefined) {
+          det.cantidad = finalCantidad;
+          det.subtotal = Number(det.precio_unitario ?? Number(det.producto.precio)) * finalCantidad;
+          affectedCuentaIds.add(cId);
+        }
+        if (upd.comentario !== undefined) {
+          det.comentario = upd.comentario;
+        }
+        await manager.save(det);
+      }
+
+      // 6. Recalcular totales atómicamente en SQL
+      for (const cId of affectedCuentaIds) {
+        await manager.query(
+          'UPDATE cuenta SET total = COALESCE((SELECT SUM(subtotal) FROM detalle_pedido WHERE id_cuenta = $1 AND "D_E_L_E_T_E_D" = false), 0) WHERE id = $1',
+          [cId],
+        );
+      }
+
+      const cuentas = await manager.find(Cuenta, {
+        where: { pedido: { id: idPedido }, D_E_L_E_T_E_D: false },
+        relations: ['pedido', 'estado'],
+        order: { id: 'ASC' },
+      });
+
+      const activeIds = cuentas.map(c => c.id);
+      const allDetalles = activeIds.length
+        ? await manager.find(DetallePedido, {
+            where: { cuenta: { id: In(activeIds) }, D_E_L_E_T_E_D: false },
+            relations: ['producto', 'cuenta', 'estado'],
+            order: { id: 'ASC' },
+          })
+        : [];
+
+      const detallesPorCuenta: Record<number, DetallePedido[]> = {};
+      for (const c of cuentas) detallesPorCuenta[c.id] = [];
+      for (const d of allDetalles) {
+        const cId = d.cuenta?.id;
+        if (cId && detallesPorCuenta[cId]) detallesPorCuenta[cId].push(d);
+      }
+
+      return { cuentaIdMap, cuentas, detallesPorCuenta };
     });
   }
 

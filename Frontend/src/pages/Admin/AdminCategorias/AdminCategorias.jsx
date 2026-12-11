@@ -7,7 +7,7 @@ import PaginationBar from '../../../components/PaginationBar';
 
 const AdminCategorias = () => {
     const {
-        categorias, loading, error, showModal, modalType, formData, validated, isSubmitting,
+        loading, error, showModal, modalType, formData, validated, isSubmitting,
         handleOpenModal, handleCloseModal, handleChange, handleSubmit, handleDelete,
         toast, confirm, hideToast, pagination
     } = useAdminCategorias();

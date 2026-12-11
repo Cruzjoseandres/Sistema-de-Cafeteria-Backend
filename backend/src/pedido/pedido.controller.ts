@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, Pars
 import { PedidoService } from './pedido.service';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 import { UpdatePedidoDto } from './dto/update-pedido.dto';
+import { SyncDraftDto } from './dto/sync-draft.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -45,6 +46,12 @@ export class PedidoController {
   @Roles('ADMINISTRADOR', 'MESERO')
   async findOne(@Param('id', ParseIntPipe) id: number) {
     return await this.pedidoService.findOne(id);
+  }
+
+  @Post(':id/sync-draft')
+  @Roles('ADMINISTRADOR', 'MESERO')
+  async syncDraft(@Param('id', ParseIntPipe) id: number, @Body() syncDraftDto: SyncDraftDto) {
+    return await this.pedidoService.syncDraft(id, syncDraftDto);
   }
 
   @Post(':id/whatsapp-pdf')

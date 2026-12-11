@@ -2,16 +2,6 @@
 
 import apiClient from "./apiClient";
 import { API_URL } from "./config";
-import { getAccessToken } from "../utils/TokenUtilities";
-
-const getAuthHeaders = () => {
-    const token = getAccessToken();
-    return {
-        headers: {
-            Authorization: `Bearer ${token}`
-        }
-    };
-}
 
 const getVentasGenerales = async (startDate = null, endDate = null) => {
     try {

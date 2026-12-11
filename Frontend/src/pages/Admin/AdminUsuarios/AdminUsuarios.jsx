@@ -17,7 +17,6 @@ const AdminUsuarios = () => {
     const [showPassword, setShowPassword] = useState(false);
 
     const {
-        usuarios,
         roles,
         loading,
         error,

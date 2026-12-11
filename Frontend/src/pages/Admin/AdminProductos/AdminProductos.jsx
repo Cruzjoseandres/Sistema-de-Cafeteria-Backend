@@ -8,7 +8,7 @@ import './AdminProductos.css';
 
 const AdminProductos = () => {
     const {
-        productos, categorias, loading, error, showModal, modalType, formData, validated,
+        categorias, loading, error, showModal, modalType, formData, validated,
         handleOpenModal, handleCloseModal, handleChange, handleSubmit, handleDelete,
         toast, confirm, hideToast,
         existingImages, newImagePreviews, handleAddImages,

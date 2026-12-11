@@ -7,7 +7,7 @@ import PaginationBar from '../../../components/PaginationBar';
 
 const AdminMesas = () => {
     const {
-        mesas, loading, error, showModal, modalType, formData, isSubmitting,
+        loading, error, showModal, modalType, formData, isSubmitting,
         handleOpenModal, handleCloseModal, handleChange, handleSubmit, handleDelete,
         toast, confirm, hideToast, pagination
     } = useAdminMesas();

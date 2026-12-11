@@ -1,16 +1,6 @@
 
 
 import apiClient from "./apiClient";
-import { getAccessToken } from "../utils/TokenUtilities";
-
-const getAuthHeaders = () => {
-    const token = getAccessToken();
-    return {
-        headers: {
-            Authorization: `Bearer ${token}`
-        }
-    };
-}
 
 const getAllCategorias = async () => {
     try {

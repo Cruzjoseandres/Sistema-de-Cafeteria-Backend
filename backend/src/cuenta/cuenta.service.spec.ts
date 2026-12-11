@@ -37,9 +37,11 @@ describe('CuentaService', () => {
   it('rejects modifying monto_cambio or comprobantes on an already paid cuenta', async () => {
     const mockManager = {
       createQueryBuilder: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
         setLock: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
+        getRawOne: jest.fn().mockResolvedValue({ pedidoId: 99 }),
         getOne: jest.fn().mockResolvedValue({ id: 10 }),
       }),
       findOneOrFail: jest.fn().mockResolvedValue({ id: 10, estado: { id: 3 } }),
@@ -69,6 +71,7 @@ describe('CuentaService', () => {
           where: jest.fn().mockReturnThis(),
           andWhere: jest.fn().mockReturnThis(),
           orderBy: jest.fn().mockReturnThis(),
+          getOne: jest.fn().mockResolvedValue({ id: 99 }),
           getMany: jest.fn().mockResolvedValue(working),
         }),
         save: jest.fn().mockImplementation(async () => {
@@ -108,6 +111,7 @@ describe('CuentaService', () => {
         where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue({ id: 99 }),
         getMany: jest.fn().mockResolvedValue([{ id: 1, total: 45, estado: { id: 1 } }]),
       }),
       save: jest.fn(),

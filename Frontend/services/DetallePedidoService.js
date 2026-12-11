@@ -1,11 +1,6 @@
 
 
 import apiClient from "./apiClient";
-import { getAccessToken } from "../utils/TokenUtilities";
-
-const getAuthHeaders = () => ({
-    headers: { Authorization: `Bearer ${getAccessToken()}` }
-});
 
 const createDetalle = async (data) => {
     try {

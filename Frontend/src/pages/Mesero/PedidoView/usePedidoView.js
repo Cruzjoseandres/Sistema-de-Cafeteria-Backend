@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { getPedidoById, updatePedido, deletePedido, generateWhatsAppPdf } from '../../../../services/PedidoService';
-import { createCuenta, getCuentasByPedido, deleteCuenta, updateCuenta, cobrarTodoPedido, getQRUrl } from '../../../../services/CuentaService';
-import { createBulkDetalles, getDetallesByCuenta, updateDetalle, bulkUpdateEntrega, deleteDetalle } from '../../../../services/DetallePedidoService';
+import { getPedidoById, updatePedido, deletePedido, generateWhatsAppPdf, syncPedidoDraft } from '../../../../services/PedidoService';
+import { getCuentasByPedido, updateCuenta, cobrarTodoPedido, getQRUrl } from '../../../../services/CuentaService';
+import { getDetallesByCuenta, bulkUpdateEntrega } from '../../../../services/DetallePedidoService';
 import { getAllProductos } from '../../../../services/ProductoService';
 import { getAllCategorias } from '../../../../services/CategoriaService';
 import { getAllMesas } from '../../../../services/MesaService';
@@ -23,6 +23,8 @@ export const usePedidoView = () => {
     const [cuentas, setCuentas] = useState([]);
     const [detallesPorCuenta, setDetallesPorCuenta] = useState({});
     const paymentIdempotencyKeyRef = useRef(null);
+    const draftIdempotencyKeyRef = useRef(null);
+    const draftPayloadSigRef = useRef('');
 
     // UI State for Modals
     const [showJustificativoModal, setShowJustificativoModal] = useState(false);
@@ -216,61 +218,75 @@ export const usePedidoView = () => {
     const handleGuardarCambios = async (silent = false) => {
         setSaving(true);
         try {
-            // 1. Diffs de Cuentas
             const draftCuentasIds = draftCuentas.map(c => c.id);
+            const deletedCuentaIds = cuentas
+                .filter(c => !draftCuentasIds.includes(c.id))
+                .map(c => c.id);
 
-            // Cuentas eliminadas en el borrador (estaban en db pero no en draft)
-            const cuentasAEliminar = cuentas.filter(c => !draftCuentasIds.includes(c.id));
-            for (const c of cuentasAEliminar) {
-                await deleteCuenta(c.id);
-            }
+            const newCuentas = draftCuentas
+                .filter(c => c.isNew || c.id < 0)
+                .map(c => ({ tempId: c.id, nombre_cliente: c.nombre_cliente }));
 
-            // Cuentas nuevas en el borrador (tienen isNew=true o id negativo)
-            const cuentasACrear = draftCuentas.filter(c => c.isNew || c.id < 0);
-            const cuentaIdMap = {}; // tempId -> real DB id
+            const deletedDetalleIds = [];
+            const newDetalles = [];
+            const updatedDetalles = [];
 
-            for (const c of cuentasACrear) {
-                const res = await createCuenta({ id_pedido: pedido.id, nombre_cliente: c.nombre_cliente });
-                cuentaIdMap[c.id] = res.id;
-            }
-
-            // 2. Diffs de Detalles
             for (const cuentaDraft of draftCuentas) {
-                // Determine real cuenta ID (en caso de ser nueva cuenta)
-                const realCuentaId = cuentaIdMap[cuentaDraft.id] || cuentaDraft.id;
-
                 const dDetalles = draftDetallesPorCuenta[cuentaDraft.id] || [];
-                const oDetalles = detallesPorCuenta[cuentaDraft.id] || []; // If new cuenta, oDetalles is empty. Great!
-
+                const oDetalles = detallesPorCuenta[cuentaDraft.id] || [];
                 const dDetIds = dDetalles.map(d => d.id);
-                const aEliminar = oDetalles.filter(o => !dDetIds.includes(o.id));
-                for (const e of aEliminar) {
-                    await deleteDetalle(e.id);
-                }
 
-                const aCrear = dDetalles.filter(d => d.isNew || d.id < 0);
-                if (aCrear.length > 0) {
-                    const bulkArray = aCrear.map(c => ({
-                        id_cuenta: realCuentaId,
-                        id_producto: c.producto.id,
-                        cantidad: c.cantidad,
-                        comentario: c.comentario || ''
-                    }));
-                    await createBulkDetalles(bulkArray);
+                for (const o of oDetalles) {
+                    if (!dDetIds.includes(o.id)) deletedDetalleIds.push(o.id);
                 }
-
-                const aModificar = dDetalles.filter(d => !d.isNew && d.id > 0 && d.isModified);
-                for (const m of aModificar) {
-                    await updateDetalle(m.id, {
-                        cantidad: m.cantidad,
-                        comentario: m.comentario
-                    });
+                for (const d of dDetalles) {
+                    if (d.isNew || d.id < 0) {
+                        newDetalles.push({
+                            id_cuenta: cuentaDraft.id,
+                            id_producto: d.producto.id,
+                            cantidad: d.cantidad,
+                            comentario: d.comentario || '',
+                        });
+                    } else if (d.id > 0 && d.isModified) {
+                        updatedDetalles.push({
+                            id: d.id,
+                            cantidad: d.cantidad,
+                            comentario: d.comentario,
+                        });
+                    }
                 }
             }
 
-            const cuentasData = await loadCuentasYDetalles(pedido.id);
+            const payload = {
+                deletedCuentaIds,
+                deletedDetalleIds,
+                newCuentas,
+                newDetalles,
+                updatedDetalles,
+            };
+            const sig = JSON.stringify(payload);
+            if (!draftIdempotencyKeyRef.current || draftPayloadSigRef.current !== sig) {
+                draftIdempotencyKeyRef.current = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                    ? crypto.randomUUID()
+                    : `draft-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+                draftPayloadSigRef.current = sig;
+            }
+
+            const result = await syncPedidoDraft(pedido.id, payload, draftIdempotencyKeyRef.current);
+            draftIdempotencyKeyRef.current = null;
+            draftPayloadSigRef.current = '';
+
+            const cuentasData = result?.cuentas ?? await loadCuentasYDetalles(pedido.id);
+            if (result?.cuentas && result?.detallesPorCuenta) {
+                setCuentas(result.cuentas);
+                setDetallesPorCuenta(result.detallesPorCuenta);
+                setDraftCuentas(JSON.parse(JSON.stringify(result.cuentas)));
+                setDraftDetallesPorCuenta(JSON.parse(JSON.stringify(result.detallesPorCuenta)));
+                setHasUnsavedChanges(false);
+            }
+
             if (!silent) showSuccess('Cambios guardados exitosamente');
-            return { success: true, cuentaIdMap, cuentasData };
+            return { success: true, cuentaIdMap: result?.cuentaIdMap || {}, cuentasData };
         } catch (error) {
             console.error('Error al guardar borrador:', error);
             showError(error, 'Ocurrió un problema guardando tu pedido. Revisa tu conexión.');
@@ -562,22 +578,42 @@ export const usePedidoView = () => {
             clearTimeout(deliveryFlushTimeout.current);
             deliveryFlushTimeout.current = null;
         }
-        const items = Object.entries(deliveryPendingMap.current).map(([id, cantidad_entregada]) => ({
+        const snapshotEntries = Object.entries(deliveryPendingMap.current);
+        const items = snapshotEntries.map(([id, cantidad_entregada]) => ({
             id: Number(id),
             cantidad_entregada,
         }));
-        if (!items.length) return deliveryRequest.current;
+        if (!items.length) {
+            await deliveryRequest.current;
+            return Object.keys(deliveryPendingMap.current).length === 0;
+        }
 
-        deliveryPendingMap.current = {};
-        deliveryRequest.current = deliveryRequest.current.then(async () => {
+        let succeeded = false;
+        const run = deliveryRequest.current.then(async () => {
             try {
                 await bulkUpdateEntrega(items);
+                // Solo limpiar las claves confirmadas que no hayan sido modificadas nuevamente mientras se enviaba
+                for (const [key, sentQty] of snapshotEntries) {
+                    if (deliveryPendingMap.current[key] === sentQty) {
+                        delete deliveryPendingMap.current[key];
+                    }
+                }
+                succeeded = true;
             } catch (err) {
                 console.error('Error al sincronizar entregas:', err);
-                deliveryErrorHandler.current?.(err, 'Error al guardar entregas.');
+                // Conservar los cambios pendientes para reintentar
+                for (const [key, sentQty] of snapshotEntries) {
+                    if (!(key in deliveryPendingMap.current)) {
+                        deliveryPendingMap.current[key] = sentQty;
+                    }
+                }
+                deliveryErrorHandler.current?.(err, 'Error al guardar entregas. Puedes reintentar antes de salir.');
+                succeeded = false;
             }
         });
-        return deliveryRequest.current;
+        deliveryRequest.current = run;
+        await run;
+        return succeeded && Object.keys(deliveryPendingMap.current).length === 0;
     }, []);
 
     useEffect(() => {
@@ -592,9 +628,21 @@ export const usePedidoView = () => {
     }, [showError]);
 
     const navigateBack = async () => {
-        // En modo entrega, guardar todos los cambios pendientes antes de salir
+        // En modo entrega, confirmar que todos los cambios pendientes se hayan guardado antes de salir
         if (viewMode === 'deliver') {
-            await flushDeliveryChanges();
+            const synced = await flushDeliveryChanges();
+            if (!synced) {
+                const forceLeave = await showConfirm(
+                    'No se pudieron sincronizar algunas entregas pendientes. ¿Deseas salir de todas formas y perder esos cambios?',
+                    {
+                        confirmVariant: 'danger',
+                        confirmText: 'Salir sin Guardar Entregas',
+                        cancelText: 'Quedarse y Reintentar',
+                    }
+                );
+                if (!forceLeave) return;
+                deliveryPendingMap.current = {};
+            }
         }
 
         if (hasUnsavedChanges) {

@@ -11,7 +11,7 @@ export const useVentasProducto = () => {
             setLoading(true);
             const result = await getVentasProducto(startDate, endDate);
             setData(result);
-        } catch (err) {
+        } catch {
             setError('Error al obtener ventas por producto');
         } finally {
             setLoading(false);

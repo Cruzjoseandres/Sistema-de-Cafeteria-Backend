@@ -12,7 +12,7 @@ export const useVentasGenerales = () => {
             setLoading(true);
             const result = await getVentasGenerales(startDate, endDate);
             setData(result);
-        } catch (err) {
+        } catch {
             setError('Error al obtener ventas generales');
         } finally {
             setLoading(false);

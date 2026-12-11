@@ -1,11 +1,6 @@
 
 
 import apiClient from "./apiClient";
-import { getAccessToken } from "../utils/TokenUtilities";
-
-const getAuthHeaders = () => ({
-    headers: { Authorization: `Bearer ${getAccessToken()}` }
-});
 
 const createPedido = async (data) => {
     try {
@@ -97,5 +92,16 @@ const generateWhatsAppPdf = async (id) => {
     }
 };
 
-export { createPedido, getAllPedidos, getPedidosByMesa, getActivePedidoByMesa, getPedidoById, updatePedido, deletePedido, getMisPedidos, generateWhatsAppPdf };
+const syncPedidoDraft = async (id, data, idempotencyKey) => {
+    try {
+        const config = idempotencyKey ? { headers: { 'X-Idempotency-Key': idempotencyKey } } : undefined;
+        const response = await apiClient.post(`/pedido/${id}/sync-draft`, data, config);
+        return response.data;
+    } catch (error) {
+        console.error(error);
+        throw error;
+    }
+};
+
+export { createPedido, getAllPedidos, getPedidosByMesa, getActivePedidoByMesa, getPedidoById, updatePedido, deletePedido, getMisPedidos, generateWhatsAppPdf, syncPedidoDraft };
 

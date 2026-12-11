@@ -27,3 +27,4 @@ coverage/
 # ─── Agent Skills ─────────────────────────────────────────────
 .agents/
 skills-lock.json
+graphify-out/

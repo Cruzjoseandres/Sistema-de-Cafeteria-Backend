@@ -88,6 +88,22 @@ export class CuentaService {
 
   async update(id: number, updateCuentaDto: UpdateCuentaDto) {
     return this.dataSource.transaction(async (manager) => {
+      const cuentaRef = await manager
+        .createQueryBuilder(Cuenta, 'cuenta')
+        .select('cuenta.id_pedido', 'pedidoId')
+        .where('cuenta.id = :id', { id })
+        .andWhere('cuenta.D_E_L_E_T_E_D = false')
+        .getRawOne<{ pedidoId: number | null }>();
+      if (!cuentaRef) throw new NotFoundException('Cuenta #' + id + ' no encontrada');
+      if (cuentaRef.pedidoId) {
+        const lockedPedido = await manager
+          .createQueryBuilder(Pedido, 'pedido')
+          .setLock('pessimistic_write')
+          .where('pedido.id = :pedidoId', { pedidoId: cuentaRef.pedidoId })
+          .andWhere('pedido.D_E_L_E_T_E_D = false')
+          .getOne();
+        if (!lockedPedido) throw new NotFoundException('Pedido #' + cuentaRef.pedidoId + ' no encontrado');
+      }
       const locked = await manager.createQueryBuilder(Cuenta, 'cuenta')
         .setLock('pessimistic_write')
         .where('cuenta.id = :id', { id })
@@ -155,6 +171,16 @@ export class CuentaService {
     }
 
     return this.dataSource.transaction(async (manager) => {
+      const lockedPedido = await manager
+        .createQueryBuilder(Pedido, 'pedido')
+        .setLock('pessimistic_write')
+        .where('pedido.id = :idPedido', { idPedido })
+        .andWhere('pedido.D_E_L_E_T_E_D = false')
+        .getOne();
+      if (!lockedPedido) {
+        throw new NotFoundException(`Pedido #${idPedido} no encontrado`);
+      }
+
       const cuentasPendientes = await manager
         .createQueryBuilder(Cuenta, 'cuenta')
         .setLock('pessimistic_write')

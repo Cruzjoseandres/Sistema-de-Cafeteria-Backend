@@ -35,14 +35,28 @@ describe('PedidoService', () => {
   });
 
   it('rejects removing a pedido when at least one cuenta is already paid', async () => {
+    let qbCall = 0;
     const mockManager = {
-      createQueryBuilder: jest.fn().mockReturnValue({
-        setLock: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        andWhere: jest.fn().mockReturnThis(),
-        getOne: jest.fn().mockResolvedValue({ id: 42 }),
+      createQueryBuilder: jest.fn().mockImplementation(() => {
+        qbCall += 1;
+        if (qbCall === 1) {
+          return {
+            setLock: jest.fn().mockReturnThis(),
+            where: jest.fn().mockReturnThis(),
+            andWhere: jest.fn().mockReturnThis(),
+            getOne: jest.fn().mockResolvedValue({ id: 42 }),
+          };
+        }
+        return {
+          select: jest.fn().mockReturnThis(),
+          addSelect: jest.fn().mockReturnThis(),
+          setLock: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          andWhere: jest.fn().mockReturnThis(),
+          orderBy: jest.fn().mockReturnThis(),
+          getRawMany: jest.fn().mockResolvedValue([{ id: 1, estadoId: 3 }]),
+        };
       }),
-      find: jest.fn().mockResolvedValue([{ id: 1, estado: { id: 3 } }]),
       update: jest.fn(),
       save: jest.fn(),
     };

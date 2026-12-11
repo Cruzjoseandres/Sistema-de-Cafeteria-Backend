@@ -21,7 +21,7 @@ export const useRendimientoPersonal = () => {
             setData(result);
             setStartDateFilter(startDate);
             setEndDateFilter(endDate);
-        } catch (err) {
+        } catch {
             setError('Error al obtener el rendimiento del personal');
         } finally {
             setLoading(false);
@@ -35,7 +35,7 @@ export const useRendimientoPersonal = () => {
             const result = await getPedidosMeseroRendimiento(usuarioId, startDateFilter, endDateFilter);
             setPedidosMesero(result);
             setShowModal(true);
-        } catch (err) {
+        } catch {
             setError('Error al obtener los pedidos del mesero');
         } finally {
             setLoadingPedidos(false);

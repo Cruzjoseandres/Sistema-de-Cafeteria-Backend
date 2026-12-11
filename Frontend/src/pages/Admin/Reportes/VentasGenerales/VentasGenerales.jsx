@@ -5,7 +5,7 @@ import PaginationBar from '../../../../components/PaginationBar';
 import './VentasGenerales.css';
 
 const VentasGenerales = () => {
-    const { data, loading, error, totalIngresos, totalEfectivo, totalQr, pagination, fetchData } = useVentasGenerales();
+    const { loading, error, totalIngresos, totalEfectivo, totalQr, pagination, fetchData } = useVentasGenerales();
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
 

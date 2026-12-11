@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Container, Spinner, Alert, Row, Col, Carousel } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { getMenuPublico, getCategoriasPublicas } from '../../../../services/PublicService';
-import { getAccessToken } from '../../../../utils/TokenUtilities';
 import './MenuPublico.css';
 
 /* ---------- Main Component ---------- */
@@ -14,8 +13,6 @@ const MenuPublico = () => {
     const [categoriaFilter, setCategoriaFilter] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-
-    const token = getAccessToken();
 
     const loadData = useCallback(async () => {
         try {
