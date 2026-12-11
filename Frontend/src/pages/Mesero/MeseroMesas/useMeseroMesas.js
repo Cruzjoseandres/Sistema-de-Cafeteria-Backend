@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAllMesas } from '../../../../services/MesaService';
 import { createPedido, getAllPedidos } from '../../../../services/PedidoService';
 import { useNotification } from '../../../../hooks/useNotification';
-import { getUserInfo } from '../../../../utils/TokenUtilities';
+import { getUserFromToken, getUserInfo } from '../../../../utils/TokenUtilities';
 
 export const useMeseroMesas = () => {
     const navigate = useNavigate();
@@ -17,12 +17,17 @@ export const useMeseroMesas = () => {
     const [mesaSeleccionada, setMesaSeleccionada] = useState('');
     const [filtroMisPedidos, setFiltroMisPedidos] = useState(() => {
         const saved = localStorage.getItem('filtroMisPedidos');
-        return saved !== null ? JSON.parse(saved) : true;
+        try {
+            const filter = JSON.parse(saved);
+            return typeof filter === 'boolean' ? filter : true;
+        } catch {
+            return true;
+        }
     });
 
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const { showSuccess, showError } = useNotification();
-    const currentUser = getUserInfo();
+    const { toast, hideToast, showSuccess, showError } = useNotification();
+    const currentUserId = getUserFromToken()?.sub ?? getUserInfo()?.id;
 
     const loadData = useCallback(async () => {
         try {
@@ -50,10 +55,9 @@ export const useMeseroMesas = () => {
         if (isSubmitting) return;
         setIsSubmitting(true);
         try {
-            const userInfo = getUserInfo();
             const pedido = await createPedido({
                 id_mesa: null,
-                id_usuario: userInfo.id,
+                id_usuario: currentUserId,
             });
             setShowCrearPedidoModal(false);
             showSuccess(`Pedido #${pedido.id} abierto (Sin mesa asignada)`);
@@ -86,7 +90,7 @@ export const useMeseroMesas = () => {
     });
 
     const pedidosActivosFiltrados = pedidosActivos.filter(p => {
-        if (filtroMisPedidos && p.usuario?.id !== currentUser?.id) return false;
+        if (filtroMisPedidos && p.usuario?.id !== currentUserId) return false;
         
         if (filtroBusqueda.trim() !== '') {
             const query = filtroBusqueda.toLowerCase();
@@ -105,6 +109,7 @@ export const useMeseroMesas = () => {
     });
 
     return {
+        toast, hideToast,
         mesas, pedidosActivos, pedidosActivosFiltrados, loading, error, isSubmitting,
         showCrearPedidoModal, setShowCrearPedidoModal,
         mesaSeleccionada, setMesaSeleccionada, mesasDisponibles,

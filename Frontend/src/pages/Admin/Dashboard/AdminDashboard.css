@@ -60,9 +60,14 @@
 
 .action-btn:hover {
     background: rgba(0, 0, 0, 0.08);
-    transform: translateY(-2px);
     box-shadow: 0 5px 15px rgba(13, 110, 253, 0.1);
     border-color: var(--neon-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .action-btn:hover:not(:active) {
+        transform: translateY(-2px);
+    }
 }
 
 .notification-dot {
@@ -104,7 +109,12 @@
 .btn-secondary-custom:hover {
     background: rgba(0, 0, 0, 0.08);
     color: var(--text-main);
-    transform: translateY(-2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-secondary-custom:hover {
+        transform: translateY(-2px);
+    }
 }
 
 .btn-primary-custom {
@@ -122,8 +132,13 @@
 .btn-primary-custom:hover {
     background: linear-gradient(135deg, #0b5ed7, #084298);
     color: #fff;
-    transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(13, 110, 253, 0.4);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary-custom:hover:not(:active) {
+        transform: translateY(-2px);
+    }
 }
 
 .stat-card {
@@ -141,8 +156,13 @@
 
 .stat-card:hover {
     border-color: rgba(13, 110, 253, 0.3);
-    transform: translateY(-4px);
     box-shadow: 0 10px 30px rgba(13, 110, 253, 0.1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .stat-card:hover:not(:active) {
+        transform: translateY(-4px);
+    }
 }
 
 .stat-bg-icon {
@@ -280,8 +300,13 @@
     background: rgba(13, 110, 253, 0.03);
     border-color: rgba(13, 110, 253, 0.2);
     color: var(--text-main);
-    transform: translateY(-5px);
     box-shadow: 0 10px 25px rgba(13, 110, 253, 0.1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .quick-action-card:hover:not(:active) {
+        transform: translateY(-5px);
+    }
 }
 
 .quick-action-card:hover .icon-wrapper {

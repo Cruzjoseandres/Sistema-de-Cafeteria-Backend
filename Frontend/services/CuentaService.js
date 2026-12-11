@@ -2,11 +2,6 @@
 
 import apiClient from "./apiClient";
 import { API_URL } from "./config";
-import { getAccessToken } from "../utils/TokenUtilities";
-
-const getAuthHeaders = () => ({
-    headers: { Authorization: `Bearer ${getAccessToken()}` }
-});
 
 const createCuenta = async (data) => {
     try {
@@ -64,8 +59,7 @@ const uploadQR = async (file) => {
         formData.append('file', file);
         const response = await apiClient.post(`/cuenta/qr`, formData, {
             headers: {
-                'Content-Type': 'multipart/form-data',
-                Authorization: `Bearer ${getAccessToken()}`
+                'Content-Type': 'multipart/form-data'
             }
         });
         return response.data;

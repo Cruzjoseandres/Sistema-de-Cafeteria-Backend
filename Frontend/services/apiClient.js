@@ -6,7 +6,7 @@ const apiClient = axios.create({
     baseURL: API_URL
 });
 
-// Helper para generar una clave de idempotencia determinista y limpia (sin saltos de línea) para solicitudes concurrentes
+// Huella para deduplicar solicitudes en vuelo.
 const generateIdempotencyKey = (method, url, data) => {
     let serializedData = '';
     if (data instanceof FormData) {
@@ -26,7 +26,6 @@ const generateIdempotencyKey = (method, url, data) => {
     }
     const rawString = `${method.toUpperCase()}:${url}:${serializedData}`;
     
-    // Generamos un hash alfanumérico determinista para que el header X-Idempotency-Key sea corto, seguro y sin saltos de línea (\n)
     let hash1 = 5381;
     let hash2 = 2166136261;
     for (let i = 0; i < rawString.length; i++) {
@@ -39,6 +38,17 @@ const generateIdempotencyKey = (method, url, data) => {
     return `${method.toUpperCase()}_${cleanUrl}_${hashHex}`;
 };
 
+const createActionKey = () => {
+    const crypto = globalThis.crypto;
+    if (crypto.randomUUID) return crypto.randomUUID();
+
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+};
+
 // Request interceptor to attach the token and Idempotency header
 apiClient.interceptors.request.use(
     (config) => {
@@ -47,9 +57,8 @@ apiClient.interceptors.request.use(
             config.headers.Authorization = `Bearer ${token}`;
         }
         if (config.method && ['post', 'put', 'patch', 'delete'].includes(config.method.toLowerCase())) {
-            if (!config.headers['X-Idempotency-Key'] && !config.headers['x-idempotency-key']) {
-                const autoKey = generateIdempotencyKey(config.method, config.url || '', config.data);
-                config.headers['X-Idempotency-Key'] = autoKey;
+            if (!config.headers.has('X-Idempotency-Key')) {
+                config.headers.set('X-Idempotency-Key', createActionKey());
             }
         }
         return config;
@@ -65,7 +74,11 @@ apiClient.interceptors.response.use(
         return response;
     },
     (error) => {
-        if (error.response && error.response.status === 401) {
+        if (
+            error.response?.status === 401 &&
+            !error.config?.url?.includes('/auth/login') &&
+            window.location.pathname !== '/login'
+        ) {
             // Token expired or invalid
             console.error("Session expired or unauthorized. Logging out...");
             removeAccessToken();

@@ -1,9 +1,11 @@
 import { Container, Card, Badge, Spinner, Alert, Row, Col, Button, Modal, Form, InputGroup } from 'react-bootstrap';
 import { useMeseroMesas } from './useMeseroMesas';
+import NotificationToast from '../../../components/NotificationToast';
 import './MeseroMesas.css';
 
 const MeseroMesas = () => {
     const {
+        toast, hideToast,
         mesas, pedidosActivos, pedidosActivosFiltrados, loading, error,
         showCrearPedidoModal, setShowCrearPedidoModal,
         mesaSeleccionada, setMesaSeleccionada, mesasDisponibles,
@@ -15,6 +17,7 @@ const MeseroMesas = () => {
     if (loading) {
         return (
             <Container className="mt-5 text-center">
+                <NotificationToast {...toast} onClose={hideToast} />
                 <Spinner animation="border" />
             </Container>
         );
@@ -23,6 +26,7 @@ const MeseroMesas = () => {
     if (error) {
         return (
             <Container className="mt-5">
+                <NotificationToast {...toast} onClose={hideToast} />
                 <Alert variant="danger">{error}</Alert>
             </Container>
         );
@@ -40,6 +44,7 @@ const MeseroMesas = () => {
 
     return (
         <Container className="mt-4">
+            <NotificationToast {...toast} onClose={hideToast} />
             {/* Header con botón crear pedido */}
             <div className="d-flex justify-content-between align-items-center mb-4 fade-in">
                 <h2 className="d-flex align-items-center gap-2 mb-0 fw-bold">

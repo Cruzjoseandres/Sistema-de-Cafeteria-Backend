@@ -17,14 +17,15 @@ export const usePWA = () => {
         window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
         // Detectar si la app ya fue instalada
-        window.addEventListener('appinstalled', () => {
+        const handleAppInstalled = () => {
             setDeferredPrompt(null);
             setIsInstallable(false);
             console.log('PWA fue instalada exitosamente');
-        });
-
+        };
+        window.addEventListener('appinstalled', handleAppInstalled);
         return () => {
             window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+            window.removeEventListener('appinstalled', handleAppInstalled);
         };
     }, []);
 

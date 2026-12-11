@@ -26,10 +26,15 @@ const decodeToken = (token) => {
     }
 }
 
+const hasExpired = (payload) =>
+    !Number.isFinite(payload?.exp) || payload.exp <= Date.now() / 1000;
+
+const isTokenExpired = (token) => !token || hasExpired(decodeToken(token));
+
 const getUserFromToken = () => {
     const token = getAccessToken();
-    if (!token) return null;
-    return decodeToken(token);
+    const payload = token ? decodeToken(token) : null;
+    return hasExpired(payload) ? null : payload;
 }
 
 const saveUserInfo = (userInfo) => {
@@ -38,7 +43,12 @@ const saveUserInfo = (userInfo) => {
 
 const getUserInfo = () => {
     const userInfo = localStorage.getItem("userInfo");
-    return userInfo ? JSON.parse(userInfo) : null;
+    try {
+        return userInfo ? JSON.parse(userInfo) : null;
+    } catch {
+        localStorage.removeItem("userInfo");
+        return null;
+    }
 }
 
-export { saveAccessToken, getAccessToken, removeAccessToken, decodeToken, getUserFromToken, saveUserInfo, getUserInfo };
+export { saveAccessToken, getAccessToken, removeAccessToken, decodeToken, isTokenExpired, getUserFromToken, saveUserInfo, getUserInfo };
