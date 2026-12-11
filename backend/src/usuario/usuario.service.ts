@@ -82,33 +82,60 @@ export class UsuarioService {
   }
 
   async update(id: number, updateUsuarioDto: UpdateUsuarioDto) {
-    const usuario = await this.findOne(id);
+    return this.dataSource.transaction(async (manager) => {
+      const usuario = await manager.findOne(Usuario, {
+        where: { id, D_E_L_E_T_E_D: false },
+        relations: ['rol', 'persona', 'estado'],
+      });
+      if (!usuario) {
+        throw new NotFoundException(`Usuario #${id} no encontrado`);
+      }
 
-    // Actualizar persona si viene datos
-    if (usuario.persona && (updateUsuarioDto.nombre || updateUsuarioDto.apellido || updateUsuarioDto.telefono || updateUsuarioDto.email)) {
-      if (updateUsuarioDto.nombre) usuario.persona.nombre = updateUsuarioDto.nombre;
-      if (updateUsuarioDto.apellido) usuario.persona.apellido = updateUsuarioDto.apellido;
-      if (updateUsuarioDto.telefono !== undefined) usuario.persona.telefono = updateUsuarioDto.telefono;
-      if (updateUsuarioDto.email !== undefined) usuario.persona.email = updateUsuarioDto.email;
-      await this.personaRepository.save(usuario.persona);
-    }
+      if (updateUsuarioDto.username && updateUsuarioDto.username !== usuario.username) {
+        const duplicate = await manager.findOne(Usuario, {
+          where: { username: updateUsuarioDto.username, D_E_L_E_T_E_D: false },
+        });
+        if (duplicate && duplicate.id !== id) {
+          throw new ConflictException('El nombre de usuario ya está en uso');
+        }
+      }
 
-    // Actualizar usuario
-    if (updateUsuarioDto.username) usuario.username = updateUsuarioDto.username;
-    if (updateUsuarioDto.password) {
-      usuario.password = await bcrypt.hash(updateUsuarioDto.password, 10);
-    }
-    if (updateUsuarioDto.id_rol) {
-      usuario.rol = { id: updateUsuarioDto.id_rol } as any;
-    }
-    if (updateUsuarioDto.id_estado) {
-      usuario.estado = { id: updateUsuarioDto.id_estado } as any;
-    }
+      // Actualizar persona dentro de la misma transacción
+      if (
+        usuario.persona &&
+        (updateUsuarioDto.nombre !== undefined ||
+          updateUsuarioDto.apellido !== undefined ||
+          updateUsuarioDto.telefono !== undefined ||
+          updateUsuarioDto.email !== undefined)
+      ) {
+        if (updateUsuarioDto.nombre) usuario.persona.nombre = updateUsuarioDto.nombre;
+        if (updateUsuarioDto.apellido) usuario.persona.apellido = updateUsuarioDto.apellido;
+        if (updateUsuarioDto.telefono !== undefined) usuario.persona.telefono = updateUsuarioDto.telefono;
+        if (updateUsuarioDto.email !== undefined) usuario.persona.email = updateUsuarioDto.email;
+        await manager.save(usuario.persona);
+      }
 
-    await this.usuarioRepository.save(usuario);
-    const result = await this.findOne(id);
-    const { password: _password, ...safeResult } = result;
-    return safeResult;
+      // Actualizar usuario
+      if (updateUsuarioDto.username) usuario.username = updateUsuarioDto.username;
+      if (updateUsuarioDto.password) {
+        usuario.password = await bcrypt.hash(updateUsuarioDto.password, 10);
+      }
+      if (updateUsuarioDto.id_rol) {
+        usuario.rol = { id: updateUsuarioDto.id_rol } as any;
+      }
+      if (updateUsuarioDto.id_estado) {
+        usuario.estado = { id: updateUsuarioDto.id_estado } as any;
+      }
+
+      await manager.save(usuario);
+      const result = await manager.findOne(Usuario, {
+        where: { id, D_E_L_E_T_E_D: false },
+        relations: ['rol', 'persona', 'estado'],
+      });
+      if (!result) throw new NotFoundException(`Usuario #${id} no encontrado`);
+      const { password: _password, ...safeResult } = result;
+      return safeResult;
+    });
   }
 
   async remove(id: number) {

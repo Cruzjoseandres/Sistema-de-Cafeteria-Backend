@@ -111,15 +111,32 @@ export class CloudinaryService {
   }
 
   /**
-   * Extrae el public_id de una URL de Cloudinary.
-   * Ejemplo: https://res.cloudinary.com/demo/image/upload/v123/cafeteria_menu/abc123.jpg
+   * Extrae el public_id de una URL de Cloudinary, ignorando transformaciones (ej. f_auto,q_auto) y versión (v1).
+   * Ejemplo: https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v1/cafeteria_menu/abc123?_a=...
    * Retorna: cafeteria_menu/abc123
    */
   extractPublicId(cloudinaryUrl: string): string | null {
     try {
-      // Busca el patrón /upload/v{version}/{public_id}.{ext} o /upload/{public_id}.{ext}
-      const match = cloudinaryUrl.match(/\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z]{2,5})?(?:\?.*)?$/);
-      return match ? match[1] : null;
+      const cleanUrl = cloudinaryUrl.split(/[?#]/)[0];
+      const uploadMarker = '/upload/';
+      const idx = cleanUrl.indexOf(uploadMarker);
+      if (idx === -1) return null;
+
+      const segments = cleanUrl.slice(idx + uploadMarker.length).split('/').filter(Boolean);
+      const transformSegment = /^([a-z]{1,3}_[^/]+)(,[a-z]{1,3}_[^/]+)*$/;
+      let start = 0;
+      while (start < segments.length) {
+        const seg = segments[start];
+        if (seg.includes(',') || transformSegment.test(seg) || /^v\d+$/.test(seg)) {
+          start += 1;
+        } else {
+          break;
+        }
+      }
+
+      const publicIdWithExt = segments.slice(start).join('/');
+      if (!publicIdWithExt) return null;
+      return publicIdWithExt.replace(/\.[a-zA-Z0-9]{2,5}$/, '');
     } catch {
       return null;
     }
