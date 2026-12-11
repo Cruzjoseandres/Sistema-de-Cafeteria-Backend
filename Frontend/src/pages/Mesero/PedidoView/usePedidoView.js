@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { getPedidoById, updatePedido, deletePedido, generateWhatsAppPdf } from '../../../../services/PedidoService';
 import { createCuenta, getCuentasByPedido, deleteCuenta, updateCuenta, getQRUrl } from '../../../../services/CuentaService';
-import { createDetalle, createBulkDetalles, getDetallesByCuenta, updateDetalle, bulkUpdateEntrega, deleteDetalle } from '../../../../services/DetallePedidoService';
+import { createBulkDetalles, getDetallesByCuenta, updateDetalle, bulkUpdateEntrega, deleteDetalle } from '../../../../services/DetallePedidoService';
 import { getAllProductos } from '../../../../services/ProductoService';
 import { getAllCategorias } from '../../../../services/CategoriaService';
 import { getAllMesas } from '../../../../services/MesaService';
@@ -32,6 +32,8 @@ export const usePedidoView = () => {
     // Mapa de cambios de entrega pendientes: { [detalleId]: cantidad_entregada }
     const deliveryPendingMap = useRef({});
     const deliveryFlushTimeout = useRef(null);
+    const deliveryRequest = useRef(Promise.resolve());
+    const deliveryErrorHandler = useRef(null);
     const [draftDetallesPorCuenta, setDraftDetallesPorCuenta] = useState({});
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
@@ -102,17 +104,18 @@ export const usePedidoView = () => {
 
     const loadCuentasYDetalles = async (pedidoId) => {
         const cuentasData = await getCuentasByPedido(pedidoId);
-        setCuentas(cuentasData);
-        setDraftCuentas(JSON.parse(JSON.stringify(cuentasData))); // Deep clone for draft
+        const details = await Promise.all(cuentasData.map(async ({ id }) => [
+            id, await getDetallesByCuenta(id)
+        ]));
+        const detallesMap = Object.fromEntries(details);
 
-        const detallesMap = {};
-        for (const cuenta of cuentasData) {
-            detallesMap[cuenta.id] = await getDetallesByCuenta(cuenta.id);
-        }
+        setCuentas(cuentasData);
+        setDraftCuentas(JSON.parse(JSON.stringify(cuentasData)));
         setDetallesPorCuenta(detallesMap);
         setDraftDetallesPorCuenta(JSON.parse(JSON.stringify(detallesMap))); // Deep clone
 
         setHasUnsavedChanges(false);
+        return cuentasData;
     };
 
     const recalcularTotalesLocales = (cuentaId, nuevosDetalles) => {
@@ -142,15 +145,17 @@ export const usePedidoView = () => {
 
     // --- TERMINAR Y CANCELAR PEDIDO (GLOBAL) ---
     const handleTerminarPedido = async () => {
+        let currentCuentas = cuentas;
         if (hasUnsavedChanges) {
             const confirmedSave = await showConfirm('Tienes cambios sin guardar. Se guardarán antes de terminar el pedido. ¿Continuar?');
             if (!confirmedSave) return;
-            const success = await handleGuardarCambios(true); // silent return success
-            if (!success) return;
+            const saveRes = await handleGuardarCambios(true);
+            if (!saveRes?.success) return;
+            currentCuentas = saveRes.cuentasData;
         }
 
         // VALIDAR que todas las cuentas estén pagadas (estado 3)
-        const cuentasAbiertas = cuentas.filter(c => !c.estado || c.estado.id !== 3);
+        const cuentasAbiertas = currentCuentas.filter(c => !c.estado || c.estado.id !== 3);
         if (cuentasAbiertas.length > 0) {
             showError(`No se puede terminar el pedido. Hay ${cuentasAbiertas.length} cuenta(s) pendientes de cobro.`);
             return;
@@ -211,7 +216,6 @@ export const usePedidoView = () => {
         setSaving(true);
         try {
             // 1. Diffs de Cuentas
-            const dbCuentasIds = cuentas.map(c => c.id);
             const draftCuentasIds = draftCuentas.map(c => c.id);
 
             // Cuentas eliminadas en el borrador (estaban en db pero no en draft)
@@ -263,9 +267,9 @@ export const usePedidoView = () => {
                 }
             }
 
+            const cuentasData = await loadCuentasYDetalles(pedido.id);
             if (!silent) showSuccess('Cambios guardados exitosamente');
-            await loadCuentasYDetalles(pedido.id);
-            return { success: true, cuentaIdMap };
+            return { success: true, cuentaIdMap, cuentasData };
         } catch (error) {
             console.error('Error al guardar borrador:', error);
             showError(error, 'Ocurrió un problema guardando tu pedido. Revisa tu conexión.');
@@ -518,9 +522,7 @@ export const usePedidoView = () => {
     };
 
     // ------------------------------------
-    // ENTREGA DE ITEMS — 100% local, sin re-renders globales.
-    // Cada fila maneja su propio estado visual (DeliveryRow en el JSX).
-    // Solo se acumula en el mapa para el flush bulk al salir.
+    // Agrupa cambios de entrega para sincronizarlos con el servidor.
     // ------------------------------------
     const handleEntregarItem = (detalleId, nuevaCantidad) => {
         if (detalleId > 0) {
@@ -554,25 +556,39 @@ export const usePedidoView = () => {
     };
 
     // Envía todos los cambios de entrega acumulados al servidor en una sola llamada
-    const flushDeliveryChanges = async () => {
+    const flushDeliveryChanges = useCallback(async () => {
         if (deliveryFlushTimeout.current) {
             clearTimeout(deliveryFlushTimeout.current);
             deliveryFlushTimeout.current = null;
         }
-        const pending = deliveryPendingMap.current;
-        const items = Object.entries(pending).map(([id, cantidad_entregada]) => ({
+        const items = Object.entries(deliveryPendingMap.current).map(([id, cantidad_entregada]) => ({
             id: Number(id),
             cantidad_entregada,
         }));
-        if (items.length === 0) return;
-        deliveryPendingMap.current = {}; // Limpiar antes del request
-        try {
-            await bulkUpdateEntrega(items);
-        } catch (err) {
-            console.error('Error al sincronizar entregas:', err);
-            showError(err, 'Error al guardar entregas. Revisá tu conexión.');
-        }
-    };
+        if (!items.length) return deliveryRequest.current;
+
+        deliveryPendingMap.current = {};
+        deliveryRequest.current = deliveryRequest.current.then(async () => {
+            try {
+                await bulkUpdateEntrega(items);
+            } catch (err) {
+                console.error('Error al sincronizar entregas:', err);
+                deliveryErrorHandler.current?.(err, 'Error al guardar entregas.');
+            }
+        });
+        return deliveryRequest.current;
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            deliveryErrorHandler.current = null;
+            void flushDeliveryChanges();
+        };
+    }, [flushDeliveryChanges]);
+
+    useEffect(() => {
+        deliveryErrorHandler.current = showError;
+    }, [showError]);
 
     const navigateBack = async () => {
         // En modo entrega, guardar todos los cambios pendientes antes de salir
@@ -636,7 +652,7 @@ export const usePedidoView = () => {
     const handleOpenPaymentModal = (cuentaId) => {
         let totalCuentaVal = 0;
         if (cuentaId === 'ALL') {
-            const unpaid = cuentas.filter(c => !c.estado || c.estado.id !== 3);
+            const unpaid = draftCuentas.filter(c => !c.estado || c.estado.id !== 3);
             totalCuentaVal = unpaid.reduce((sum, c) => sum + Number(c.total || 0), 0);
         } else {
             const cuenta = draftCuentas.find(c => c.id === cuentaId) || cuentas.find(c => c.id === cuentaId);
@@ -745,6 +761,7 @@ export const usePedidoView = () => {
         try {
             setSaving(true);
             let targetCuentaId = paymentData.cuentaId;
+            let currentCuentas = cuentas;
 
             if (hasUnsavedChanges) {
                 const saveRes = await handleGuardarCambios(true);
@@ -752,13 +769,35 @@ export const usePedidoView = () => {
                     showError('No se pudo guardar el pedido antes de procesar el cobro. Verifica los datos e intenta nuevamente.');
                     return;
                 }
-                if (targetCuentaId !== 'ALL' && saveRes.cuentaIdMap && saveRes.cuentaIdMap[targetCuentaId]) {
-                    targetCuentaId = saveRes.cuentaIdMap[targetCuentaId];
-                }
+                currentCuentas = saveRes.cuentasData;
+                targetCuentaId = saveRes.cuentaIdMap[targetCuentaId] ?? targetCuentaId;
+            }
+
+            const unpaid = currentCuentas.filter(c => c.estado?.id !== 3 && (
+                targetCuentaId === 'ALL' || c.id === targetCuentaId
+            ));
+            if (!unpaid.length) {
+                setShowPaymentModal(false);
+                showError('No hay cuentas pendientes de cobro.');
+                return;
+            }
+
+            const refreshedTotal = unpaid.reduce((sum, c) => sum + Number(c.total || 0), 0);
+            if (Math.round(refreshedTotal * 100) !== Math.round(paymentData.totalCuenta * 100)) {
+                setPaymentData(prev => ({
+                    ...prev,
+                    cuentaId: targetCuentaId,
+                    totalCuenta: refreshedTotal,
+                    monto_pagado: prev.tipo_pago === 'QR' ? refreshedTotal : '',
+                    monto_cambio: 0,
+                    monto_efectivo_recibido: '',
+                    monto_qr_transferido: ''
+                }));
+                showError('El total cambió al guardar el pedido. Revisa el nuevo importe antes de cobrar.');
+                return;
             }
 
             if (targetCuentaId === 'ALL') {
-                const unpaid = cuentas.filter(c => !c.estado || c.estado.id !== 3);
 
                 const isMixto = paymentData.tipo_pago === 'Mixto';
                 let remQr = isMixto ? Number(paymentData.monto_qr_transferido) || 0 : 0;

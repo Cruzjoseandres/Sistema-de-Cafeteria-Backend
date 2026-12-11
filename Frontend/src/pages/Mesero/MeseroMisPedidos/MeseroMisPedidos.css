@@ -9,15 +9,20 @@
     -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(255, 255, 255, 0.6);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
     border-radius: 12px;
 }
 
 .history-card:hover {
-    transform: translateY(-3px);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
     border-color: rgba(var(--primary-color-rgb), 0.3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .history-card:hover:not(:active) {
+        transform: translateY(-3px);
+    }
 }
 
 .status-badge-custom {
@@ -63,7 +68,7 @@
     padding-left: 40px;
     border-radius: 12px;
     border: 1px solid #e2e8f0;
-    transition: all 0.3s ease;
+    transition: border-color 0.3s ease;
 }
 
 .search-box-custom input:focus {
@@ -86,7 +91,7 @@
     font-size: 0.9rem;
     font-weight: 600;
     color: #64748b;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .filter-tab-btn:hover {

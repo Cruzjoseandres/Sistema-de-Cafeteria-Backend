@@ -59,13 +59,18 @@
     box-shadow: 0 8px 30px rgba(0,0,0,0.15);
     z-index: 100;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: transform 0.3s ease, background-color 0.3s ease, color 0.3s ease;
     color: #333;
 }
 
 .detalle-back-floating:hover {
-    transform: translateX(-5px);
     background: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .detalle-back-floating:hover:not(:active) {
+        transform: translateX(-5px);
+    }
 }
 
 /* Info Section (Content) */

@@ -4,11 +4,12 @@ import { useNavigate, Link } from 'react-router-dom';
 import ReporteService from '../../../../services/ReporteService';
 import { getQRUrl, uploadQR } from '../../../../services/CuentaService';
 import { useNotification } from '../../../../hooks/useNotification';
+import NotificationToast from '../../../components/NotificationToast';
 import './AdminDashboard.css';
 
 const AdminDashboard = () => {
     const navigate = useNavigate();
-    const { showSuccess, showError } = useNotification();
+    const { toast, hideToast, showSuccess, showError } = useNotification();
     const [kpis, setKpis] = useState(null);
     const [loading, setLoading] = useState(true);
     const [qrUrl, setQrUrl] = useState(getQRUrl());
@@ -17,20 +18,22 @@ const AdminDashboard = () => {
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
 
-    const fetchKpis = async () => {
-        setLoading(true);
-        try {
-            const data = await ReporteService.getDashboardKpis(startDate, endDate);
-            setKpis(data);
-        } catch (error) {
-            console.error("Error fetching dashboard KPIs:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
+        let isActive = true;
+        const fetchKpis = async () => {
+            setLoading(true);
+            try {
+                const data = await ReporteService.getDashboardKpis(startDate, endDate);
+                if (isActive) setKpis(data);
+            } catch (error) {
+                if (isActive) console.error('Error fetching dashboard KPIs:', error);
+            } finally {
+                if (isActive) setLoading(false);
+            }
+        };
+
         fetchKpis();
+        return () => { isActive = false; };
     }, [startDate, endDate]);
 
     const handleQrUpload = async (e) => {
@@ -57,7 +60,7 @@ const AdminDashboard = () => {
         }
     };
 
-    if (loading) {
+    if (loading && !kpis) {
         return (
             <Container fluid className="d-flex justify-content-center align-items-center" style={{ minHeight: '80vh' }}>
                 <Spinner animation="border" variant="primary" />
@@ -66,7 +69,8 @@ const AdminDashboard = () => {
     }
 
     return (
-        <Container fluid className="dashboard-container px-0">
+        <Container fluid className="dashboard-container px-0" aria-busy={loading}>
+            <NotificationToast {...toast} onClose={hideToast} />
             {/* Header */}
             <div className="dashboard-header d-flex justify-content-between align-items-center px-4 py-3 mb-4">
                 <div className="dashboard-search d-none d-md-flex align-items-center">
@@ -87,7 +91,7 @@ const AdminDashboard = () => {
             <div className="px-4 pb-4">
                 {/* Welcome Section */}
                 <Row className="mb-4 align-items-end g-3">
-                    <Col xs={12} md={8}>
+                    <Col xs={12} md={7}>
                         <h2 className="dashboard-title m-0">¡Buenos días, Admin!</h2>
                         <p className="dashboard-subtitle m-0 mt-2">Aquí está lo que sucede en tu cafetería hoy.</p>
                     </Col>
@@ -211,7 +215,7 @@ const AdminDashboard = () => {
                             </div>
                             <div className="d-flex flex-column align-items-center gap-3">
                                 <div
-                                    className="qr-container bg-light rounded d-flex justify-content-center align-items-center overflow-hidden border"
+                                    className="qr-container position-relative bg-light rounded d-flex justify-content-center align-items-center overflow-hidden border"
                                     style={{ width: '150px', height: '150px' }}
                                 >
                                     <img

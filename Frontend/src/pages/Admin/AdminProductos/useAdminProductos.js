@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getAllProductos, createProducto, updateProducto, deleteProducto } from '../../../../services/ProductoService';
 import { getAllCategorias } from '../../../../services/CategoriaService';
 import { useNotification } from '../../../../hooks/useNotification';
@@ -12,8 +12,8 @@ export const useAdminProductos = () => {
     const [showModal, setShowModal] = useState(false);
     const [modalType, setModalType] = useState('crear');
     const [selectedItem, setSelectedItem] = useState(null);
-    const [newImageFiles, setNewImageFiles] = useState([]);
-    const [newImagePreviews, setNewImagePreviews] = useState([]);
+    const [newImages, setNewImages] = useState([]);
+    const newImagesRef = useRef([]);
     const [existingImages, setExistingImages] = useState([]); // URLs from server
     const [formData, setFormData] = useState({
         nombre: '',
@@ -60,6 +60,18 @@ export const useAdminProductos = () => {
         loadCategorias();
     }, [loadProductos, loadCategorias]);
 
+    const revokeNewImages = useCallback(() => {
+        newImagesRef.current.forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl));
+        newImagesRef.current = [];
+    }, []);
+
+    useEffect(() => revokeNewImages, [revokeNewImages]);
+
+    const resetNewImages = () => {
+        revokeNewImages();
+        setNewImages([]);
+    };
+
     const productosFiltrados = useMemo(() => {
         return productos.filter(p => {
             const matchBusqueda = !busqueda || p.nombre.toLowerCase().includes(busqueda.toLowerCase());
@@ -74,8 +86,7 @@ export const useAdminProductos = () => {
 
     const handleOpenModal = (type, item = null) => {
         setModalType(type);
-        setNewImageFiles([]);
-        setNewImagePreviews([]);
+        resetNewImages();
         if (item) {
             setSelectedItem(item);
             setFormData({
@@ -97,8 +108,7 @@ export const useAdminProductos = () => {
     const handleCloseModal = () => {
         setShowModal(false);
         setSelectedItem(null);
-        setNewImageFiles([]);
-        setNewImagePreviews([]);
+        resetNewImages();
         setExistingImages([]);
         setValidated(false);
     };
@@ -113,16 +123,9 @@ export const useAdminProductos = () => {
 
     const handleAddImages = (e) => {
         const files = Array.from(e.target.files);
-        if (files.length > 0) {
-            setNewImageFiles(prev => [...prev, ...files]);
-            files.forEach((file) => {
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    setNewImagePreviews(prev => [...prev, reader.result]);
-                };
-                reader.readAsDataURL(file);
-            });
-        }
+        const entries = files.map(file => ({ file, previewUrl: URL.createObjectURL(file) }));
+        newImagesRef.current = [...newImagesRef.current, ...entries];
+        setNewImages(newImagesRef.current);
         // Reset the input so the same file can be selected again
         e.target.value = '';
     };
@@ -132,8 +135,12 @@ export const useAdminProductos = () => {
     };
 
     const handleRemoveNewImage = (index) => {
-        setNewImageFiles(prev => prev.filter((_, i) => i !== index));
-        setNewImagePreviews(prev => prev.filter((_, i) => i !== index));
+        const entry = newImages[index];
+        if (!entry) return;
+
+        URL.revokeObjectURL(entry.previewUrl);
+        newImagesRef.current = newImagesRef.current.filter(image => image !== entry);
+        setNewImages(newImagesRef.current);
     };
 
     const handleSubmit = async (e) => {
@@ -163,11 +170,7 @@ export const useAdminProductos = () => {
                 data.append('imagePaths', JSON.stringify(existingImages));
             }
 
-            if (newImageFiles.length > 0) {
-                newImageFiles.forEach((file) => {
-                    data.append('imagenes', file);
-                });
-            }
+            newImages.forEach(({ file }) => data.append('imagenes', file));
 
             if (modalType === 'editar') {
                 await updateProducto(selectedItem.id, data);
@@ -204,7 +207,7 @@ export const useAdminProductos = () => {
         productos, categorias, loading, error, showModal, modalType, formData, validated, isSubmitting,
         handleOpenModal, handleCloseModal, handleChange, handleSubmit, handleDelete,
         toast, confirm, hideToast,
-        existingImages, newImagePreviews, handleAddImages,
+        existingImages, newImagePreviews: newImages.map(({ previewUrl }) => previewUrl), handleAddImages,
         handleRemoveExistingImage, handleRemoveNewImage,
         busqueda, setBusqueda,
         filtroCategoria, setFiltroCategoria,

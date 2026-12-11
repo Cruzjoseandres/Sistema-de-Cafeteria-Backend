@@ -1,10 +1,15 @@
 .mesa-card {
-    transition: all 0.3s ease;
+    transition: transform 0.3s ease;
 }
 
 .mesa-card:hover {
-    transform: translateY(-3px);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .mesa-card:hover:not(:active) {
+        transform: translateY(-3px);
+    }
 }
 
 .mesa-icon-sm {
@@ -40,8 +45,13 @@
 }
 
 .pedido-activo-card:hover {
-    transform: translateY(-3px);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .pedido-activo-card:hover:not(:active) {
+        transform: translateY(-3px);
+    }
 }
 
 .total-pedido {

@@ -19,6 +19,19 @@
   --cafe-danger: #991B1B; /* Dark red/burgundy */
   --cafe-info: #D97706; /* Redirect info to primary for 1-palette feel */
 
+  --glass-bg: var(--cafe-surface);
+  --glass-bg-hover: var(--cafe-bg);
+  --glass-border: rgba(120, 53, 15, 0.18);
+  --glass-border-light: rgba(120, 53, 15, 0.12);
+  --neon-primary: var(--cafe-primary);
+  --neon-success: var(--cafe-success);
+  --neon-danger: var(--cafe-danger);
+  --neon-warning: var(--cafe-warning);
+  --neon-accent: var(--cafe-secondary);
+  --primary-color: var(--cafe-primary);
+  --primary-color-rgb: 180, 66, 10;
+  --background-color: var(--cafe-bg);
+
   /* Bootstrap Custom Variables Overrides */
   --bs-primary: var(--cafe-primary);
   --bs-secondary: var(--cafe-secondary);
@@ -39,8 +52,8 @@
   --border-radius-md: 12px;
   --border-radius-sm: 8px;
   
-  --transition-fast: all 0.2s ease-in-out;
-  --transition-smooth: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  --transition-fast: transform 150ms ease-out, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  --transition-smooth: transform 220ms ease-out, opacity 220ms ease-out, border-color 220ms ease;
   --shadow-sm: 0 2px 4px rgba(69, 26, 3, 0.05);
   --shadow-md: 0 4px 12px rgba(69, 26, 3, 0.08); /* slight coffee hue shadow */
   --shadow-lg: 0 10px 25px rgba(69, 26, 3, 0.1);
@@ -133,8 +146,13 @@ p {
 
 .btn-primary:hover, .btn-info:hover {
   background-color: var(--cafe-primary-hover) !important;
-  transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:active), .btn-info:hover:not(:active) {
+        transform: translateY(-1px);
+    }
 }
 
 /* Secondary Button (Coffee Brown) */
@@ -425,4 +443,21 @@ body.desktop-forced .navbar-collapse {
 }
 body.desktop-forced .navbar-toggler {
   display: none !important;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn:active {
+    transform: none;
+  }
 }

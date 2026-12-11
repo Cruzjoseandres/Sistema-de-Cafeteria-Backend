@@ -1,81 +1,9 @@
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo } from 'react';
 import { Container, Card, Badge, Spinner, Alert, Row, Col, Button, Modal, Form, Table, Accordion, InputGroup, Dropdown } from 'react-bootstrap';
 import { usePedidoView } from './usePedidoView';
 import NotificationToast from '../../../components/NotificationToast';
 import ConfirmModal from '../../../components/ConfirmModal';
 import './PedidoView.css';
-
-/**
- * Celda de entrega completamente aislada con estado local propio.
- * React.memo = cero re-renders del padre al tocar +/−/checkbox.
- * onRegister solo escribe en deliveryPendingMap (ref) en usePedidoView.
- */
-const DeliveryCell = memo(({ det, onRegister }) => {
-    const [entregada, setEntregada] = useState(det.cantidad_entregada ?? 0);
-    const total = det.cantidad;
-
-    const updateDelta = (delta) => {
-        setEntregada(prev => {
-            const next = Math.max(0, Math.min(prev + delta, total));
-            if (next !== prev) {
-                onRegister(det.id, next);
-            }
-            return next;
-        });
-    };
-
-    const updateAbsolute = (val) => {
-        setEntregada(prev => {
-            const next = Math.max(0, Math.min(val, total));
-            if (next !== prev) {
-                onRegister(det.id, next);
-            }
-            return next;
-        });
-    };
-
-    const allDone = entregada >= total;
-    const noneDone = entregada <= 0;
-
-    return (
-        <div className="d-flex align-items-center justify-content-center gap-1">
-            <button
-                type="button"
-                className="btn btn-outline-secondary btn-sm px-2 py-1 fw-bold"
-                style={{ minWidth: '35px', height: '35px', lineHeight: 1, touchAction: 'manipulation', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                disabled={noneDone}
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); updateDelta(-1); }}
-            >−</button>
-
-            <span
-                className={`fw-bold fs-5 ${allDone ? 'text-success' : 'text-primary'}`}
-                style={{ minWidth: '40px', textAlign: 'center', display: 'inline-block', userSelect: 'none' }}
-            >
-                {entregada}
-            </span>
-            <span className="text-muted fs-6">/ {total}</span>
-
-            <button
-                type="button"
-                className="btn btn-outline-primary btn-sm px-2 py-1 fw-bold"
-                style={{ minWidth: '35px', height: '35px', lineHeight: 1, touchAction: 'manipulation', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                disabled={allDone}
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); updateDelta(1); }}
-            >+</button>
-
-            {/* Checkbox Todo — comparte el mismo estado local */}
-            <input
-                type="checkbox"
-                className="form-check-input ms-2"
-                style={{ width: '1.5rem', height: '1.5rem', cursor: 'pointer', flexShrink: 0, touchAction: 'manipulation' }}
-                checked={allDone}
-                onChange={(e) => updateAbsolute(e.target.checked ? total : 0)}
-                title={allDone ? 'Desmarcar entrega completa' : 'Marcar todo como entregado'}
-            />
-        </div>
-    );
-});
-
 
 const PedidoView = () => {
     const {
@@ -98,13 +26,13 @@ const PedidoView = () => {
         showJustificativoModal, setShowJustificativoModal,
         justificativoText, setJustificativoText,
         toast, confirm, hideToast,
-        showPaymentModal, setShowPaymentModal,
-        paymentData, setPaymentData,
+        showPaymentModal,
+        paymentData,
         handleOpenPaymentModal,
         handleClosePaymentModal,
         handlePaymentDataChange,
         handleProcessPayment,
-        showWhatsappModal, setShowWhatsappModal,
+        showWhatsappModal,
         whatsappPhone, setWhatsappPhone,
         handleOpenWhatsappModal,
         handleCloseWhatsappModal,
@@ -267,8 +195,7 @@ const PedidoView = () => {
                                         <Button
                                             variant="outline-secondary"
                                             size="sm"
-                                            className="btn-qty px-2 rounded-start d-flex align-items-center justify-content-center"
-                                            style={{ height: '36px', width: '34px', fontSize: '1.1rem' }}
+                                            className="btn-qty px-2 rounded-start d-flex align-items-center justify-content-center" aria-label="Reducir cantidad entregada"
                                             disabled={grupo.cantidadEntregada <= 0}
                                             onClick={() => handleEntregarGrupoDelta(grupo, -1)}
                                         >
@@ -276,7 +203,7 @@ const PedidoView = () => {
                                         </Button>
                                         <div
                                             className="px-2 border-top border-bottom fw-bold bg-light d-flex align-items-center justify-content-center"
-                                            style={{ minWidth: '54px', height: '36px', fontSize: '1rem', userSelect: 'none' }}
+                                            style={{ minWidth: '54px', height: '44px', fontSize: '1rem', userSelect: 'none' }}
                                         >
                                             <span className={`${isCompletado ? 'text-success' : 'text-primary'}`}>{grupo.cantidadEntregada}</span>
                                             <span className="text-muted ms-1 fs-6">/ {grupo.cantidadTotal}</span>
@@ -284,8 +211,7 @@ const PedidoView = () => {
                                         <Button
                                             variant="outline-primary"
                                             size="sm"
-                                            className="btn-qty px-2 rounded-end d-flex align-items-center justify-content-center"
-                                            style={{ height: '36px', width: '34px', fontSize: '1.1rem' }}
+                                            className="btn-qty px-2 rounded-end d-flex align-items-center justify-content-center" aria-label="Aumentar cantidad entregada"
                                             disabled={grupo.cantidadEntregada >= grupo.cantidadTotal}
                                             onClick={() => handleEntregarGrupoDelta(grupo, 1)}
                                         >
@@ -582,12 +508,12 @@ const PedidoView = () => {
                             return (
                                 <Accordion.Item eventKey={String(index)} key={cuenta.id} className="mb-3 border rounded shadow-sm overflow-hidden">
                                     <Accordion.Header>
-                                        <div className="d-flex justify-content-between w-100 me-3 align-items-center pe-2">
-                                            <span className="fs-5 d-flex align-items-center gap-2">
+                                        <div className="cuenta-heading d-flex justify-content-between gap-2 w-100 me-2 align-items-center">
+                                            <span className="cuenta-heading d-flex align-items-center gap-2 fs-5">
                                                 <span className="material-symbols-outlined text-primary" style={{ fontSize: '1.4rem' }}>person</span>
-                                                <strong>{cuenta.nombre_cliente}</strong>
+                                                <strong className="cuenta-heading text-truncate">{cuenta.nombre_cliente}</strong>
                                             </span>
-                                            <Badge bg="primary" className="fs-6 py-2 px-3">
+                                            <Badge bg="primary" className="fs-6 py-2 px-3 flex-shrink-0">
                                                 Bs. {Number(cuenta.total || 0).toFixed(2)}
                                             </Badge>
                                         </div>
@@ -683,8 +609,7 @@ const PedidoView = () => {
                                                                             <Button
                                                                                 variant="outline-secondary"
                                                                                 size="sm"
-                                                                                className="btn-qty px-2 rounded-start d-flex align-items-center justify-content-center"
-                                                                                style={{ height: '32px', width: '30px' }}
+                                                                                className="btn-qty px-2 rounded-start d-flex align-items-center justify-content-center" aria-label="Reducir cantidad entregada"
                                                                                 disabled={det.cantidad_entregada <= 0}
                                                                                 onClick={() => handleEntregarItem(det.id, det.cantidad_entregada - 1)}
                                                                             >
@@ -692,7 +617,7 @@ const PedidoView = () => {
                                                                             </Button>
                                                                             <div
                                                                                 className="px-1 border-top border-bottom fw-bold bg-light d-flex align-items-center justify-content-center"
-                                                                                style={{ height: '32px', minWidth: '45px' }}
+                                                                                style={{ height: '44px', minWidth: '45px' }}
                                                                             >
                                                                                 <Form.Control
                                                                                     type="number"
@@ -715,8 +640,7 @@ const PedidoView = () => {
                                                                             <Button
                                                                                 variant="outline-secondary"
                                                                                 size="sm"
-                                                                                className="btn-qty px-2 rounded-end d-flex align-items-center justify-content-center"
-                                                                                style={{ height: '32px', width: '30px' }}
+                                                                                className="btn-qty px-2 rounded-end d-flex align-items-center justify-content-center" aria-label="Aumentar cantidad entregada"
                                                                                 disabled={det.cantidad_entregada >= det.cantidad}
                                                                                 onClick={() => handleEntregarItem(det.id, det.cantidad_entregada + 1)}
                                                                             >
@@ -745,13 +669,12 @@ const PedidoView = () => {
                                                                         <div className="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
                                                                             {(isEdit && cuenta.estado?.id !== 3) ? (
                                                                                 <div className="d-flex align-items-center">
-                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-start"
-                                                                                        style={{ height: '32px', width: '28px' }}
+                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-start" aria-label="Reducir cantidad"
                                                                                         onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad - 1)}>
                                                                                         -
                                                                                     </Button>
                                                                                     <div className="px-1 border-top border-bottom fw-bold bg-light d-flex align-items-center justify-content-center"
-                                                                                        style={{ height: '32px', minWidth: '38px' }}>
+                                                                                        style={{ height: '44px', minWidth: '38px' }}>
                                                                                         <Form.Control
                                                                                             type="number"
                                                                                             className="p-0 text-center fw-bold border-0 bg-transparent"
@@ -771,8 +694,7 @@ const PedidoView = () => {
                                                                                             }}
                                                                                         />
                                                                                     </div>
-                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-end"
-                                                                                        style={{ height: '32px', width: '28px' }}
+                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-end" aria-label="Aumentar cantidad"
                                                                                         onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad + 1)}>
                                                                                         +
                                                                                     </Button>
@@ -879,7 +801,7 @@ const PedidoView = () => {
             </Modal>
 
             {/* ========== MODAL AGREGAR PRODUCTOS (CHECKLIST - VISTA DIVIDIDA / PESTAÑAS RESPONSIVAS) ========== */}
-            <Modal show={showAddItemModal} onHide={() => setShowAddItemModal(false)} size="xl" fullscreen="lg-down" dialogClassName="modal-90w">
+            <Modal show={showAddItemModal} onHide={() => setShowAddItemModal(false)} size="xl" fullscreen="lg-down" dialogClassName="modal-90w" contentClassName="pos-numbers">
                 <Modal.Header closeButton className="border-bottom pb-3 px-3 px-md-4 bg-white">
                     <Modal.Title className="d-flex align-items-center gap-2 w-100 pe-2">
                         <span className="material-symbols-outlined text-primary fs-3">restaurant_menu</span>
@@ -901,7 +823,7 @@ const PedidoView = () => {
                 <div className="d-flex d-lg-none border-bottom bg-white px-2 pt-2">
                     <button
                         type="button"
-                        className={`flex-fill py-2 px-3 fw-bold border-0 bg-transparent text-center d-flex align-items-center justify-content-center gap-2 border-bottom border-3 transition-all ${mobileTab === 'menu' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}
+                        className={`flex-fill py-2 px-3 fw-bold border-0 bg-transparent text-center d-flex align-items-center justify-content-center gap-2 border-bottom border-3 transition-colors ${mobileTab === 'menu' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}
                         onClick={() => setMobileTab('menu')}
                         style={{ fontSize: '0.95rem', color: mobileTab === 'menu' ? 'var(--cafe-primary)' : 'var(--text-muted)', borderColor: mobileTab === 'menu' ? 'var(--cafe-primary)' : 'transparent' }}
                     >
@@ -910,7 +832,7 @@ const PedidoView = () => {
                     </button>
                     <button
                         type="button"
-                        className={`flex-fill py-2 px-3 fw-bold border-0 bg-transparent text-center d-flex align-items-center justify-content-center gap-2 border-bottom border-3 transition-all ${mobileTab === 'seleccionados' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}
+                        className={`flex-fill py-2 px-3 fw-bold border-0 bg-transparent text-center d-flex align-items-center justify-content-center gap-2 border-bottom border-3 transition-colors ${mobileTab === 'seleccionados' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}
                         onClick={() => setMobileTab('seleccionados')}
                         style={{ fontSize: '0.95rem', color: mobileTab === 'seleccionados' ? 'var(--cafe-primary)' : 'var(--text-muted)', borderColor: mobileTab === 'seleccionados' ? 'var(--cafe-primary)' : 'transparent' }}
                     >
@@ -946,7 +868,7 @@ const PedidoView = () => {
                                 <Button
                                     size="sm"
                                     variant={!filtroCategoria ? "primary" : "light"}
-                                    className="rounded-2 px-3 py-1 fw-medium transition-all border"
+                                    className="rounded-2 px-3 py-1 fw-medium transition-colors border"
                                     style={!filtroCategoria ? {
                                         backgroundColor: 'var(--cafe-primary)',
                                         borderColor: 'var(--cafe-primary)',
@@ -965,7 +887,7 @@ const PedidoView = () => {
                                         key={cat.id}
                                         size="sm"
                                         variant={parseInt(filtroCategoria) === cat.id ? "primary" : "light"}
-                                        className="rounded-2 px-3 py-1 fw-medium transition-all border"
+                                        className="rounded-2 px-3 py-1 fw-medium transition-colors border"
                                         style={parseInt(filtroCategoria) === cat.id ? {
                                             backgroundColor: 'var(--cafe-primary)',
                                             borderColor: 'var(--cafe-primary)',
@@ -998,7 +920,7 @@ const PedidoView = () => {
                                         
                                         return (
                                             <Col xs={12} sm={6} key={p.id}>
-                                                <div className={`p-3 border rounded d-flex flex-column h-100 transition-all ${seleccionado ? 'border-primary bg-primary bg-opacity-10 shadow-sm' : 'bg-white shadow-sm'} ${isAgotado ? 'opacity-50 grayscale' : ''}`}>
+                                                <div className={`p-3 border rounded d-flex flex-column h-100 transition-colors ${seleccionado ? 'border-primary bg-primary bg-opacity-10 shadow-sm' : 'bg-white shadow-sm'} ${isAgotado ? 'opacity-50 grayscale' : ''}`}>
                                                     <div className="d-flex align-items-center cursor-pointer" 
                                                          onClick={() => !isAgotado && toggleProductoChecklist(p.id)}
                                                     >
@@ -1035,12 +957,12 @@ const PedidoView = () => {
                                                     {seleccionado && (
                                                         <div className="mt-auto pt-2 border-top mt-2 fade-in">
                                                             <Row className="g-2 align-items-center">
-                                                                <Col xs={5}>
+                                                                <Col xs={12} sm="auto">
                                                                     <div className="d-flex align-items-center border bg-light rounded shadow-sm">
-                                                                        <Button variant="light" className="border-0 px-2 rounded-start fw-bold fs-6" onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
+                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-start fw-bold fs-6" aria-label="Reducir cantidad" onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
                                                                         <Form.Control 
                                                                             type="number"
-                                                                            className="border-0 text-center fw-bold p-1 hide-arrows rounded-0 bg-light"
+                                                                            className="border-0 text-center fw-bold p-1 hide-arrows rounded-0 bg-light pos-checklist-quantity"
                                                                             style={{ fontSize: '0.95rem' }}
                                                                             value={seleccionado.cantidad}
                                                                             onChange={(e) => setChecklistCount(p.id, e.target.value)}
@@ -1050,10 +972,10 @@ const PedidoView = () => {
                                                                                 }
                                                                             }}
                                                                         />
-                                                                        <Button variant="light" className="border-0 px-2 rounded-end fw-bold fs-6" onClick={() => updateChecklistCount(p.id, 1)}>+</Button>
+                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-end fw-bold fs-6" aria-label="Aumentar cantidad" onClick={() => updateChecklistCount(p.id, 1)}>+</Button>
                                                                     </div>
                                                                 </Col>
-                                                                <Col xs={7}>
+                                                                <Col xs={12} sm>
                                                                     <Form.Control 
                                                                         type="text" 
                                                                         size="sm"
@@ -1128,12 +1050,12 @@ const PedidoView = () => {
                                             {/* Controles de cantidad y comentario detallados (Estilo imagen de referencia) */}
                                             <div className="pt-2 border-top">
                                                 <Row className="g-2 align-items-center">
-                                                    <Col xs={5}>
+                                                    <Col xs={12} sm="auto">
                                                         <div className="d-flex align-items-center border bg-light rounded shadow-sm">
-                                                            <Button variant="light" className="border-0 px-2 rounded-start fw-bold fs-6" onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
+                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-start fw-bold fs-6" aria-label="Reducir cantidad" onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
                                                             <Form.Control 
                                                                 type="number"
-                                                                className="border-0 text-center fw-bold p-1 hide-arrows rounded-0 bg-light"
+                                                                className="border-0 text-center fw-bold p-1 hide-arrows rounded-0 bg-light pos-checklist-quantity"
                                                                 style={{ fontSize: '0.95rem' }}
                                                                 value={item.cantidad}
                                                                 onChange={(e) => setChecklistCount(p.id, e.target.value)}
@@ -1143,10 +1065,10 @@ const PedidoView = () => {
                                                                     }
                                                                 }}
                                                             />
-                                                            <Button variant="light" className="border-0 px-2 rounded-end fw-bold fs-6" onClick={() => updateChecklistCount(p.id, 1)}>+</Button>
+                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-end fw-bold fs-6" aria-label="Aumentar cantidad" onClick={() => updateChecklistCount(p.id, 1)}>+</Button>
                                                         </div>
                                                     </Col>
-                                                    <Col xs={7}>
+                                                    <Col xs={12} sm>
                                                         <Form.Control 
                                                             type="text" 
                                                             size="sm"
@@ -1188,7 +1110,7 @@ const PedidoView = () => {
             </Modal>
 
             {/* MODAL PAGO DE CUENTA */}
-            <Modal show={showPaymentModal} onHide={handleClosePaymentModal} backdrop="static" size="md">
+            <Modal show={showPaymentModal} onHide={handleClosePaymentModal} backdrop="static" size="md" contentClassName="pos-numbers">
                 <Modal.Header closeButton className="bg-success text-white border-bottom-0 pb-4">
                     <Modal.Title className="d-flex align-items-center gap-2 m-0 fs-4 fw-bold">
                         <span className="material-symbols-outlined">point_of_sale</span>
@@ -1210,21 +1132,21 @@ const PedidoView = () => {
                             <Form.Label className="fw-bold text-secondary">Método de Pago</Form.Label>
                             <div className="d-flex gap-3">
                                 <div 
-                                    className={`payment-method-card flex-grow-1 p-3 border rounded text-center cursor-pointer transition-all ${paymentData.tipo_pago === 'Efectivo' ? 'border-success bg-success bg-opacity-10' : 'bg-light'}`}
+                                    className={`payment-method-card flex-grow-1 p-3 border rounded text-center cursor-pointer transition-colors ${paymentData.tipo_pago === 'Efectivo' ? 'border-success bg-success bg-opacity-10' : 'bg-light'}`}
                                     onClick={() => handlePaymentDataChange('tipo_pago', 'Efectivo')}
                                 >
                                     <span className={`material-symbols-outlined fs-2 mb-2 ${paymentData.tipo_pago === 'Efectivo' ? 'text-success' : 'text-muted'}`}>payments</span>
                                     <p className={`m-0 fw-bold ${paymentData.tipo_pago === 'Efectivo' ? 'text-success' : 'text-muted'}`}>Efectivo</p>
                                 </div>
                                 <div 
-                                    className={`payment-method-card flex-grow-1 p-3 border rounded text-center cursor-pointer transition-all ${paymentData.tipo_pago === 'QR' ? 'border-success bg-success bg-opacity-10' : 'bg-light'}`}
+                                    className={`payment-method-card flex-grow-1 p-3 border rounded text-center cursor-pointer transition-colors ${paymentData.tipo_pago === 'QR' ? 'border-success bg-success bg-opacity-10' : 'bg-light'}`}
                                     onClick={() => handlePaymentDataChange('tipo_pago', 'QR')}
                                 >
                                     <span className={`material-symbols-outlined fs-2 mb-2 ${paymentData.tipo_pago === 'QR' ? 'text-success' : 'text-muted'}`}>qr_code_2</span>
                                     <p className={`m-0 fw-bold ${paymentData.tipo_pago === 'QR' ? 'text-success' : 'text-muted'}`}>Pago QR</p>
                                 </div>
                                 <div 
-                                    className={`payment-method-card flex-grow-1 p-3 border rounded text-center cursor-pointer transition-all ${paymentData.tipo_pago === 'Mixto' ? 'border-success bg-success bg-opacity-10' : 'bg-light'}`}
+                                    className={`payment-method-card flex-grow-1 p-3 border rounded text-center cursor-pointer transition-colors ${paymentData.tipo_pago === 'Mixto' ? 'border-success bg-success bg-opacity-10' : 'bg-light'}`}
                                     onClick={() => handlePaymentDataChange('tipo_pago', 'Mixto')}
                                 >
                                     <span className={`material-symbols-outlined fs-2 mb-2 ${paymentData.tipo_pago === 'Mixto' ? 'text-success' : 'text-muted'}`}>compare_arrows</span>

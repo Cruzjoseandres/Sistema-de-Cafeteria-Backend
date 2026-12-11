@@ -1,3 +1,10 @@
+.pedido-view-container,
+.pedido-view-container input[type="number"],
+.pos-numbers,
+.pos-numbers input[type="number"] {
+    font-variant-numeric: tabular-nums;
+}
+
 .pedido-view-container {
     max-width: 1400px;
     margin: 0 auto;
@@ -31,15 +38,27 @@
     background-color: white;
 }
 
-.btn-qty {
-    width: 35px;
-    height: 35px;
+.cuenta-heading {
+    min-width: 0;
+}
+
+.pedido-view-container .btn-qty,
+.modal .btn-qty {
+    flex: 0 0 44px;
+    min-width: 44px;
+    min-height: 44px;
+    touch-action: manipulation;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: bold;
     font-size: 1.2rem;
     padding: 0;
+}
+
+.pos-checklist-quantity {
+    width: 3ch;
+    min-width: 2.5rem;
 }
 
 .total-pedido-container {
@@ -55,8 +74,8 @@
     cursor: pointer;
 }
 
-.transition-all {
-    transition: all 0.2s ease-in-out;
+.transition-colors {
+    transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out, color 0.2s ease-in-out, opacity 0.2s ease-in-out;
 }
 
 .grayscale {
@@ -99,19 +118,18 @@
 }
 
 @keyframes heartbeat {
-    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.4); }
-    15% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(217, 119, 6, 0); }
-    30% { transform: scale(1); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+    0%, 30%, 100% { transform: scale(1); }
+    15% { transform: scale(1.05); }
 }
 
-.heartbeat-btn {
+.heartbeat-btn:not(:active) {
     animation: heartbeat 2.5s infinite;
     transition: background-color 0.3s ease;
 }
 
 /* Custom Table Dropdown (reemplaza lista nativa del dispositivo) */
 .custom-table-dropdown-toggle {
-    transition: all 0.2s ease-in-out !important;
+    transition: transform 0.2s ease-in-out, background-color 0.2s ease-in-out, color 0.2s ease-in-out !important;
     border: 1.5px solid var(--primary-color, #b4420a) !important;
     background-color: #fff !important;
     box-shadow: 0 2px 6px rgba(0,0,0,0.06) !important;
@@ -120,8 +138,13 @@
 .custom-table-dropdown-toggle:hover {
     background-color: var(--primary-color, #b4420a) !important;
     color: #fff !important;
-    transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(180, 66, 10, 0.2) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .custom-table-dropdown-toggle:hover:not(:active) {
+        transform: translateY(-1px);
+    }
 }
 
 .custom-table-dropdown-toggle:hover .material-symbols-outlined {
@@ -140,13 +163,18 @@
 }
 
 .custom-table-dropdown-item {
-    transition: all 0.15s ease;
+    transition: transform 0.15s ease, background-color 0.15s ease;
     cursor: pointer;
 }
 
 .custom-table-dropdown-item:hover {
     background-color: rgba(180, 66, 10, 0.08) !important;
-    transform: translateX(3px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .custom-table-dropdown-item:hover {
+        transform: translateX(3px);
+    }
 }
 
 /* Soporte de scroll y dimensiones responsivas para el modal dual de selección de productos */

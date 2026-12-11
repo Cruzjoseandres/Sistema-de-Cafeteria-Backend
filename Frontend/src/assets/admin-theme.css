@@ -230,9 +230,14 @@ body.admin-body {
 }
 
 .btn-admin-primary:hover {
-    transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(180, 66, 10, 0.4);
     color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-admin-primary:hover:not(:active) {
+        transform: translateY(-2px);
+    }
 }
 
 .btn-admin-secondary {
@@ -684,7 +689,7 @@ body.admin-body {
     font-size: 0.9rem;
     font-weight: 600;
     text-decoration: none !important;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     cursor: pointer;
     border: 1px solid rgba(180, 66, 10, 0.18);
     background: #ffffff;
@@ -731,7 +736,7 @@ body.admin-body {
     border: 1px solid rgba(180, 66, 10, 0.18) !important;
     background: #ffffff !important;
     color: var(--admin-text-main, #2C1A0E) !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
     box-shadow: 0 2px 6px rgba(44, 26, 14, 0.05) !important;
     cursor: pointer;
     text-decoration: none !important;
@@ -742,8 +747,13 @@ body.admin-body {
     background: rgba(180, 66, 10, 0.08) !important;
     border-color: var(--cafe-primary, #B4420A) !important;
     color: var(--cafe-primary, #B4420A) !important;
-    transform: translateX(-3px);
     box-shadow: 0 4px 12px rgba(180, 66, 10, 0.15) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .admin-back-btn:hover:not(:active) {
+        transform: translateX(-3px);
+    }
 }
 
 .admin-back-btn .material-symbols-outlined {
