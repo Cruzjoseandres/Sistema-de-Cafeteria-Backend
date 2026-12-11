@@ -17,24 +17,40 @@ export class ProductoService {
   ) { }
 
   async create(createProductoDto: CreateProductoDto, imagenes?: Express.Multer.File[]) {
-    // Subir todas las imágenes a Cloudinary en paralelo si se enviaron
-    const imagePaths = imagenes && imagenes.length > 0
-      ? await Promise.all(
-          imagenes.map(img => this.cloudinaryService.uploadImage(img.buffer, CLOUDINARY_FOLDER))
-        )
-      : [];
-
-    const producto = {
-      nombre: createProductoDto.nombre,
-      precio: Number(createProductoDto.precio),
-      descripcion: createProductoDto.descripcion,
-      disponible: createProductoDto.disponible === true || createProductoDto.disponible as any === 'true',
-      imagePaths,
-      categoria: { id: Number(createProductoDto.id_categoria) } as any,
+    const imagePaths: string[] = [];
+    const cleanupUploaded = async () => {
+      if (imagePaths.length === 0) return;
+      await Promise.allSettled(
+        imagePaths.map(url => {
+          const publicId = this.cloudinaryService.extractPublicId(url);
+          return publicId ? this.cloudinaryService.deleteImage(publicId) : Promise.resolve();
+        }),
+      );
     };
 
-    const productoCreado = await this.productoRepository.save(producto);
-    return this.findOne(productoCreado.id);
+    try {
+      if (imagenes && imagenes.length > 0) {
+        for (const img of imagenes) {
+          const uploadedUrl = await this.cloudinaryService.uploadImage(img.buffer, CLOUDINARY_FOLDER);
+          imagePaths.push(uploadedUrl);
+        }
+      }
+
+      const producto = {
+        nombre: createProductoDto.nombre,
+        precio: Number(createProductoDto.precio),
+        descripcion: createProductoDto.descripcion,
+        disponible: createProductoDto.disponible === true || createProductoDto.disponible as any === 'true',
+        imagePaths,
+        categoria: { id: Number(createProductoDto.id_categoria) } as any,
+      };
+
+      const productoCreado = await this.productoRepository.save(producto);
+      return this.findOne(productoCreado.id);
+    } catch (err) {
+      await cleanupUploaded();
+      throw err;
+    }
   }
 
   async findAll() {

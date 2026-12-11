@@ -84,4 +84,16 @@ describe('ProductoService & DTOs', () => {
     expect(cloudinaryMock.deleteImage).not.toHaveBeenCalled();
     expect(repoMock.save).not.toHaveBeenCalled();
   });
+
+  it('cleans up uploaded Cloudinary images if create() fails on DB save', async () => {
+    cloudinaryMock.uploadImage.mockResolvedValue('https://cdn.example/new.png');
+    repoMock.save.mockRejectedValue(new Error('FK violation'));
+
+    const fakeFile = { buffer: Buffer.from('img') } as Express.Multer.File;
+    await expect(
+      service.create({ nombre: 'Cafe', precio: 10, id_categoria: 999 }, [fakeFile]),
+    ).rejects.toThrow('FK violation');
+
+    expect(cloudinaryMock.deleteImage).toHaveBeenCalledWith('id:https://cdn.example/new.png');
+  });
 });

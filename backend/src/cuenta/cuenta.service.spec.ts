@@ -188,4 +188,23 @@ describe('CuentaService', () => {
     expect(cuentaEntity.monto_pagado).toBe(150);
     expect(cuentaEntity.monto_cambio).toBe(50);
   });
+
+  it('cascades soft-delete to DetallePedido inside the same transaction when removing an unpaid cuenta', async () => {
+    const mockManager = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        setLock: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue({ id: 12 }),
+      }),
+      findOneOrFail: jest.fn().mockResolvedValue({ id: 12, estado: { id: 1 }, D_E_L_E_T_E_D: false }),
+      update: jest.fn().mockResolvedValue({ affected: 2 }),
+      save: jest.fn().mockResolvedValue({ id: 12, D_E_L_E_T_E_D: true }),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(mockManager));
+
+    await service.remove(12);
+    expect(mockManager.update).toHaveBeenCalledTimes(1);
+    expect(mockManager.save).toHaveBeenCalledWith(expect.objectContaining({ id: 12, D_E_L_E_T_E_D: true }));
+  });
 });

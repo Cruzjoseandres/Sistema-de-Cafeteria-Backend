@@ -8,6 +8,7 @@ import { UpdateCuentaDto } from './dto/update-cuenta.dto';
 import { CobrarTodoDto } from './dto/cobrar-todo.dto';
 import { Cuenta } from './entities/cuenta.entity';
 import { Pedido } from '../pedido/entities/pedido.entity';
+import { DetallePedido } from '../detalle-pedido/entities/detalle-pedido.entity';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
 const QR_FOLDER = 'cafeteria_qr';
@@ -353,6 +354,7 @@ export class CuentaService {
       if (cuenta.estado?.id === 3) {
         throw new BadRequestException('No se puede eliminar una cuenta ya pagada');
       }
+      await manager.update(DetallePedido, { cuenta: { id }, D_E_L_E_T_E_D: false } as any, { D_E_L_E_T_E_D: true });
       cuenta.D_E_L_E_T_E_D = true;
       await manager.save(cuenta);
       return { message: `Cuenta #${id} eliminada` };
