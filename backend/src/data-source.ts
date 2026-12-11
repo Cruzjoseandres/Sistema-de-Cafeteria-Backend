@@ -11,9 +11,13 @@ export default new DataSource({
   entities: [__dirname + '/**/*.entity{.ts,.js}'],
   migrations: [__dirname + '/migrations/*{.ts,.js}'],
   synchronize: false,
-  ssl: process.env.DB_SSL === 'false' ? false : process.env.DB_SSL_CA
-    ? { rejectUnauthorized: true, ca: process.env.DB_SSL_CA }
-    : { rejectUnauthorized: false },
+  ssl: process.env.DB_SSL === 'false'
+    ? false
+    : process.env.DB_SSL_CA
+      ? { rejectUnauthorized: true, ca: process.env.DB_SSL_CA.replace(/\\n/g, '\n') }
+      : process.env.NODE_ENV === 'production' && process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false'
+        ? { rejectUnauthorized: true }
+        : { rejectUnauthorized: false },
   extra: {
     max: parseInt(process.env.DB_POOL_MAX || '10', 10),
     idleTimeoutMillis: 30000,

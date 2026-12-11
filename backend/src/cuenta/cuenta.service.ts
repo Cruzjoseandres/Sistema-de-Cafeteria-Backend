@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException, HttpException, HttpStatus, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, HttpException, HttpStatus, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import type { Response } from 'express';
 import { CreateCuentaDto } from './dto/create-cuenta.dto';
 import { UpdateCuentaDto } from './dto/update-cuenta.dto';
+import { CobrarTodoDto } from './dto/cobrar-todo.dto';
 import { Cuenta } from './entities/cuenta.entity';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
@@ -70,8 +71,10 @@ export class CuentaService {
         .getOne();
       if (!locked) throw new NotFoundException('Cuenta #' + id + ' no encontrada');
       const cuenta = await manager.findOneOrFail(Cuenta, { where: { id }, relations: ['estado'] });
-      const financialFields = ['tipo_pago', 'monto_pagado', 'monto_efectivo', 'monto_qr', 'total', 'id_estado'];
-      if (cuenta.estado?.id === 3 && financialFields.some(field => (updateCuentaDto as any)[field] !== undefined)) throw new BadRequestException('La cuenta ya fue pagada');
+      const financialFields = ['tipo_pago', 'monto_pagado', 'monto_cambio', 'monto_efectivo', 'monto_qr', 'comprobantes', 'total', 'id_estado'];
+      if (cuenta.estado?.id === 3 && financialFields.some(field => (updateCuentaDto as any)[field] !== undefined)) {
+        throw new BadRequestException('La cuenta ya fue pagada y no admite cambios financieros ni de comprobantes');
+      }
       if (updateCuentaDto.nombre_cliente) cuenta.nombre_cliente = updateCuentaDto.nombre_cliente;
       if (updateCuentaDto.id_estado) {
         cuenta.estado = { id: Number(updateCuentaDto.id_estado) } as any;
@@ -119,6 +122,100 @@ export class CuentaService {
 
       await manager.save(cuenta);
       return manager.findOne(Cuenta, { where: { id, D_E_L_E_T_E_D: false }, relations: ['pedido', 'estado'] });
+    });
+  }
+
+  async cobrarTodoPedido(idPedido: number, dto: CobrarTodoDto) {
+    if (!['Efectivo', 'QR', 'Mixto', 'Tarjeta'].includes(dto.tipo_pago || '')) {
+      throw new BadRequestException('Tipo de pago inválido');
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      const cuentasPendientes = await manager
+        .createQueryBuilder(Cuenta, 'cuenta')
+        .setLock('pessimistic_write')
+        .where('cuenta.id_pedido = :idPedido', { idPedido })
+        .andWhere('cuenta.D_E_L_E_T_E_D = false')
+        .andWhere('(cuenta.id_estado IS NULL OR cuenta.id_estado != 3)')
+        .orderBy('cuenta.id', 'ASC')
+        .getMany();
+
+      if (cuentasPendientes.length === 0) {
+        throw new BadRequestException('No hay cuentas pendientes de cobro para este pedido');
+      }
+
+      const cents = (value: unknown) => Math.round(Number(value || 0) * 100);
+      const totalCents = cuentasPendientes.reduce((sum, c) => sum + cents(c.total), 0);
+
+      if (dto.expected_total !== undefined && cents(dto.expected_total) !== totalCents) {
+        throw new ConflictException('El total de las cuentas cambió. Recargue antes de cobrar.');
+      }
+
+      let remQrCents = 0;
+      let cambioCents = 0;
+
+      if (dto.tipo_pago === 'Mixto') {
+        const efCents = cents(dto.monto_efectivo);
+        const qrCents = cents(dto.monto_qr);
+        if (efCents < 0 || qrCents < 0 || qrCents > totalCents || efCents + qrCents < totalCents) {
+          throw new BadRequestException('Montos de pago mixto inválidos');
+        }
+        remQrCents = qrCents;
+        cambioCents = efCents + qrCents - totalCents;
+      } else if (dto.tipo_pago === 'Efectivo') {
+        const paidCents = dto.monto_pagado !== undefined ? cents(dto.monto_pagado) : totalCents;
+        if (paidCents < totalCents) {
+          throw new BadRequestException('El monto pagado no cubre el total');
+        }
+        cambioCents = paidCents - totalCents;
+      }
+
+      const now = new Date();
+      for (let i = 0; i < cuentasPendientes.length; i++) {
+        const cuenta = cuentasPendientes[i];
+        const isLast = i === cuentasPendientes.length - 1;
+        const cTotalCents = cents(cuenta.total);
+
+        cuenta.estado = { id: 3 } as any;
+        cuenta.tipo_pago = dto.tipo_pago;
+        cuenta.fecha_pago = cuenta.fecha_pago ?? now;
+        if (dto.comprobantes !== undefined) {
+          cuenta.comprobantes = dto.comprobantes;
+        }
+
+        if (dto.tipo_pago === 'Mixto') {
+          const cQrCents = Math.min(remQrCents, cTotalCents);
+          remQrCents -= cQrCents;
+          const cEfCents = cTotalCents - cQrCents;
+          cuenta.monto_qr = cQrCents / 100;
+          cuenta.monto_efectivo = cEfCents / 100;
+          cuenta.monto_cambio = isLast ? cambioCents / 100 : 0;
+          cuenta.monto_pagado = (cTotalCents + (isLast ? cambioCents : 0)) / 100;
+        } else if (dto.tipo_pago === 'Efectivo') {
+          cuenta.monto_efectivo = cTotalCents / 100;
+          cuenta.monto_qr = 0;
+          cuenta.monto_cambio = isLast ? cambioCents / 100 : 0;
+          cuenta.monto_pagado = (cTotalCents + (isLast ? cambioCents : 0)) / 100;
+        } else if (dto.tipo_pago === 'QR') {
+          cuenta.monto_qr = cTotalCents / 100;
+          cuenta.monto_efectivo = 0;
+          cuenta.monto_cambio = 0;
+          cuenta.monto_pagado = cTotalCents / 100;
+        } else {
+          cuenta.monto_qr = 0;
+          cuenta.monto_efectivo = 0;
+          cuenta.monto_cambio = 0;
+          cuenta.monto_pagado = cTotalCents / 100;
+        }
+
+        await manager.save(cuenta);
+      }
+
+      return manager.find(Cuenta, {
+        where: { pedido: { id: idPedido }, D_E_L_E_T_E_D: false },
+        relations: ['pedido', 'estado'],
+        order: { id: 'ASC' },
+      });
     });
   }
 

@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import { CuentaService } from './cuenta.service';
 import { CreateCuentaDto } from './dto/create-cuenta.dto';
 import { UpdateCuentaDto } from './dto/update-cuenta.dto';
+import { CobrarTodoDto } from './dto/cobrar-todo.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -61,6 +62,15 @@ export class CuentaController {
   @Roles('ADMINISTRADOR', 'MESERO')
   async findByPedido(@Param('idPedido', ParseIntPipe) idPedido: number) {
     return await this.cuentaService.findByPedido(idPedido);
+  }
+
+  @Post('pedido/:idPedido/cobrar-todo')
+  @Roles('ADMINISTRADOR', 'MESERO')
+  async cobrarTodoPedido(
+    @Param('idPedido', ParseIntPipe) idPedido: number,
+    @Body() cobrarTodoDto: CobrarTodoDto,
+  ) {
+    return await this.cuentaService.cobrarTodoPedido(idPedido, cobrarTodoDto);
   }
 
   @Get(':id')

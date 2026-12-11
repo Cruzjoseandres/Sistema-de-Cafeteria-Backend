@@ -15,9 +15,11 @@ export class Block2Integrity1765400000000 implements MigrationInterface {
     await queryRunner.query('CREATE INDEX IF NOT EXISTS "IDX_pedido_usuario" ON "pedido" ("id_usuario")');
     await queryRunner.query('CREATE INDEX IF NOT EXISTS "IDX_producto_categoria" ON "producto" ("id_categoria")');
     await queryRunner.query('CREATE INDEX IF NOT EXISTS "IDX_reserva_mesa" ON "reserva" ("id_mesa")');
+    await queryRunner.query(`DO $$ BEGIN ALTER TABLE "detalle_pedido" ADD CONSTRAINT "CHK_detalle_pedido_entrega_bounds" CHECK ("cantidad_entregada" >= 0 AND "cantidad_entregada" <= "cantidad"); EXCEPTION WHEN duplicate_object THEN NULL; END $$;`);
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query('ALTER TABLE "detalle_pedido" DROP CONSTRAINT IF EXISTS "CHK_detalle_pedido_entrega_bounds"');
     for (const index of ['IDX_reserva_mesa', 'IDX_producto_categoria', 'IDX_pedido_usuario', 'IDX_pedido_mesa', 'IDX_detalle_producto', 'IDX_detalle_cuenta', 'IDX_cuenta_pedido', 'UQ_mesa_numero_active', 'UQ_usuario_username_active']) {
       await queryRunner.query(`DROP INDEX IF EXISTS "${index}"`);
     }

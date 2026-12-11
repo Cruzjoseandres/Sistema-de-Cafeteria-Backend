@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { getPedidoById, updatePedido, deletePedido, generateWhatsAppPdf } from '../../../../services/PedidoService';
-import { createCuenta, getCuentasByPedido, deleteCuenta, updateCuenta, getQRUrl } from '../../../../services/CuentaService';
+import { createCuenta, getCuentasByPedido, deleteCuenta, updateCuenta, cobrarTodoPedido, getQRUrl } from '../../../../services/CuentaService';
 import { createBulkDetalles, getDetallesByCuenta, updateDetalle, bulkUpdateEntrega, deleteDetalle } from '../../../../services/DetallePedidoService';
 import { getAllProductos } from '../../../../services/ProductoService';
 import { getAllCategorias } from '../../../../services/CategoriaService';
@@ -22,6 +22,7 @@ export const usePedidoView = () => {
     const [pedido, setPedido] = useState(null);
     const [cuentas, setCuentas] = useState([]);
     const [detallesPorCuenta, setDetallesPorCuenta] = useState({});
+    const paymentIdempotencyKeyRef = useRef(null);
 
     // UI State for Modals
     const [showJustificativoModal, setShowJustificativoModal] = useState(false);
@@ -670,10 +671,14 @@ export const usePedidoView = () => {
             qrUrl: getQRUrl(),
             totalCuenta: totalCuentaVal
         });
+        paymentIdempotencyKeyRef.current = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `pay-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
         setShowPaymentModal(true);
     };
 
     const handleClosePaymentModal = () => {
+        paymentIdempotencyKeyRef.current = null;
         setShowPaymentModal(false);
     };
 
@@ -797,47 +802,27 @@ export const usePedidoView = () => {
                 return;
             }
 
+            const paymentKey = paymentIdempotencyKeyRef.current || (
+                typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                    ? crypto.randomUUID()
+                    : `pay-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+            );
+            paymentIdempotencyKeyRef.current = paymentKey;
+
             if (targetCuentaId === 'ALL') {
-
                 const isMixto = paymentData.tipo_pago === 'Mixto';
-                let remQr = isMixto ? Number(paymentData.monto_qr_transferido) || 0 : 0;
-                let remEf = isMixto ? Math.max(0, (Number(paymentData.monto_efectivo_recibido) || 0) - Number(paymentData.monto_cambio || 0)) : 0;
-
-                for (let i = 0; i < unpaid.length; i++) {
-                    const c = unpaid[i];
-                    const isLast = (i === unpaid.length - 1);
-                    const cTotal = Number(c.total) || 0;
-                    let cQr = 0;
-                    let cEf = 0;
-
-                    if (isMixto) {
-                        if (remQr >= cTotal) {
-                            cQr = cTotal;
-                            remQr -= cQr;
-                            cEf = 0;
-                        } else {
-                            cQr = remQr;
-                            remQr = 0;
-                            cEf = Number((cTotal - cQr).toFixed(2));
-                            remEf -= cEf;
-                        }
-                        if (isLast && remQr > 0) cQr = Number((cQr + remQr).toFixed(2));
-                        if (isLast && remEf > 0) cEf = Number((cEf + remEf).toFixed(2));
-                    } else {
-                        const montoEfectivoReal = isLast ? (Number(paymentData.monto_efectivo_recibido) || 0) - Number(paymentData.monto_cambio || 0) : 0;
-                        cEf = isLast ? montoEfectivoReal : cTotal;
-                    }
-
-                    const payload = {
-                        id_estado: 3,
-                        tipo_pago: paymentData.tipo_pago,
-                        monto_pagado: isLast ? (Number(c.total) + Number(paymentData.monto_cambio || 0)) : Number(c.total),
-                        monto_cambio: isLast ? Number(paymentData.monto_cambio || 0) : 0,
-                        comprobantes: paymentData.comprobantes,
-                        ...(isMixto && { monto_qr: cQr, monto_efectivo: cEf })
-                    };
-                    await updateCuenta(c.id, payload);
-                }
+                const payload = {
+                    tipo_pago: paymentData.tipo_pago,
+                    expected_total: refreshedTotal,
+                    monto_pagado: Number(paymentData.monto_pagado) || refreshedTotal,
+                    monto_cambio: Number(paymentData.monto_cambio) || 0,
+                    comprobantes: paymentData.comprobantes,
+                    ...(isMixto && {
+                        monto_qr: Number(paymentData.monto_qr_transferido) || 0,
+                        monto_efectivo: Number(paymentData.monto_efectivo_recibido) || 0,
+                    }),
+                };
+                await cobrarTodoPedido(pedido?.id ?? Number(id), payload, paymentKey);
                 showSuccess('Pago registrado y cuentas cerradas correctamente.');
             } else {
                 const isMixto = paymentData.tipo_pago === 'Mixto';
@@ -854,10 +839,11 @@ export const usePedidoView = () => {
                     comprobantes: paymentData.comprobantes,
                     ...(isMixto && { monto_qr: qrAmt, monto_efectivo: efectivoReal })
                 };
-                await updateCuenta(targetCuentaId, payload);
+                await updateCuenta(targetCuentaId, payload, paymentKey);
                 showSuccess('Pago registrado y cuenta cerrada correctamente.');
             }
 
+            paymentIdempotencyKeyRef.current = null;
             setShowPaymentModal(false);
             loadData(); // Reload to refresh statuses
         } catch (err) {

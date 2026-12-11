@@ -33,9 +33,21 @@ const getCuentaById = async (id) => {
     }
 };
 
-const updateCuenta = async (id, data) => {
+const updateCuenta = async (id, data, idempotencyKey) => {
     try {
-        const response = await apiClient.patch(`/cuenta/${id}`, data);
+        const config = idempotencyKey ? { headers: { 'X-Idempotency-Key': idempotencyKey } } : undefined;
+        const response = await apiClient.patch(`/cuenta/${id}`, data, config);
+        return response.data;
+    } catch (error) {
+        console.error(error);
+        throw error;
+    }
+};
+
+const cobrarTodoPedido = async (idPedido, data, idempotencyKey) => {
+    try {
+        const config = idempotencyKey ? { headers: { 'X-Idempotency-Key': idempotencyKey } } : undefined;
+        const response = await apiClient.post(`/cuenta/pedido/${idPedido}/cobrar-todo`, data, config);
         return response.data;
     } catch (error) {
         console.error(error);
@@ -73,4 +85,4 @@ const getQRUrl = () => {
     return `${API_URL}/cuenta/qr?t=${new Date().getTime()}`;
 };
 
-export { createCuenta, getCuentasByPedido, getCuentaById, updateCuenta, deleteCuenta, uploadQR, getQRUrl };
+export { createCuenta, getCuentasByPedido, getCuentaById, updateCuenta, cobrarTodoPedido, deleteCuenta, uploadQR, getQRUrl };

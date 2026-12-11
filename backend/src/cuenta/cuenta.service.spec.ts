@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { DataSource } from 'typeorm';
 import { Cuenta } from './entities/cuenta.entity';
@@ -7,14 +8,16 @@ import { CuentaService } from './cuenta.service';
 
 describe('CuentaService', () => {
   let service: CuentaService;
+  let transactionMock: jest.Mock;
 
   beforeEach(async () => {
+    transactionMock = jest.fn();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CuentaService,
         { provide: getRepositoryToken(Cuenta), useValue: {} },
         { provide: CloudinaryService, useValue: {} },
-        { provide: DataSource, useValue: {} },
+        { provide: DataSource, useValue: { transaction: transactionMock } },
       ],
     }).compile();
 
@@ -23,5 +26,91 @@ describe('CuentaService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('rejects modifying monto_cambio or comprobantes on an already paid cuenta', async () => {
+    const mockManager = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        setLock: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue({ id: 10 }),
+      }),
+      findOneOrFail: jest.fn().mockResolvedValue({ id: 10, estado: { id: 3 } }),
+      save: jest.fn(),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(mockManager));
+
+    await expect(service.update(10, { monto_cambio: 5 } as any)).rejects.toThrow(BadRequestException);
+    await expect(service.update(10, { comprobantes: ['https://example.com/a.png'] } as any)).rejects.toThrow(BadRequestException);
+    expect(mockManager.save).not.toHaveBeenCalled();
+  });
+
+  it('rolls back cobrarTodoPedido when a mid-way save fails (no partial payment)', async () => {
+    const cuentasDb = [
+      { id: 1, total: 20, estado: { id: 1 } },
+      { id: 2, total: 30, estado: { id: 1 } },
+      { id: 3, total: 50, estado: { id: 1 } },
+    ];
+    const snapshot = JSON.parse(JSON.stringify(cuentasDb));
+    let saveCalls = 0;
+
+    transactionMock.mockImplementation(async (cb) => {
+      const working = JSON.parse(JSON.stringify(cuentasDb));
+      const mockManager = {
+        createQueryBuilder: jest.fn().mockReturnValue({
+          setLock: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          andWhere: jest.fn().mockReturnThis(),
+          orderBy: jest.fn().mockReturnThis(),
+          getMany: jest.fn().mockResolvedValue(working),
+        }),
+        save: jest.fn().mockImplementation(async () => {
+          saveCalls += 1;
+          if (saveCalls === 3) {
+            throw new Error('Simulated DB failure on 3rd account');
+          }
+        }),
+        find: jest.fn(),
+      };
+      try {
+        const res = await cb(mockManager);
+        cuentasDb.splice(0, cuentasDb.length, ...working);
+        return res;
+      } catch (err) {
+        // Transaction rolled back -> cuentasDb remains untouched
+        throw err;
+      }
+    });
+
+    await expect(
+      service.cobrarTodoPedido(99, {
+        tipo_pago: 'Efectivo',
+        monto_pagado: 100,
+        expected_total: 100,
+      }),
+    ).rejects.toThrow('Simulated DB failure on 3rd account');
+
+    expect(cuentasDb).toEqual(snapshot);
+    expect(cuentasDb.every((c) => c.estado.id === 1)).toBe(true);
+  });
+
+  it('rejects cobrarTodoPedido with ConflictException if expected_total mismatches locked total', async () => {
+    const mockManager = {
+      createQueryBuilder: jest.fn().mockReturnValue({
+        setLock: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([{ id: 1, total: 45, estado: { id: 1 } }]),
+      }),
+      save: jest.fn(),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(mockManager));
+
+    await expect(
+      service.cobrarTodoPedido(99, { tipo_pago: 'Efectivo', monto_pagado: 40, expected_total: 40 }),
+    ).rejects.toThrow(ConflictException);
+    expect(mockManager.save).not.toHaveBeenCalled();
   });
 });

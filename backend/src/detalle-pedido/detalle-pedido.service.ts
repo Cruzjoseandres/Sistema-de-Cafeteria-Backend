@@ -120,16 +120,23 @@ export class DetallePedidoService {
       if (!cuenta) throw new NotFoundException('Cuenta no encontrada');
       if (cuenta.estadoId === 3) throw new BadRequestException('La cuenta ya fue pagada');
       const quantityChanged = updateDetallePedidoDto.cantidad !== undefined;
+      const finalCantidad = quantityChanged ? Number(updateDetallePedidoDto.cantidad) : Number(detalle.cantidad);
+      if (finalCantidad < 1) throw new BadRequestException('La cantidad debe ser al menos 1');
+
+      const finalEntregada = updateDetallePedidoDto.cantidad_entregada !== undefined
+        ? Number(updateDetallePedidoDto.cantidad_entregada)
+        : Number(detalle.cantidad_entregada || 0);
+      if (finalEntregada < 0 || finalEntregada > finalCantidad) {
+        throw new BadRequestException('La cantidad entregada debe estar entre 0 y la cantidad solicitada');
+      }
+
       if (quantityChanged) {
-        detalle.cantidad = Number(updateDetallePedidoDto.cantidad);
-        if (detalle.cantidad < 1) throw new BadRequestException('La cantidad debe ser al menos 1');
+        detalle.cantidad = finalCantidad;
         detalle.subtotal = Number(detalle.precio_unitario ?? Number(detalle.producto.precio)) * detalle.cantidad;
       }
       if (updateDetallePedidoDto.comentario !== undefined) detalle.comentario = updateDetallePedidoDto.comentario;
       if (updateDetallePedidoDto.cantidad_entregada !== undefined) {
-        const delivered = Number(updateDetallePedidoDto.cantidad_entregada);
-        if (delivered < 0 || delivered > detalle.cantidad) throw new BadRequestException('La cantidad entregada debe estar entre 0 y la cantidad solicitada');
-        detalle.cantidad_entregada = delivered;
+        detalle.cantidad_entregada = finalEntregada;
       }
       await manager.save(detalle);
       if (quantityChanged) await manager.query('UPDATE cuenta SET total = COALESCE((SELECT SUM(subtotal) FROM detalle_pedido WHERE id_cuenta = $1 AND "D_E_L_E_T_E_D" = false), 0) WHERE id = $1', [cuenta.id]);

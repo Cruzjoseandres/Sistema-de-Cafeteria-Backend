@@ -1,11 +1,17 @@
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { UsuarioService } from '../usuario/usuario.service';
+
+const INACTIVE_STATES = new Set(['inactivo', 'bloqueado', 'deshabilitado', 'inactive', 'blocked']);
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-    constructor(configService: ConfigService) {
+    constructor(
+        configService: ConfigService,
+        private readonly usuarioService: UsuarioService,
+    ) {
         super({
             jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
@@ -14,6 +20,29 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     async validate(payload: any) {
-        return { userId: payload.sub, username: payload.username, rol: payload.rol };
+        if (!payload?.sub) {
+            throw new UnauthorizedException('Token inválido');
+        }
+        let user: any;
+        try {
+            user = await this.usuarioService.findOne(Number(payload.sub));
+        } catch {
+            throw new UnauthorizedException('Usuario no encontrado o eliminado');
+        }
+        const estadoNombre = String(user?.estado?.nombre ?? '').trim().toLowerCase();
+        const estadoAmbito = String(user?.estado?.ambito ?? '').trim().toLowerCase();
+        const isInactive = Boolean(user?.estado) && (
+            INACTIVE_STATES.has(estadoNombre) ||
+            INACTIVE_STATES.has(estadoAmbito) ||
+            user?.estado?.D_E_L_E_T_E_D === true
+        );
+        if (!user || user.D_E_L_E_T_E_D || isInactive) {
+            throw new UnauthorizedException('Usuario inactivo o bloqueado');
+        }
+        const currentRol = user.rol?.nombre;
+        if (payload.rol && currentRol !== payload.rol) {
+            throw new UnauthorizedException('Los permisos del usuario cambiaron. Inicie sesión nuevamente.');
+        }
+        return { userId: user.id, username: user.username, rol: currentRol };
     }
 }
