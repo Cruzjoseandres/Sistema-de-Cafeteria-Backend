@@ -1,18 +1,16 @@
 import { Navigate } from "react-router-dom";
-import { getUserFromToken, getUserInfo, removeAccessToken } from "../../utils/TokenUtilities";
+import { getUserInfo, removeAccessToken } from "../../utils/TokenUtilities";
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
-    const tokenUser = getUserFromToken();
+    const userInfo = getUserInfo();
 
-    if (!tokenUser) {
+    if (!userInfo || !userInfo.rol) {
         removeAccessToken();
         return <Navigate to="/login" replace />;
     }
 
-    const role = tokenUser.rol || getUserInfo()?.rol;
-    if (allowedRoles && (!role || !allowedRoles.includes(role))) {
-        // Redirigir al dashboard correcto según el rol del usuario
-        switch (role) {
+    if (allowedRoles && !allowedRoles.includes(userInfo.rol)) {
+        switch (userInfo.rol) {
             case 'ADMINISTRADOR':
                 return <Navigate to="/admin/usuarios" replace />;
             case 'MESERO':

@@ -26,6 +26,7 @@ import { ReporteModule } from './reporte/reporte.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { RolesGuard } from './auth/roles.guard';
+import { CsrfGuard } from './common/guards/csrf.guard';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
@@ -86,6 +87,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
     },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })

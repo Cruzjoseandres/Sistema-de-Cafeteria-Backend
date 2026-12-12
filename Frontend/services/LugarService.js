@@ -1,7 +1,6 @@
 
 
 import apiClient from "./apiClient";
-import { getAccessToken } from "../utils/TokenUtilities";
 
 const getAllLugares = async () => {
     try {
@@ -27,7 +26,6 @@ const createLugar = async (formData) => {
     try {
         const response = await apiClient.post(`/lugar`, formData, {
             headers: {
-                Authorization: `Bearer ${getAccessToken()}`,
                 'Content-Type': 'multipart/form-data'
             }
         });
@@ -42,7 +40,6 @@ const updateLugar = async (id, formData) => {
     try {
         const response = await apiClient.patch(`/lugar/${id}`, formData, {
             headers: {
-                Authorization: `Bearer ${getAccessToken()}`,
                 'Content-Type': 'multipart/form-data'
             }
         });

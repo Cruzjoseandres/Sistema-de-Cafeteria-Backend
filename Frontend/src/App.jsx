@@ -3,7 +3,8 @@ import { lazy, Suspense, useEffect } from 'react';
 import Header from './components/Header.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AdminLayout from './components/AdminLayout/AdminLayout.jsx';
-import { getAccessToken, isTokenExpired, removeAccessToken } from '../utils/TokenUtilities.js';
+import { getCsrfToken, getUserInfo, removeAccessToken, saveCsrfToken, saveUserInfo } from '../utils/TokenUtilities.js';
+import { getProfile } from '../services/AuthService.js';
 import { useViewMode } from './hooks/useViewMode.js';
 
 // Páginas públicas
@@ -41,20 +42,37 @@ const App = () => {
   useViewMode();
 
   useEffect(() => {
-    const checkSession = () => {
-      const token = getAccessToken();
-      if (token && isTokenExpired(token)) {
+    let active = true;
+    const verifySession = async () => {
+      const currentUser = getUserInfo();
+      if (!currentUser && !getCsrfToken()) return;
+      try {
+        const profile = await getProfile();
+        if (!active) return;
+        if (profile?.csrf_token) saveCsrfToken(profile.csrf_token);
+        if (profile?.userId && profile?.rol) {
+          saveUserInfo({
+            id: profile.userId,
+            username: profile.username,
+            rol: profile.rol,
+            persona: currentUser?.persona,
+          });
+        }
+      } catch {
+        if (!active) return;
         removeAccessToken();
-        if (window.location.pathname !== '/login') window.location.href = '/login';
+        if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/mesero')) {
+          window.location.href = '/login';
+        }
       }
     };
 
-    // Check immediately on mount
-    checkSession();
-
-    // Check every minute if the app is left open
-    const intervalId = setInterval(checkSession, 60000);
-    return () => clearInterval(intervalId);
+    verifySession();
+    const intervalId = setInterval(verifySession, 300000);
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+    };
   }, []);
 
   return (

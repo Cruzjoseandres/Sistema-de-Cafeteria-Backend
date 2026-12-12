@@ -13,7 +13,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         private readonly usuarioService: UsuarioService,
     ) {
         super({
-            jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+            jwtFromRequest: ExtractJwt.fromExtractors([
+                (req: any) => req?.cookies?.cafeteria_token ?? null,
+                ExtractJwt.fromAuthHeaderAsBearerToken(),
+            ]),
             ignoreExpiration: false,
             secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
         });

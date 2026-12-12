@@ -1,9 +1,10 @@
 import axios from 'axios';
-import { getAccessToken, removeAccessToken } from '../utils/TokenUtilities';
+import { getCsrfToken, removeAccessToken } from '../utils/TokenUtilities';
 import { API_URL } from './config';
 
 const apiClient = axios.create({
-    baseURL: API_URL
+    baseURL: API_URL,
+    withCredentials: true,
 });
 
 // Huella para deduplicar solicitudes en vuelo.
@@ -49,14 +50,15 @@ const createActionKey = () => {
     return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 };
 
-// Request interceptor to attach the token and Idempotency header
+// Request interceptor to attach CSRF token and Idempotency header
 apiClient.interceptors.request.use(
     (config) => {
-        const token = getAccessToken();
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        if (config.method && ['post', 'put', 'patch', 'delete'].includes(config.method.toLowerCase())) {
+        const method = config.method ? config.method.toLowerCase() : '';
+        if (['post', 'put', 'patch', 'delete'].includes(method)) {
+            const csrfToken = getCsrfToken();
+            if (csrfToken && !config.headers.has('X-CSRF-Token')) {
+                config.headers.set('X-CSRF-Token', csrfToken);
+            }
             if (!config.headers.has('X-Idempotency-Key')) {
                 config.headers.set('X-Idempotency-Key', createActionKey());
             }
@@ -77,6 +79,8 @@ apiClient.interceptors.response.use(
         if (
             error.response?.status === 401 &&
             !error.config?.url?.includes('/auth/login') &&
+            !error.config?.url?.includes('/auth/profile') &&
+            !error.config?.url?.includes('/auth/logout') &&
             window.location.pathname !== '/login'
         ) {
             // Token expired or invalid

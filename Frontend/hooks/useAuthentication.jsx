@@ -1,35 +1,33 @@
 import { useNavigate } from "react-router-dom";
 import {
-  getAccessToken,
+  isAuthenticated,
   removeAccessToken,
-  saveAccessToken,
+  saveCsrfToken,
   saveUserInfo,
-  getUserInfo
+  getUserInfo,
 } from "../utils/TokenUtilities";
 import { useEffect, useState } from "react";
-import { login, getProfile } from "../services/AuthService";
+import { login, logout, getProfile } from "../services/AuthService";
 
 const useAuthentication = () => {
   const navigate = useNavigate();
   const [userInfo, setUserInfo] = useState(getUserInfo());
   const [isLoading, setIsLoading] = useState(true);
 
-  const validateLogin = () => {
-    const token = getAccessToken();
-    if (!token) {
-      return false;
-    }
-    return true;
-  };
+  const validateLogin = () => isAuthenticated();
 
   const fetchUserInfo = async () => {
     try {
       const userData = await getProfile();
-      // userData viene del JWT: { userId, username, rol }
+      if (userData?.csrf_token) {
+        saveCsrfToken(userData.csrf_token);
+      }
+      const existing = getUserInfo();
       const userObj = {
         id: userData.userId,
         username: userData.username,
-        rol: userData.rol
+        rol: userData.rol,
+        persona: existing?.persona,
       };
       saveUserInfo(userObj);
       setUserInfo(userObj);
@@ -37,6 +35,7 @@ const useAuthentication = () => {
     } catch (error) {
       console.error("Error fetching user info:", error);
       removeAccessToken();
+      setUserInfo(null);
       return null;
     }
   };
@@ -44,20 +43,19 @@ const useAuthentication = () => {
   const doLogin = async (loginData) => {
     try {
       const response = await login(loginData);
-      // Backend retorna: { access_token, usuario: { id, username, rol, persona } }
-      saveAccessToken(response.access_token);
+      if (response?.csrf_token) {
+        saveCsrfToken(response.csrf_token);
+      }
 
-      // Guardar info del usuario directamente de la respuesta
       const userObj = {
         id: response.usuario.id,
         username: response.usuario.username,
         rol: response.usuario.rol,
-        persona: response.usuario.persona
+        persona: response.usuario.persona,
       };
       saveUserInfo(userObj);
       setUserInfo(userObj);
 
-      // Redirigir según el rol
       switch (userObj.rol) {
         case 'ADMINISTRADOR':
           navigate("/admin");
@@ -76,7 +74,12 @@ const useAuthentication = () => {
     }
   };
 
-  const doLogout = () => {
+  const doLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      // Continuar limpiando el estado local aunque la red falle
+    }
     removeAccessToken();
     setUserInfo(null);
     navigate("/login");
@@ -99,7 +102,7 @@ const useAuthentication = () => {
     validateLogin,
     fetchUserInfo,
     userInfo,
-    isLoading
+    isLoading,
   };
 };
 

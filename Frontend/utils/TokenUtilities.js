@@ -1,54 +1,82 @@
-const saveAccessToken = (token) => {
-    localStorage.setItem("tokenCafeteria", token);
-}
+// La sesión JWT vive exclusivamente en una cookie HttpOnly manejada por el servidor.
+// Nunca se almacena el JWT en localStorage ni sessionStorage.
+let memoryCsrfToken = null;
 
-const getAccessToken = () => {
-    const token = localStorage.getItem("tokenCafeteria");
-    return token;
-}
-
-const removeAccessToken = () => {
-    localStorage.removeItem("tokenCafeteria");
-    localStorage.removeItem("userInfo");
-}
-
-const decodeToken = (token) => {
-    try {
-        const base64Url = token.split('.')[1];
-        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function (c) {
-            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-        }).join(''));
-        return JSON.parse(jsonPayload);
-    } catch (error) {
-        console.error("Error decoding token:", error);
-        return null;
+// Limpiar cualquier token heredado en localStorage de versiones anteriores
+try {
+    if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem("tokenCafeteria");
+        localStorage.removeItem("userInfo");
     }
+} catch {
+    // Ignorar en entornos sin storage
 }
 
-const hasExpired = (payload) =>
-    !Number.isFinite(payload?.exp) || payload.exp <= Date.now() / 1000;
+const readCookie = (name) => {
+    if (typeof document === 'undefined') return null;
+    const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+    return match ? decodeURIComponent(match[1]) : null;
+};
 
-const isTokenExpired = (token) => !token || hasExpired(decodeToken(token));
+const saveCsrfToken = (token) => {
+    memoryCsrfToken = token || null;
+};
 
-const getUserFromToken = () => {
-    const token = getAccessToken();
-    const payload = token ? decodeToken(token) : null;
-    return hasExpired(payload) ? null : payload;
-}
+const getCsrfToken = () => {
+    return memoryCsrfToken || readCookie('cafeteria_csrf');
+};
 
 const saveUserInfo = (userInfo) => {
-    localStorage.setItem("userInfo", JSON.stringify(userInfo));
-}
+    try {
+        if (userInfo) {
+            sessionStorage.setItem("userInfo", JSON.stringify(userInfo));
+        } else {
+            sessionStorage.removeItem("userInfo");
+        }
+    } catch {
+        // Ignorar si sessionStorage no está disponible
+    }
+};
 
 const getUserInfo = () => {
-    const userInfo = localStorage.getItem("userInfo");
     try {
-        return userInfo ? JSON.parse(userInfo) : null;
+        const raw = sessionStorage.getItem("userInfo");
+        return raw ? JSON.parse(raw) : null;
     } catch {
-        localStorage.removeItem("userInfo");
+        try {
+            sessionStorage.removeItem("userInfo");
+        } catch {
+            // Ignorar
+        }
         return null;
     }
-}
+};
 
-export { saveAccessToken, getAccessToken, removeAccessToken, decodeToken, isTokenExpired, getUserFromToken, saveUserInfo, getUserInfo };
+const removeAccessToken = () => {
+    memoryCsrfToken = null;
+    try {
+        sessionStorage.removeItem("userInfo");
+        localStorage.removeItem("tokenCafeteria");
+        localStorage.removeItem("userInfo");
+    } catch {
+        // Ignorar
+    }
+};
+
+const getUserFromToken = () => {
+    const info = getUserInfo();
+    if (!info || !info.rol) return null;
+    return { sub: info.id, username: info.username, rol: info.rol };
+};
+
+const isAuthenticated = () => Boolean(getUserInfo()?.rol);
+
+export {
+    saveCsrfToken,
+    getCsrfToken,
+    removeAccessToken,
+    getUserFromToken,
+    saveUserInfo,
+    getUserInfo,
+    isAuthenticated,
+};

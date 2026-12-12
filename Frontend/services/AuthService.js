@@ -8,7 +8,17 @@ const login = async (loginData) => {
         console.error(error);
         throw error;
     }
-}
+};
+
+const logout = async () => {
+    try {
+        const response = await apiClient.post(`/auth/logout`);
+        return response.data;
+    } catch (error) {
+        console.error(error);
+        throw error;
+    }
+};
 
 const getProfile = async () => {
     try {
@@ -18,6 +28,6 @@ const getProfile = async () => {
         console.error(error);
         throw error;
     }
-}
+};
 
-export { login, getProfile };
+export { login, logout, getProfile };

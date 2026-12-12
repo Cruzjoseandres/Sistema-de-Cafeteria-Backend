@@ -3,13 +3,15 @@ import { AppModule } from './app.module';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.use(helmet());
+  app.use(cookieParser());
   const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',').map(origin => origin.trim()).filter(Boolean);
-  if (allowedOrigins?.length) app.enableCors({ origin: allowedOrigins });
-  else if (process.env.NODE_ENV !== 'production') app.enableCors({ origin: true });
+  if (allowedOrigins?.length) app.enableCors({ origin: allowedOrigins, credentials: true });
+  else if (process.env.NODE_ENV !== 'production') app.enableCors({ origin: true, credentials: true });
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
     forbidNonWhitelisted: false,

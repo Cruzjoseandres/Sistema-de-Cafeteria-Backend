@@ -1,13 +1,13 @@
 import { Container, Nav, Navbar, NavDropdown } from "react-bootstrap";
 import { Link } from "react-router-dom";
-import { getAccessToken, getUserInfo } from "../../utils/TokenUtilities";
+import { getUserInfo, isAuthenticated } from "../../utils/TokenUtilities";
 import useAuthentication from "../../hooks/useAuthentication";
 import { usePWA } from "../hooks/usePWA";
 import { useViewMode } from "../hooks/useViewMode";
 
 const Header = () => {
     const { doLogout } = useAuthentication();
-    const token = getAccessToken();
+    const token = isAuthenticated();
     const userInfo = getUserInfo();
     const { isInstallable, installPWA } = usePWA();
     const { isDesktop, toggleViewMode } = useViewMode();

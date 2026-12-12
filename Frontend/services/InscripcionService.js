@@ -1,7 +1,6 @@
 
 
 import apiClient from "./apiClient";
-import { getAccessToken } from "../utils/TokenUtilities";
 
 const createInscripcion = async (lugarId) => {
     try {
@@ -37,7 +36,6 @@ const subirComprobante = async (lugarId, formData) => {
     try {
         const response = await apiClient.post(`/inscripcion/lugar/${lugarId}/comprobante`, formData, {
             headers: {
-                Authorization: `Bearer ${getAccessToken()}`,
                 'Content-Type': 'multipart/form-data'
             }
         });
