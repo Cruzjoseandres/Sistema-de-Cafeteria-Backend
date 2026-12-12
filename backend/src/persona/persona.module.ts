@@ -10,4 +10,4 @@ import { Persona } from './entities/persona.entity';
   providers: [PersonaService],
   exports: [PersonaService],
 })
-export class PersonaModule { }
+export class PersonaModule {}

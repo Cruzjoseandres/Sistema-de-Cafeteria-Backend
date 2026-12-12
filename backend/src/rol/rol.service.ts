@@ -10,12 +10,14 @@ export class RolService {
   constructor(
     @InjectRepository(Rol)
     private rolRepository: Repository<Rol>,
-  ) { }
+  ) {}
 
   async create(createRolDto: CreateRolDto) {
     const rol = this.rolRepository.create({
       nombre: createRolDto.nombre,
-      estado: createRolDto.id_estado ? { id: createRolDto.id_estado } as any : undefined,
+      estado: createRolDto.id_estado
+        ? ({ id: createRolDto.id_estado } as any)
+        : undefined,
     });
     return this.rolRepository.save(rol);
   }

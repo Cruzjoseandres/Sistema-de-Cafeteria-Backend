@@ -25,6 +25,8 @@ export class AddDetalleEntregaCheck1765400100000 implements MigrationInterface {
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query('ALTER TABLE "detalle_pedido" DROP CONSTRAINT IF EXISTS "CHK_detalle_pedido_entrega_bounds"');
+    await queryRunner.query(
+      'ALTER TABLE "detalle_pedido" DROP CONSTRAINT IF EXISTS "CHK_detalle_pedido_entrega_bounds"',
+    );
   }
 }

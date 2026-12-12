@@ -15,4 +15,4 @@ import { Cuenta } from './entities/cuenta.entity';
   providers: [CuentaService],
   exports: [CuentaService],
 })
-export class CuentaModule { }
+export class CuentaModule {}

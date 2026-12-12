@@ -21,25 +21,30 @@ export class CloudinaryService {
    */
   async uploadImage(buffer: Buffer, folder: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        {
-          folder,
-          // Recorte inteligente centrado en el sujeto, 800x800
-          transformation: [
-            { width: 800, height: 800, crop: 'fill', gravity: 'auto' },
-          ],
-        },
-        (error, result: UploadApiResponse) => {
-          if (error) return reject(error);
-          // Construir URL con f_auto y q_auto para entrega optimizada
-          const optimizedUrl = cloudinary.url(result.public_id, {
-            fetch_format: 'auto',
-            quality: 'auto',
-            secure: true,
-          });
-          resolve(optimizedUrl);
-        },
-      ).end(buffer);
+      cloudinary.uploader
+        .upload_stream(
+          {
+            folder,
+            // Recorte inteligente centrado en el sujeto, 800x800
+            transformation: [
+              { width: 800, height: 800, crop: 'fill', gravity: 'auto' },
+            ],
+          },
+          (error, result: UploadApiResponse) => {
+            if (error)
+              return reject(
+                new Error(error.message || 'Cloudinary upload error'),
+              );
+            // Construir URL con f_auto y q_auto para entrega optimizada
+            const optimizedUrl = cloudinary.url(result.public_id, {
+              fetch_format: 'auto',
+              quality: 'auto',
+              secure: true,
+            });
+            resolve(optimizedUrl);
+          },
+        )
+        .end(buffer);
     });
   }
 
@@ -52,7 +57,10 @@ export class CloudinaryService {
       await cloudinary.uploader.destroy(publicId);
     } catch (error) {
       // No lanzar excepción si la imagen ya no existe
-      console.warn(`No se pudo eliminar la imagen de Cloudinary: ${publicId}`, error);
+      console.warn(
+        `No se pudo eliminar la imagen de Cloudinary: ${publicId}`,
+        error,
+      );
     }
   }
 
@@ -66,21 +74,26 @@ export class CloudinaryService {
    */
   async uploadPdf(buffer: Buffer, publicId: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        {
-          folder: 'cafeteria_pedidos',
-          public_id: publicId,
-          resource_type: 'image', // Cambiado a 'image' para visualización en línea
-          type: 'upload',         // 'upload' = acceso público por defecto
-          access_mode: 'public',  // Fuerza acceso público sin autenticación (evita error 401)
-          format: 'pdf',
-          overwrite: true,
-        },
-        (error, result: UploadApiResponse) => {
-          if (error) return reject(error);
-          resolve(result.secure_url);
-        },
-      ).end(buffer);
+      cloudinary.uploader
+        .upload_stream(
+          {
+            folder: 'cafeteria_pedidos',
+            public_id: publicId,
+            resource_type: 'image', // Cambiado a 'image' para visualización en línea
+            type: 'upload', // 'upload' = acceso público por defecto
+            access_mode: 'public', // Fuerza acceso público sin autenticación (evita error 401)
+            format: 'pdf',
+            overwrite: true,
+          },
+          (error, result: UploadApiResponse) => {
+            if (error)
+              return reject(
+                new Error(error.message || 'Cloudinary upload error'),
+              );
+            resolve(result.secure_url);
+          },
+        )
+        .end(buffer);
     });
   }
 
@@ -98,9 +111,9 @@ export class CloudinaryService {
       if (result && result.resources && result.resources.length > 0) {
         // Devolver la URL segura optimizada igual que al subir
         return cloudinary.url(result.resources[0].public_id, {
-            fetch_format: 'auto',
-            quality: 'auto',
-            secure: true,
+          fetch_format: 'auto',
+          quality: 'auto',
+          secure: true,
         });
       }
       return null;
@@ -122,12 +135,19 @@ export class CloudinaryService {
       const idx = cleanUrl.indexOf(uploadMarker);
       if (idx === -1) return null;
 
-      const segments = cleanUrl.slice(idx + uploadMarker.length).split('/').filter(Boolean);
+      const segments = cleanUrl
+        .slice(idx + uploadMarker.length)
+        .split('/')
+        .filter(Boolean);
       const transformSegment = /^([a-z]{1,3}_[^/]+)(,[a-z]{1,3}_[^/]+)*$/;
       let start = 0;
       while (start < segments.length) {
         const seg = segments[start];
-        if (seg.includes(',') || transformSegment.test(seg) || /^v\d+$/.test(seg)) {
+        if (
+          seg.includes(',') ||
+          transformSegment.test(seg) ||
+          /^v\d+$/.test(seg)
+        ) {
           start += 1;
         } else {
           break;

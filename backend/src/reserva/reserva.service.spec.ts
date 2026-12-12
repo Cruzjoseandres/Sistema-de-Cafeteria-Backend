@@ -69,7 +69,9 @@ describe('ReservaService', () => {
 
   it('returns an existing reserva in findOne and throws NotFoundException when missing', async () => {
     const existing = { id: 5, nombre_cliente: 'Carlos', D_E_L_E_T_E_D: false };
-    repoMock.findOne.mockResolvedValueOnce(existing).mockResolvedValueOnce(null);
+    repoMock.findOne
+      .mockResolvedValueOnce(existing)
+      .mockResolvedValueOnce(null);
 
     await expect(service.findOne(5)).resolves.toEqual(existing);
     await expect(service.findOne(999)).rejects.toThrow(NotFoundException);

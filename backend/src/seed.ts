@@ -78,14 +78,18 @@ export async function runSeed(): Promise<void> {
         }
 
         if (adminPassword.length < 10) {
-          throw new Error('SEED_ADMIN_PASSWORD debe tener al menos 10 caracteres.');
+          throw new Error(
+            'SEED_ADMIN_PASSWORD debe tener al menos 10 caracteres.',
+          );
         }
 
         const adminRoles = await manager.query(
           `SELECT "id" FROM "rol" WHERE LOWER("nombre") = 'administrador' AND "D_E_L_E_T_E_D" = false ORDER BY "id" ASC LIMIT 1`,
         );
         if (!adminRoles.length) {
-          throw new Error('No se pudo resolver el rol ADMINISTRADOR durante el seed');
+          throw new Error(
+            'No se pudo resolver el rol ADMINISTRADOR durante el seed',
+          );
         }
 
         const hashedPassword = await bcrypt.hash(adminPassword, 10);
@@ -100,7 +104,12 @@ export async function runSeed(): Promise<void> {
         await manager.query(
           `INSERT INTO "usuario" ("username", "password", "id_persona", "id_rol", "id_estado")
            VALUES ($1, $2, $3, $4, 1)`,
-          [adminUsername, hashedPassword, insertedPersona[0].id, adminRoles[0].id],
+          [
+            adminUsername,
+            hashedPassword,
+            insertedPersona[0].id,
+            adminRoles[0].id,
+          ],
         );
       }
     });

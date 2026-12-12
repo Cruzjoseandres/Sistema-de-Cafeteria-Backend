@@ -1,4 +1,21 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, UseInterceptors, UploadedFile, Res, HttpException, HttpStatus, ParseIntPipe, BadRequestException, Headers } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  Res,
+  HttpException,
+  HttpStatus,
+  ParseIntPipe,
+  BadRequestException,
+  Headers,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { CuentaService } from './cuenta.service';
@@ -13,7 +30,7 @@ import { Public } from '../auth/public.decorator';
 @Controller('cuenta')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CuentaController {
-  constructor(private readonly cuentaService: CuentaService) { }
+  constructor(private readonly cuentaService: CuentaService) {}
 
   @Post()
   @Roles('ADMINISTRADOR', 'MESERO')
@@ -28,24 +45,41 @@ export class CuentaController {
   }
 
   // ---- Endpoints para manejo del QR Oficial ----
-  
+
   @Post('qr')
   @Roles('ADMINISTRADOR')
-  @UseInterceptors(FileInterceptor('file', {
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (req, file, cb) => {
-      const allowed: Record<string, string[]> = { 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'], 'image/webp': ['.webp'], 'image/gif': ['.gif'] };
-      const extension = file.originalname.toLowerCase().match(/\.[^.]+$/)?.[0];
-      if (extension && allowed[file.mimetype]?.includes(extension)) {
-        cb(null, true);
-      } else {
-        cb(new BadRequestException('Solo se permiten imágenes JPEG, PNG, WebP o GIF'), false);
-      }
-    }
-  }))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (req, file, cb) => {
+        const allowed: Record<string, string[]> = {
+          'image/jpeg': ['.jpg', '.jpeg'],
+          'image/png': ['.png'],
+          'image/webp': ['.webp'],
+          'image/gif': ['.gif'],
+        };
+        const extension = file.originalname
+          .toLowerCase()
+          .match(/\.[^.]+$/)?.[0];
+        if (extension && allowed[file.mimetype]?.includes(extension)) {
+          cb(null, true);
+        } else {
+          cb(
+            new BadRequestException(
+              'Solo se permiten imágenes JPEG, PNG, WebP o GIF',
+            ),
+            false,
+          );
+        }
+      },
+    }),
+  )
   uploadQR(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
-      throw new HttpException('No se subió ningún archivo', HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        'No se subió ningún archivo',
+        HttpStatus.BAD_REQUEST,
+      );
     }
     return this.cuentaService.uploadQRToCloudinary(file);
   }
@@ -72,7 +106,11 @@ export class CuentaController {
     @Headers('x-idempotency-key') xIdempotencyKey?: string,
     @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return await this.cuentaService.cobrarTodoPedido(idPedido, cobrarTodoDto, xIdempotencyKey || idempotencyKey);
+    return await this.cuentaService.cobrarTodoPedido(
+      idPedido,
+      cobrarTodoDto,
+      xIdempotencyKey || idempotencyKey,
+    );
   }
 
   @Get(':id')
@@ -89,7 +127,11 @@ export class CuentaController {
     @Headers('x-idempotency-key') xIdempotencyKey?: string,
     @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return await this.cuentaService.update(id, updateCuentaDto, xIdempotencyKey || idempotencyKey);
+    return await this.cuentaService.update(
+      id,
+      updateCuentaDto,
+      xIdempotencyKey || idempotencyKey,
+    );
   }
 
   @Delete(':id')

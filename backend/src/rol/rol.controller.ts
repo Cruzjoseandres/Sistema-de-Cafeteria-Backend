@@ -1,4 +1,14 @@
-import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards  } from '@nestjs/common';
+import {
+  ParseIntPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { RolService } from './rol.service';
 import { CreateRolDto } from './dto/create-rol.dto';
 import { UpdateRolDto } from './dto/update-rol.dto';
@@ -9,7 +19,7 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('rol')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class RolController {
-  constructor(private readonly rolService: RolService) { }
+  constructor(private readonly rolService: RolService) {}
 
   @Post()
   @Roles('ADMINISTRADOR')
@@ -31,7 +41,10 @@ export class RolController {
 
   @Patch(':id')
   @Roles('ADMINISTRADOR')
-  async update(@Param('id', ParseIntPipe) id: number, @Body() updateRolDto: UpdateRolDto) {
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateRolDto: UpdateRolDto,
+  ) {
     return await this.rolService.update(id, updateRolDto);
   }
 

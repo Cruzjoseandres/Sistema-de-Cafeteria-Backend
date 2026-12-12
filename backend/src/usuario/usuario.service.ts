@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
@@ -15,38 +19,47 @@ export class UsuarioService {
     @InjectRepository(Persona)
     private personaRepository: Repository<Persona>,
     private readonly dataSource: DataSource,
-  ) { }
+  ) {}
 
   async create(createUsuarioDto: CreateUsuarioDto) {
     return this.dataSource.transaction(async (manager) => {
-    const duplicate = await manager.findOne(Usuario, { where: { username: createUsuarioDto.username, D_E_L_E_T_E_D: false } });
-    if (duplicate) throw new ConflictException('El nombre de usuario ya está en uso');
-    // Crear persona primero
-    const persona = this.personaRepository.create({
-      nombre: createUsuarioDto.nombre,
-      apellido: createUsuarioDto.apellido,
-      telefono: createUsuarioDto.telefono || '',
-      email: createUsuarioDto.email || '',
-    });
-    const savedPersona = await manager.save(persona);
+      const duplicate = await manager.findOne(Usuario, {
+        where: { username: createUsuarioDto.username, D_E_L_E_T_E_D: false },
+      });
+      if (duplicate)
+        throw new ConflictException('El nombre de usuario ya está en uso');
+      // Crear persona primero
+      const persona = this.personaRepository.create({
+        nombre: createUsuarioDto.nombre,
+        apellido: createUsuarioDto.apellido,
+        telefono: createUsuarioDto.telefono || '',
+        email: createUsuarioDto.email || '',
+      });
+      const savedPersona = await manager.save(persona);
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(createUsuarioDto.password, 10);
+      // Hash password
+      const hashedPassword = await bcrypt.hash(createUsuarioDto.password, 10);
 
-    // Crear usuario
-    const usuario = this.usuarioRepository.create({
-      username: createUsuarioDto.username,
-      password: hashedPassword,
-      persona: savedPersona,
-      rol: { id: createUsuarioDto.id_rol } as any,
-      estado: createUsuarioDto.id_estado ? { id: createUsuarioDto.id_estado } as any : undefined,
-    });
+      // Crear usuario
+      const usuario = this.usuarioRepository.create({
+        username: createUsuarioDto.username,
+        password: hashedPassword,
+        persona: savedPersona,
+        rol: { id: createUsuarioDto.id_rol } as any,
+        estado: createUsuarioDto.id_estado
+          ? ({ id: createUsuarioDto.id_estado } as any)
+          : undefined,
+      });
 
-    const saved = await manager.save(usuario);
-    const result = await manager.findOne(Usuario, { where: { id: saved.id }, relations: ['rol', 'persona', 'estado'] });
-    if (!result) throw new NotFoundException(`Usuario #${saved.id} no encontrado`);
-    const { password: _password, ...safeResult } = result;
-    return safeResult;
+      const saved = await manager.save(usuario);
+      const result = await manager.findOne(Usuario, {
+        where: { id: saved.id },
+        relations: ['rol', 'persona', 'estado'],
+      });
+      if (!result)
+        throw new NotFoundException(`Usuario #${saved.id} no encontrado`);
+      const { password: _password, ...safeResult } = result;
+      return safeResult;
     });
   }
 
@@ -91,7 +104,10 @@ export class UsuarioService {
         throw new NotFoundException(`Usuario #${id} no encontrado`);
       }
 
-      if (updateUsuarioDto.username && updateUsuarioDto.username !== usuario.username) {
+      if (
+        updateUsuarioDto.username &&
+        updateUsuarioDto.username !== usuario.username
+      ) {
         const duplicate = await manager.findOne(Usuario, {
           where: { username: updateUsuarioDto.username, D_E_L_E_T_E_D: false },
         });
@@ -108,15 +124,20 @@ export class UsuarioService {
           updateUsuarioDto.telefono !== undefined ||
           updateUsuarioDto.email !== undefined)
       ) {
-        if (updateUsuarioDto.nombre) usuario.persona.nombre = updateUsuarioDto.nombre;
-        if (updateUsuarioDto.apellido) usuario.persona.apellido = updateUsuarioDto.apellido;
-        if (updateUsuarioDto.telefono !== undefined) usuario.persona.telefono = updateUsuarioDto.telefono;
-        if (updateUsuarioDto.email !== undefined) usuario.persona.email = updateUsuarioDto.email;
+        if (updateUsuarioDto.nombre)
+          usuario.persona.nombre = updateUsuarioDto.nombre;
+        if (updateUsuarioDto.apellido)
+          usuario.persona.apellido = updateUsuarioDto.apellido;
+        if (updateUsuarioDto.telefono !== undefined)
+          usuario.persona.telefono = updateUsuarioDto.telefono;
+        if (updateUsuarioDto.email !== undefined)
+          usuario.persona.email = updateUsuarioDto.email;
         await manager.save(usuario.persona);
       }
 
       // Actualizar usuario
-      if (updateUsuarioDto.username) usuario.username = updateUsuarioDto.username;
+      if (updateUsuarioDto.username)
+        usuario.username = updateUsuarioDto.username;
       if (updateUsuarioDto.password) {
         usuario.password = await bcrypt.hash(updateUsuarioDto.password, 10);
       }

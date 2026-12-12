@@ -1,4 +1,17 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, UseInterceptors, UploadedFiles, ParseIntPipe, BadRequestException  } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  UseInterceptors,
+  UploadedFiles,
+  ParseIntPipe,
+  BadRequestException,
+} from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ProductoService } from './producto.service';
 import { CreateProductoDto } from './dto/create-producto.dto';
@@ -14,15 +27,25 @@ interface ImageFileFilterCallback {
 
 const imageUploadOptions = {
   limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req: unknown, file: Express.Multer.File, callback: ImageFileFilterCallback) => {
+  fileFilter: (
+    _req: unknown,
+    file: Express.Multer.File,
+    callback: ImageFileFilterCallback,
+  ) => {
     const allowed = new Map([
-      ['image/jpeg', ['.jpg', '.jpeg']], ['image/png', ['.png']],
-      ['image/webp', ['.webp']], ['image/gif', ['.gif']],
+      ['image/jpeg', ['.jpg', '.jpeg']],
+      ['image/png', ['.png']],
+      ['image/webp', ['.webp']],
+      ['image/gif', ['.gif']],
     ]);
     const extensions = allowed.get(file.mimetype);
     const extension = file.originalname.toLowerCase().match(/\.[^.]+$/)?.[0];
     if (!extensions || !extension || !extensions.includes(extension)) {
-      callback(new BadRequestException('Solo se permiten imágenes JPEG, PNG, WebP o GIF'));
+      callback(
+        new BadRequestException(
+          'Solo se permiten imágenes JPEG, PNG, WebP o GIF',
+        ),
+      );
       return;
     }
     callback(null, true);
@@ -32,12 +55,15 @@ const imageUploadOptions = {
 @Controller('producto')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ProductoController {
-  constructor(private readonly productoService: ProductoService) { }
+  constructor(private readonly productoService: ProductoService) {}
 
   @Post()
   @Roles('ADMINISTRADOR')
   @UseInterceptors(FilesInterceptor('imagenes', 10, imageUploadOptions))
-  async create(@Body() createProductoDto: CreateProductoDto, @UploadedFiles() imagenes: Express.Multer.File[]) {
+  async create(
+    @Body() createProductoDto: CreateProductoDto,
+    @UploadedFiles() imagenes: Express.Multer.File[],
+  ) {
     return await this.productoService.create(createProductoDto, imagenes);
   }
 
@@ -56,13 +82,20 @@ export class ProductoController {
   @Patch(':id')
   @Roles('ADMINISTRADOR')
   @UseInterceptors(FilesInterceptor('imagenes', 10, imageUploadOptions))
-  async update(@Param('id', ParseIntPipe) id: number, @Body() updateProductoDto: UpdateProductoDto, @UploadedFiles() imagenes: Express.Multer.File[]) {
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateProductoDto: UpdateProductoDto,
+    @UploadedFiles() imagenes: Express.Multer.File[],
+  ) {
     return await this.productoService.update(id, updateProductoDto, imagenes);
   }
 
   @Delete(':id/imagen')
   @Roles('ADMINISTRADOR')
-  async removeImage(@Param('id', ParseIntPipe) id: number, @Body() body: { imageUrl: string }) {
+  async removeImage(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { imageUrl: string },
+  ) {
     return await this.productoService.removeImage(id, body.imageUrl);
   }
 
@@ -72,4 +105,3 @@ export class ProductoController {
     return await this.productoService.remove(id);
   }
 }
-

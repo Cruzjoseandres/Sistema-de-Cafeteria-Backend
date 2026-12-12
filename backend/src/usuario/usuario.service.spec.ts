@@ -38,7 +38,11 @@ describe('UsuarioService', () => {
           persona: { id: 10, nombre: 'Original' },
           D_E_L_E_T_E_D: false,
         })
-        .mockResolvedValueOnce({ id: 2, username: 'taken', D_E_L_E_T_E_D: false }),
+        .mockResolvedValueOnce({
+          id: 2,
+          username: 'taken',
+          D_E_L_E_T_E_D: false,
+        }),
       save: jest.fn(),
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));

@@ -1,6 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { BadRequestException, ConflictException, ForbiddenException, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 import { UpdatePedidoDto } from './dto/update-pedido.dto';
 import { createHash } from 'crypto';
@@ -65,7 +70,9 @@ describe('PedidoService', () => {
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
 
-    await expect(service.remove(42, 'error de prueba')).rejects.toThrow(BadRequestException);
+    await expect(service.remove(42, 'error de prueba')).rejects.toThrow(
+      BadRequestException,
+    );
     expect(mockManager.update).not.toHaveBeenCalled();
     expect(mockManager.save).not.toHaveBeenCalled();
   });
@@ -87,7 +94,9 @@ describe('PedidoService', () => {
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
 
-    await expect(service.update(42, { id_estado: 3 })).rejects.toThrow(BadRequestException);
+    await expect(service.update(42, { id_estado: 3 })).rejects.toThrow(
+      BadRequestException,
+    );
     expect(mockManager.save).not.toHaveBeenCalled();
   });
 
@@ -99,12 +108,16 @@ describe('PedidoService', () => {
         andWhere: jest.fn().mockReturnThis(),
         getOne: jest.fn().mockResolvedValue({ id: 42 }),
       }),
-      findOne: jest.fn().mockResolvedValue({ id: 42, estado: { id: 3 }, mesa: { id: 7 } }),
+      findOne: jest
+        .fn()
+        .mockResolvedValue({ id: 42, estado: { id: 3 }, mesa: { id: 7 } }),
       save: jest.fn(),
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
 
-    await expect(service.update(42, { id_estado: 1 })).rejects.toThrow(BadRequestException);
+    await expect(service.update(42, { id_estado: 1 })).rejects.toThrow(
+      BadRequestException,
+    );
     expect(mockManager.save).not.toHaveBeenCalled();
   });
 
@@ -116,17 +129,29 @@ describe('PedidoService', () => {
       transformOptions: { enableImplicitConversion: true },
     });
 
-    const created = await pipe.transform({ id_mesa: 7, id_usuario: 1 }, { type: 'body', metatype: CreatePedidoDto });
+    const created = await pipe.transform(
+      { id_mesa: 7, id_usuario: 1 },
+      { type: 'body', metatype: CreatePedidoDto },
+    );
     expect(created).toEqual({ id_mesa: 7, id_usuario: 1 });
 
-    const createdNull = await pipe.transform({ id_mesa: null, id_usuario: 1 }, { type: 'body', metatype: CreatePedidoDto });
+    const createdNull = await pipe.transform(
+      { id_mesa: null, id_usuario: 1 },
+      { type: 'body', metatype: CreatePedidoDto },
+    );
     expect(createdNull).toEqual({ id_mesa: null, id_usuario: 1 });
 
-    const moved = await pipe.transform({ id_mesa: 8 }, { type: 'body', metatype: UpdatePedidoDto });
+    const moved = await pipe.transform(
+      { id_mesa: 8 },
+      { type: 'body', metatype: UpdatePedidoDto },
+    );
     expect(moved).toEqual({ id_mesa: 8 });
 
     await expect(
-      pipe.transform({ id_mesa: 1.5 }, { type: 'body', metatype: UpdatePedidoDto }),
+      pipe.transform(
+        { id_mesa: 1.5 },
+        { type: 'body', metatype: UpdatePedidoDto },
+      ),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -139,8 +164,14 @@ describe('PedidoService', () => {
 
   it('returns persisted idempotency_key response on syncDraft retry with matching request_hash', async () => {
     const dto = { newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente A' }] };
-    const matchingHash = createHash('sha256').update(JSON.stringify(dto)).digest('hex');
-    const persisted = { cuentaIdMap: { [-1]: 77 }, cuentas: [{ id: 77 }], detallesPorCuenta: { 77: [] } };
+    const matchingHash = createHash('sha256')
+      .update(JSON.stringify(dto))
+      .digest('hex');
+    const persisted = {
+      cuentaIdMap: { [-1]: 77 },
+      cuentas: [{ id: 77 }],
+      detallesPorCuenta: { 77: [] },
+    };
     const mockManager = {
       createQueryBuilder: jest.fn().mockReturnValue({
         setLock: jest.fn().mockReturnThis(),
@@ -148,7 +179,11 @@ describe('PedidoService', () => {
         andWhere: jest.fn().mockReturnThis(),
         getOne: jest.fn().mockResolvedValue({ id: 42 }),
       }),
-      query: jest.fn().mockResolvedValue([{ response: persisted, request_hash: matchingHash }]),
+      query: jest
+        .fn()
+        .mockResolvedValue([
+          { response: persisted, request_hash: matchingHash },
+        ]),
       save: jest.fn(),
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
@@ -159,10 +194,20 @@ describe('PedidoService', () => {
   });
 
   it('throws ConflictException on syncDraft when idempotency_key is reused with different payload', async () => {
-    const originalDto = { newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente A' }] };
-    const differentDto = { newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente B' }] };
-    const originalHash = createHash('sha256').update(JSON.stringify(originalDto)).digest('hex');
-    const persisted = { cuentaIdMap: { [-1]: 77 }, cuentas: [{ id: 77 }], detallesPorCuenta: { 77: [] } };
+    const originalDto = {
+      newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente A' }],
+    };
+    const differentDto = {
+      newCuentas: [{ tempId: -1, nombre_cliente: 'Cliente B' }],
+    };
+    const originalHash = createHash('sha256')
+      .update(JSON.stringify(originalDto))
+      .digest('hex');
+    const persisted = {
+      cuentaIdMap: { [-1]: 77 },
+      cuentas: [{ id: 77 }],
+      detallesPorCuenta: { 77: [] },
+    };
     const mockManager = {
       createQueryBuilder: jest.fn().mockReturnValue({
         setLock: jest.fn().mockReturnThis(),
@@ -170,7 +215,11 @@ describe('PedidoService', () => {
         andWhere: jest.fn().mockReturnThis(),
         getOne: jest.fn().mockResolvedValue({ id: 42 }),
       }),
-      query: jest.fn().mockResolvedValue([{ response: persisted, request_hash: originalHash }]),
+      query: jest
+        .fn()
+        .mockResolvedValue([
+          { response: persisted, request_hash: originalHash },
+        ]),
       save: jest.fn(),
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));

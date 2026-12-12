@@ -9,4 +9,4 @@ import { Mesa } from './entities/mesa.entity';
   controllers: [MesaController],
   providers: [MesaService],
 })
-export class MesaModule { }
+export class MesaModule {}

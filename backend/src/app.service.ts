@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
 const DB_PING_INTERVAL_MS = 60_000;
@@ -38,7 +42,9 @@ export class AppService {
       };
     } catch (error) {
       this.logger.error('Error al hacer ping a Supabase', error);
-      throw new ServiceUnavailableException('La base de datos no está disponible');
+      throw new ServiceUnavailableException(
+        'La base de datos no está disponible',
+      );
     }
   }
 }

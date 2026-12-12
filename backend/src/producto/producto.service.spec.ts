@@ -10,7 +10,11 @@ import { UpdateProductoDto } from './dto/update-producto.dto';
 describe('ProductoService & DTOs', () => {
   let service: ProductoService;
   let repoMock: { findOne: jest.Mock; save: jest.Mock };
-  let cloudinaryMock: { uploadImage: jest.Mock; deleteImage: jest.Mock; extractPublicId: jest.Mock };
+  let cloudinaryMock: {
+    uploadImage: jest.Mock;
+    deleteImage: jest.Mock;
+    extractPublicId: jest.Mock;
+  };
 
   beforeEach(async () => {
     repoMock = {
@@ -61,7 +65,10 @@ describe('ProductoService & DTOs', () => {
     expect(updatedTrue.disponible).toBe(true);
 
     await expect(
-      pipe.transform({ disponible: 'invalido' }, { type: 'body', metatype: UpdateProductoDto }),
+      pipe.transform(
+        { disponible: 'invalido' },
+        { type: 'body', metatype: UpdateProductoDto },
+      ),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -91,9 +98,13 @@ describe('ProductoService & DTOs', () => {
 
     const fakeFile = { buffer: Buffer.from('img') } as Express.Multer.File;
     await expect(
-      service.create({ nombre: 'Cafe', precio: 10, id_categoria: 999 }, [fakeFile]),
+      service.create({ nombre: 'Cafe', precio: 10, id_categoria: 999 }, [
+        fakeFile,
+      ]),
     ).rejects.toThrow('FK violation');
 
-    expect(cloudinaryMock.deleteImage).toHaveBeenCalledWith('id:https://cdn.example/new.png');
+    expect(cloudinaryMock.deleteImage).toHaveBeenCalledWith(
+      'id:https://cdn.example/new.png',
+    );
   });
 });

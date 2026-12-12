@@ -43,15 +43,28 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
         password: process.env.DB_PASSWORD,
         database: process.env.DB_NAME,
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: process.env.NODE_ENV !== 'production' && process.env.TYPEORM_SYNCHRONIZE !== 'false',
-        ssl: process.env.DB_SSL === 'false'
-          ? false
-          : process.env.DB_SSL_CA
-            ? { rejectUnauthorized: true, ca: process.env.DB_SSL_CA.replace(/\\n/g, '\n') }
-            : process.env.NODE_ENV === 'production' && process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false'
-              ? { rejectUnauthorized: true }
-              : { rejectUnauthorized: false },
-        extra: { max: parseInt(process.env.DB_POOL_MAX || '10', 10), idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000, statement_timeout: 30000, idle_in_transaction_session_timeout: 30000 },
+        synchronize:
+          process.env.NODE_ENV !== 'production' &&
+          process.env.TYPEORM_SYNCHRONIZE !== 'false',
+        ssl:
+          process.env.DB_SSL === 'false'
+            ? false
+            : process.env.DB_SSL_CA
+              ? {
+                  rejectUnauthorized: true,
+                  ca: process.env.DB_SSL_CA.replace(/\\n/g, '\n'),
+                }
+              : process.env.NODE_ENV === 'production' &&
+                  process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false'
+                ? { rejectUnauthorized: true }
+                : { rejectUnauthorized: false },
+        extra: {
+          max: parseInt(process.env.DB_POOL_MAX || '10', 10),
+          idleTimeoutMillis: 30000,
+          connectionTimeoutMillis: 5000,
+          statement_timeout: 30000,
+          idle_in_transaction_session_timeout: 30000,
+        },
       }),
     }),
     ServeStaticModule.forRoot({
@@ -91,4 +104,4 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
-export class AppModule { }
+export class AppModule {}

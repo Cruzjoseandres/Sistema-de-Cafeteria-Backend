@@ -25,12 +25,20 @@ export class AlignSchemaAndIdempotency1765400200000 implements MigrationInterfac
     `);
 
     // 2. Alinear estado.descripcion y relaciones con estado en rol y persona
-    await queryRunner.query(`ALTER TABLE "estado" ADD COLUMN IF NOT EXISTS "descripcion" character varying`);
-    await queryRunner.query(`ALTER TABLE "rol" ADD COLUMN IF NOT EXISTS "id_estado" integer REFERENCES "estado"("id")`);
-    await queryRunner.query(`ALTER TABLE "persona" ADD COLUMN IF NOT EXISTS "id_estado" integer REFERENCES "estado"("id")`);
+    await queryRunner.query(
+      `ALTER TABLE "estado" ADD COLUMN IF NOT EXISTS "descripcion" character varying`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "rol" ADD COLUMN IF NOT EXISTS "id_estado" integer REFERENCES "estado"("id")`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "persona" ADD COLUMN IF NOT EXISTS "id_estado" integer REFERENCES "estado"("id")`,
+    );
 
     // 3. Alinear reserva.telefono preservando datos si existía telefono_cliente
-    await queryRunner.query(`ALTER TABLE "reserva" ADD COLUMN IF NOT EXISTS "telefono" character varying NOT NULL DEFAULT ''`);
+    await queryRunner.query(
+      `ALTER TABLE "reserva" ADD COLUMN IF NOT EXISTS "telefono" character varying NOT NULL DEFAULT ''`,
+    );
     await queryRunner.query(`
       DO $$
       BEGIN

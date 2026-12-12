@@ -4,7 +4,7 @@ import { UpdateEstadoDto } from './dto/update-estado.dto';
 
 @Injectable()
 export class EstadoService {
-  create(createEstadoDto: CreateEstadoDto) {
+  create(_createEstadoDto: CreateEstadoDto) {
     return 'This action adds a new estado';
   }
 
@@ -16,7 +16,7 @@ export class EstadoService {
     return `This action returns a #${id} estado`;
   }
 
-  update(id: number, updateEstadoDto: UpdateEstadoDto) {
+  update(id: number, _updateEstadoDto: UpdateEstadoDto) {
     return `This action updates a #${id} estado`;
   }
 

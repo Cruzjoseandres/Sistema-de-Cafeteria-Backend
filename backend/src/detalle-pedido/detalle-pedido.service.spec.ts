@@ -61,7 +61,9 @@ describe('DetallePedidoService', () => {
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
 
-    await expect(service.update(5, { cantidad: 2 })).rejects.toThrow(BadRequestException);
+    await expect(service.update(5, { cantidad: 2 })).rejects.toThrow(
+      BadRequestException,
+    );
     expect(mockManager.save).not.toHaveBeenCalled();
   });
 });

@@ -10,7 +10,7 @@ export class CategoriaService {
   constructor(
     @InjectRepository(Categoria)
     private categoriaRepository: Repository<Categoria>,
-  ) { }
+  ) {}
 
   async create(createCategoriaDto: CreateCategoriaDto) {
     const categoria = this.categoriaRepository.create({

@@ -1,4 +1,14 @@
-import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards  } from '@nestjs/common';
+import {
+  ParseIntPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { MesaService } from './mesa.service';
 import { CreateMesaDto } from './dto/create-mesa.dto';
 import { UpdateMesaDto } from './dto/update-mesa.dto';
@@ -9,7 +19,7 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('mesa')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class MesaController {
-  constructor(private readonly mesaService: MesaService) { }
+  constructor(private readonly mesaService: MesaService) {}
 
   @Post()
   @Roles('ADMINISTRADOR')
@@ -31,7 +41,10 @@ export class MesaController {
 
   @Patch(':id')
   @Roles('ADMINISTRADOR')
-  async update(@Param('id', ParseIntPipe) id: number, @Body() updateMesaDto: UpdateMesaDto) {
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateMesaDto: UpdateMesaDto,
+  ) {
     return await this.mesaService.update(id, updateMesaDto);
   }
 

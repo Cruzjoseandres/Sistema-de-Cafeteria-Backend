@@ -1,4 +1,13 @@
-import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete  } from '@nestjs/common';
+import {
+  ParseIntPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+} from '@nestjs/common';
 import { PersonaService } from './persona.service';
 import { CreatePersonaDto } from './dto/create-persona.dto';
 import { UpdatePersonaDto } from './dto/update-persona.dto';
@@ -7,7 +16,7 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('persona')
 @Roles('ADMINISTRADOR')
 export class PersonaController {
-  constructor(private readonly personaService: PersonaService) { }
+  constructor(private readonly personaService: PersonaService) {}
 
   @Post()
   async create(@Body() createPersonaDto: CreatePersonaDto) {
@@ -25,7 +34,10 @@ export class PersonaController {
   }
 
   @Patch(':id')
-  async update(@Param('id', ParseIntPipe) id: number, @Body() updatePersonaDto: UpdatePersonaDto) {
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updatePersonaDto: UpdatePersonaDto,
+  ) {
     return await this.personaService.update(id, updatePersonaDto);
   }
 

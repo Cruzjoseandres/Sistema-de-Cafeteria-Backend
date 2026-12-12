@@ -9,4 +9,4 @@ import { Categoria } from './entities/categoria.entity';
   controllers: [CategoriaController],
   providers: [CategoriaService],
 })
-export class CategoriaModule { }
+export class CategoriaModule {}

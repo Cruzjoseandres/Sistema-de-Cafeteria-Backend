@@ -11,7 +11,10 @@ describe('AppController', () => {
       controllers: [AppController],
       providers: [
         AppService,
-        { provide: DataSource, useValue: { query: jest.fn().mockResolvedValue([]) } },
+        {
+          provide: DataSource,
+          useValue: { query: jest.fn().mockResolvedValue([]) },
+        },
       ],
     }).compile();
 
@@ -20,7 +23,10 @@ describe('AppController', () => {
 
   describe('root', () => {
     it('returns the database health status', async () => {
-      await expect(appController.getRoot()).resolves.toMatchObject({ status: 'ok', db: 'ok' });
+      await expect(appController.getRoot()).resolves.toMatchObject({
+        status: 'ok',
+        db: 'ok',
+      });
     });
   });
 });

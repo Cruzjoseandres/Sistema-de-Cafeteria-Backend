@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { createHash } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Not, Repository } from 'typeorm';
@@ -11,9 +17,11 @@ import { UpdatePedidoDto } from './dto/update-pedido.dto';
 import { SyncDraftDto } from './dto/sync-draft.dto';
 import { Producto } from '../producto/entities/producto.entity';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
+/* eslint-disable @typescript-eslint/no-require-imports */
 const PdfPrinter = require('pdfmake/js/Printer').default;
 const virtualfs = require('pdfmake/js/virtual-fs').default;
 const URLResolver = require('pdfmake/js/URLResolver').default;
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 @Injectable()
 export class PedidoService {
@@ -28,25 +36,43 @@ export class PedidoService {
     private readonly mesaRepository: Repository<Mesa>,
     private readonly cloudinaryService: CloudinaryService,
     private readonly dataSource: DataSource,
-  ) { }
+  ) {}
 
   async create(createPedidoDto: CreatePedidoDto) {
     return this.dataSource.transaction(async (manager) => {
       const mesaId = Number(createPedidoDto.id_mesa);
-      if (createPedidoDto.id_mesa !== undefined && createPedidoDto.id_mesa !== null && mesaId !== 0) {
-        const mesa = await manager.createQueryBuilder(Mesa, 'mesa')
+      if (
+        createPedidoDto.id_mesa !== undefined &&
+        createPedidoDto.id_mesa !== null &&
+        mesaId !== 0
+      ) {
+        const mesa = await manager
+          .createQueryBuilder(Mesa, 'mesa')
           .setLock('pessimistic_write')
           .where('mesa.id = :id', { id: mesaId })
           .andWhere('mesa.D_E_L_E_T_E_D = false')
           .getOne();
-        if (!mesa) throw new NotFoundException(`Mesa con ID ${mesaId} no encontrada`);
+        if (!mesa)
+          throw new NotFoundException(`Mesa con ID ${mesaId} no encontrada`);
         if (!mesa.es_juntada) {
-          const occupied = await manager.findOne(Pedido, { where: { D_E_L_E_T_E_D: false, mesa: { id: mesaId }, estado: { id: Not(3) } } });
-          if (occupied) throw new ConflictException(`La Mesa ${mesa.numero} ya está ocupada por el Pedido #${occupied.id}`);
+          const occupied = await manager.findOne(Pedido, {
+            where: {
+              D_E_L_E_T_E_D: false,
+              mesa: { id: mesaId },
+              estado: { id: Not(3) },
+            },
+          });
+          if (occupied)
+            throw new ConflictException(
+              `La Mesa ${mesa.numero} ya está ocupada por el Pedido #${occupied.id}`,
+            );
         }
       }
       const nuevoPedido = manager.create(Pedido, {
-        mesa: createPedidoDto.id_mesa && mesaId !== 0 ? { id: mesaId } as any : null,
+        mesa:
+          createPedidoDto.id_mesa && mesaId !== 0
+            ? ({ id: mesaId } as any)
+            : null,
         usuario: { id: createPedidoDto.id_usuario } as any,
         estado: { id: 1 } as any,
         fecha_apertura: new Date(),
@@ -59,7 +85,7 @@ export class PedidoService {
     return await this.pedidoRepository.find({
       relations: ['mesa', 'usuario', 'usuario.persona', 'estado', 'cuentas'],
       where: { D_E_L_E_T_E_D: false },
-      order: { created_at: 'DESC' }
+      order: { created_at: 'DESC' },
     });
   }
 
@@ -67,7 +93,7 @@ export class PedidoService {
     return await this.pedidoRepository.find({
       relations: ['mesa', 'estado', 'cuentas'],
       where: { D_E_L_E_T_E_D: false, usuario: { id: userId } },
-      order: { created_at: 'DESC' }
+      order: { created_at: 'DESC' },
     });
   }
 
@@ -75,7 +101,7 @@ export class PedidoService {
     return await this.pedidoRepository.find({
       relations: ['mesa', 'usuario', 'usuario.persona', 'estado'],
       where: { D_E_L_E_T_E_D: false, mesa: { id: idMesa } },
-      order: { created_at: 'DESC' }
+      order: { created_at: 'DESC' },
     });
   }
 
@@ -84,16 +110,16 @@ export class PedidoService {
       relations: ['mesa', 'usuario', 'usuario.persona', 'estado'],
       where: [
         { D_E_L_E_T_E_D: false, mesa: { id: idMesa }, estado: { id: 1 } },
-        { D_E_L_E_T_E_D: false, mesa: { id: idMesa }, estado: { id: 2 } }
+        { D_E_L_E_T_E_D: false, mesa: { id: idMesa }, estado: { id: 2 } },
       ],
-      order: { created_at: 'DESC' }
+      order: { created_at: 'DESC' },
     });
   }
 
   async findOne(id: number) {
     const pedido = await this.pedidoRepository.findOne({
       where: { id, D_E_L_E_T_E_D: false },
-      relations: ['mesa', 'usuario', 'usuario.persona', 'estado']
+      relations: ['mesa', 'usuario', 'usuario.persona', 'estado'],
     });
     if (!pedido) {
       throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
@@ -115,18 +141,23 @@ export class PedidoService {
 
       const pedido = await manager.findOne(Pedido, {
         where: { id, D_E_L_E_T_E_D: false },
-        relations: ['mesa', 'usuario', 'usuario.persona', 'estado']
+        relations: ['mesa', 'usuario', 'usuario.persona', 'estado'],
       });
       if (!pedido) {
         throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
       }
 
       if (pedido.estado?.id === 3) {
-        if (updatePedidoDto.id_estado !== undefined && Number(updatePedidoDto.id_estado) !== 3) {
+        if (
+          updatePedidoDto.id_estado !== undefined &&
+          Number(updatePedidoDto.id_estado) !== 3
+        ) {
           throw new BadRequestException('Un pedido cerrado no puede reabrirse');
         }
         if (updatePedidoDto.id_mesa !== undefined) {
-          throw new BadRequestException('No se puede cambiar la mesa de un pedido cerrado');
+          throw new BadRequestException(
+            'No se puede cambiar la mesa de un pedido cerrado',
+          );
         }
       }
 
@@ -136,13 +167,18 @@ export class PedidoService {
             where: { pedido: { id }, D_E_L_E_T_E_D: false },
             relations: ['estado'],
           });
-          const cuentasPendientes = cuentasActivas.filter(c => c.estado?.id !== 3);
+          const cuentasPendientes = cuentasActivas.filter(
+            (c) => c.estado?.id !== 3,
+          );
           if (cuentasPendientes.length > 0) {
-            throw new BadRequestException('No se puede cerrar el pedido mientras existan cuentas pendientes de pago');
+            throw new BadRequestException(
+              'No se puede cerrar el pedido mientras existan cuentas pendientes de pago',
+            );
           }
         }
         pedido.estado = { id: updatePedidoDto.id_estado } as any;
-        if (Number(updatePedidoDto.id_estado) === 3 && !pedido.fecha_cierre) pedido.fecha_cierre = new Date();
+        if (Number(updatePedidoDto.id_estado) === 3 && !pedido.fecha_cierre)
+          pedido.fecha_cierre = new Date();
       }
 
       if (updatePedidoDto.id_mesa !== undefined) {
@@ -151,22 +187,34 @@ export class PedidoService {
         } else {
           const mesa = await manager.findOne(Mesa, {
             where: { id: updatePedidoDto.id_mesa, D_E_L_E_T_E_D: false },
-            lock: { mode: 'pessimistic_write' }
+            lock: { mode: 'pessimistic_write' },
           });
           if (!mesa) {
-            throw new NotFoundException(`Mesa con ID ${updatePedidoDto.id_mesa} no encontrada`);
+            throw new NotFoundException(
+              `Mesa con ID ${updatePedidoDto.id_mesa} no encontrada`,
+            );
           }
 
           if (!mesa.es_juntada) {
             const pedidosActivos = await manager.find(Pedido, {
               where: [
-                { D_E_L_E_T_E_D: false, mesa: { id: mesa.id }, estado: { id: 1 } },
-                { D_E_L_E_T_E_D: false, mesa: { id: mesa.id }, estado: { id: 2 } }
-              ]
+                {
+                  D_E_L_E_T_E_D: false,
+                  mesa: { id: mesa.id },
+                  estado: { id: 1 },
+                },
+                {
+                  D_E_L_E_T_E_D: false,
+                  mesa: { id: mesa.id },
+                  estado: { id: 2 },
+                },
+              ],
             });
-            const otrosPedidos = pedidosActivos.filter(p => p.id !== id);
+            const otrosPedidos = pedidosActivos.filter((p) => p.id !== id);
             if (otrosPedidos.length > 0) {
-              throw new BadRequestException(`La Mesa ${mesa.numero} ya está ocupada por el Pedido #${otrosPedidos[0].id}`);
+              throw new BadRequestException(
+                `La Mesa ${mesa.numero} ya está ocupada por el Pedido #${otrosPedidos[0].id}`,
+              );
             }
           }
           pedido.mesa = mesa;
@@ -176,7 +224,7 @@ export class PedidoService {
       await manager.save(pedido);
       return await manager.findOne(Pedido, {
         where: { id },
-        relations: ['mesa', 'usuario', 'usuario.persona', 'estado']
+        relations: ['mesa', 'usuario', 'usuario.persona', 'estado'],
       });
     });
   }
@@ -189,7 +237,8 @@ export class PedidoService {
         .where('pedido.id = :id', { id })
         .andWhere('pedido.D_E_L_E_T_E_D = false')
         .getOne();
-      if (!pedido) throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
+      if (!pedido)
+        throw new NotFoundException(`Pedido con ID ${id} no encontrado`);
 
       // Bloquear TODAS las cuentas activas en el mismo orden que cobro (Pedido -> Cuenta ASC)
       const lockedCuentas = await manager
@@ -202,22 +251,43 @@ export class PedidoService {
         .orderBy('cuenta.id', 'ASC')
         .getRawMany<{ id: number; estadoId: number | null }>();
 
-      if (lockedCuentas.some(c => Number(c.estadoId) === 3)) {
-        throw new BadRequestException('No se puede eliminar un pedido que ya tiene cuentas pagadas');
+      if (lockedCuentas.some((c) => Number(c.estadoId) === 3)) {
+        throw new BadRequestException(
+          'No se puede eliminar un pedido que ya tiene cuentas pagadas',
+        );
       }
 
-      const ids = lockedCuentas.map(c => Number(c.id));
-      if (ids.length) await manager.update(DetallePedido, { cuenta: { id: In(ids) } } as any, { D_E_L_E_T_E_D: true });
-      await manager.update(Cuenta, { pedido: { id }, D_E_L_E_T_E_D: false }, { D_E_L_E_T_E_D: true });
+      const ids = lockedCuentas.map((c) => Number(c.id));
+      if (ids.length)
+        await manager.update(
+          DetallePedido,
+          { cuenta: { id: In(ids) } } as any,
+          { D_E_L_E_T_E_D: true },
+        );
+      await manager.update(
+        Cuenta,
+        { pedido: { id }, D_E_L_E_T_E_D: false },
+        { D_E_L_E_T_E_D: true },
+      );
       pedido.D_E_L_E_T_E_D = true;
       pedido.justificativo_eliminacion = justificativo;
       return manager.save(pedido);
     });
   }
 
-  async syncDraft(idPedido: number, dto: SyncDraftDto, userRole?: string, idempotencyKey?: string) {
-    if ((dto.deletedCuentaIds?.length ?? 0) > 0 && userRole !== 'ADMINISTRADOR') {
-      throw new ForbiddenException('Solo un ADMINISTRADOR puede eliminar cuentas existentes');
+  async syncDraft(
+    idPedido: number,
+    dto: SyncDraftDto,
+    userRole?: string,
+    idempotencyKey?: string,
+  ) {
+    if (
+      (dto.deletedCuentaIds?.length ?? 0) > 0 &&
+      userRole !== 'ADMINISTRADOR'
+    ) {
+      throw new ForbiddenException(
+        'Solo un ADMINISTRADOR puede eliminar cuentas existentes',
+      );
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -227,19 +297,33 @@ export class PedidoService {
         .where('pedido.id = :idPedido', { idPedido })
         .andWhere('pedido.D_E_L_E_T_E_D = false')
         .getOne();
-      if (!lockedPedido) throw new NotFoundException(`Pedido con ID ${idPedido} no encontrado`);
+      if (!lockedPedido)
+        throw new NotFoundException(`Pedido con ID ${idPedido} no encontrado`);
 
-      const scopedKey = idempotencyKey ? `sync-draft:${idPedido}:${String(idempotencyKey).slice(0, 180)}` : null;
-      const requestHash = scopedKey ? createHash('sha256').update(JSON.stringify(dto)).digest('hex') : null;
+      const scopedKey = idempotencyKey
+        ? `sync-draft:${idPedido}:${String(idempotencyKey).slice(0, 180)}`
+        : null;
+      const requestHash = scopedKey
+        ? createHash('sha256').update(JSON.stringify(dto)).digest('hex')
+        : null;
       if (scopedKey) {
         const existingKeyRows = await manager.query(
           'SELECT "response", "request_hash" FROM "idempotency_key" WHERE "key" = $1',
           [scopedKey],
         );
-        if (Array.isArray(existingKeyRows) && existingKeyRows.length > 0 && existingKeyRows[0]?.response) {
+        if (
+          Array.isArray(existingKeyRows) &&
+          existingKeyRows.length > 0 &&
+          existingKeyRows[0]?.response
+        ) {
           const existingRow = existingKeyRows[0];
-          if (existingRow.request_hash && existingRow.request_hash !== requestHash) {
-            throw new ConflictException('La clave de idempotencia ya fue utilizada con un contenido distinto');
+          if (
+            existingRow.request_hash &&
+            existingRow.request_hash !== requestHash
+          ) {
+            throw new ConflictException(
+              'La clave de idempotencia ya fue utilizada con un contenido distinto',
+            );
           }
           return existingRow.response;
         }
@@ -250,7 +334,9 @@ export class PedidoService {
         relations: ['estado'],
       });
       if (!pedidoFull || pedidoFull.estado?.id === 3) {
-        throw new BadRequestException('No se puede modificar un pedido cerrado');
+        throw new BadRequestException(
+          'No se puede modificar un pedido cerrado',
+        );
       }
 
       const lockedCuentas = await manager
@@ -264,16 +350,25 @@ export class PedidoService {
         .getRawMany<{ id: number; estadoId: number | null }>();
 
       const cuentaEstadoMap = new Map<number, number | null>(
-        lockedCuentas.map(c => [Number(c.id), c.estadoId !== null ? Number(c.estadoId) : null]),
+        lockedCuentas.map((c) => [
+          Number(c.id),
+          c.estadoId !== null ? Number(c.estadoId) : null,
+        ]),
       );
 
       // 1. Eliminar cuentas
       for (const cuentaId of dto.deletedCuentaIds ?? []) {
         if (!cuentaEstadoMap.has(cuentaId)) continue;
         if (cuentaEstadoMap.get(cuentaId) === 3) {
-          throw new BadRequestException(`No se puede eliminar la cuenta pagada #${cuentaId}`);
+          throw new BadRequestException(
+            `No se puede eliminar la cuenta pagada #${cuentaId}`,
+          );
         }
-        await manager.update(DetallePedido, { cuenta: { id: cuentaId }, D_E_L_E_T_E_D: false } as any, { D_E_L_E_T_E_D: true });
+        await manager.update(
+          DetallePedido,
+          { cuenta: { id: cuentaId }, D_E_L_E_T_E_D: false } as any,
+          { D_E_L_E_T_E_D: true },
+        );
         await manager.update(Cuenta, { id: cuentaId }, { D_E_L_E_T_E_D: true });
         cuentaEstadoMap.delete(cuentaId);
       }
@@ -304,7 +399,9 @@ export class PedidoService {
         const cId = det.cuenta?.id;
         if (!cId || !cuentaEstadoMap.has(cId)) continue;
         if (cuentaEstadoMap.get(cId) === 3) {
-          throw new BadRequestException('No se pueden eliminar productos de una cuenta pagada');
+          throw new BadRequestException(
+            'No se pueden eliminar productos de una cuenta pagada',
+          );
         }
         det.D_E_L_E_T_E_D = true;
         await manager.save(det);
@@ -314,26 +411,35 @@ export class PedidoService {
       // 4. Crear nuevos detalles
       const newDetalles = dto.newDetalles ?? [];
       if (newDetalles.length > 0) {
-        const productIds = Array.from(new Set(newDetalles.map(d => Number(d.id_producto))));
+        const productIds = Array.from(
+          new Set(newDetalles.map((d) => Number(d.id_producto))),
+        );
         const productos = await manager.find(Producto, {
           where: { id: In(productIds), D_E_L_E_T_E_D: false, disponible: true },
         });
-        const prodMap = new Map(productos.map(p => [p.id, p]));
+        const prodMap = new Map(productos.map((p) => [p.id, p]));
 
         for (const item of newDetalles) {
           const realCuentaId = cuentaIdMap[item.id_cuenta] ?? item.id_cuenta;
           if (!cuentaEstadoMap.has(realCuentaId)) {
-            throw new BadRequestException(`Cuenta #${realCuentaId} no pertenece al pedido #${idPedido}`);
+            throw new BadRequestException(
+              `Cuenta #${realCuentaId} no pertenece al pedido #${idPedido}`,
+            );
           }
           if (cuentaEstadoMap.get(realCuentaId) === 3) {
-            throw new BadRequestException('No se pueden agregar productos a una cuenta pagada');
+            throw new BadRequestException(
+              'No se pueden agregar productos a una cuenta pagada',
+            );
           }
           const prod = prodMap.get(Number(item.id_producto));
           if (!prod) {
-            throw new BadRequestException(`Producto #${item.id_producto} no disponible`);
+            throw new BadRequestException(
+              `Producto #${item.id_producto} no disponible`,
+            );
           }
           const qty = Number(item.cantidad);
-          if (qty < 1) throw new BadRequestException('La cantidad debe ser al menos 1');
+          if (qty < 1)
+            throw new BadRequestException('La cantidad debe ser al menos 1');
           const unitPrice = Number(prod.precio);
           const detalle = manager.create(DetallePedido, {
             cantidad: qty,
@@ -360,16 +466,26 @@ export class PedidoService {
         const cId = det.cuenta?.id;
         if (!cId || !cuentaEstadoMap.has(cId)) continue;
         if (cuentaEstadoMap.get(cId) === 3) {
-          throw new BadRequestException('No se pueden modificar productos de una cuenta pagada');
+          throw new BadRequestException(
+            'No se pueden modificar productos de una cuenta pagada',
+          );
         }
-        const finalCantidad = upd.cantidad !== undefined ? Number(upd.cantidad) : Number(det.cantidad);
-        if (finalCantidad < 1) throw new BadRequestException('La cantidad debe ser al menos 1');
+        const finalCantidad =
+          upd.cantidad !== undefined
+            ? Number(upd.cantidad)
+            : Number(det.cantidad);
+        if (finalCantidad < 1)
+          throw new BadRequestException('La cantidad debe ser al menos 1');
         if (Number(det.cantidad_entregada || 0) > finalCantidad) {
-          throw new BadRequestException('La cantidad solicitada no puede ser menor a la cantidad ya entregada');
+          throw new BadRequestException(
+            'La cantidad solicitada no puede ser menor a la cantidad ya entregada',
+          );
         }
         if (upd.cantidad !== undefined) {
           det.cantidad = finalCantidad;
-          det.subtotal = Number(det.precio_unitario ?? Number(det.producto.precio)) * finalCantidad;
+          det.subtotal =
+            Number(det.precio_unitario ?? Number(det.producto.precio)) *
+            finalCantidad;
           affectedCuentaIds.add(cId);
         }
         if (upd.comentario !== undefined) {
@@ -392,7 +508,7 @@ export class PedidoService {
         order: { id: 'ASC' },
       });
 
-      const activeIds = cuentas.map(c => c.id);
+      const activeIds = cuentas.map((c) => c.id);
       const allDetalles = activeIds.length
         ? await manager.find(DetallePedido, {
             where: { cuenta: { id: In(activeIds) }, D_E_L_E_T_E_D: false },
@@ -423,29 +539,45 @@ export class PedidoService {
   async generateWhatsAppPdf(id: number) {
     const pedido = await this.findOne(id);
     const cuentas = await this.cuentaRepository.find({
-      where: { pedido: { id }, D_E_L_E_T_E_D: false }
+      where: { pedido: { id }, D_E_L_E_T_E_D: false },
     });
-    const cuentaIds = cuentas.map(c => c.id);
-    const allDetalles = cuentaIds.length ? await this.detallePedidoRepository.find({ where: { cuenta: { id: In(cuentaIds) }, D_E_L_E_T_E_D: false }, relations: ['producto'] }) : [];
+    const cuentaIds = cuentas.map((c) => c.id);
+    const allDetalles = cuentaIds.length
+      ? await this.detallePedidoRepository.find({
+          where: { cuenta: { id: In(cuentaIds) }, D_E_L_E_T_E_D: false },
+          relations: ['producto'],
+        })
+      : [];
     const detallesPorCuenta = new Map<number, DetallePedido[]>();
     for (const detalle of allDetalles) {
       const key = detalle.cuenta.id;
-      detallesPorCuenta.set(key, [...(detallesPorCuenta.get(key) || []), detalle]);
+      detallesPorCuenta.set(key, [
+        ...(detallesPorCuenta.get(key) || []),
+        detalle,
+      ]);
     }
-    
+
     let totalPedido = 0;
     const itemsTableBody: any[] = [
-      [{ text: 'Cant.', style: 'tableHeader' }, { text: 'Producto', style: 'tableHeader' }, { text: 'Subtotal', style: 'tableHeader' }]
+      [
+        { text: 'Cant.', style: 'tableHeader' },
+        { text: 'Producto', style: 'tableHeader' },
+        { text: 'Subtotal', style: 'tableHeader' },
+      ],
     ];
 
     for (const cuenta of cuentas) {
       const detalles = detallesPorCuenta.get(cuenta.id) || [];
-      
+
       if (detalles.length > 0) {
         itemsTableBody.push([
-          { text: `Cuenta: ${cuenta.nombre_cliente}`, colSpan: 3, style: 'cuentaHeader' }, 
-          {}, 
-          {}
+          {
+            text: `Cuenta: ${cuenta.nombre_cliente}`,
+            colSpan: 3,
+            style: 'cuentaHeader',
+          },
+          {},
+          {},
         ]);
       }
 
@@ -454,17 +586,27 @@ export class PedidoService {
         itemsTableBody.push([
           { text: det.cantidad.toString(), style: 'tableCell' },
           { text: det.producto?.nombre || 'Producto', style: 'tableCell' },
-          { text: `Bs. ${Number(det.subtotal).toFixed(2)}`, style: 'tableCell' }
+          {
+            text: `Bs. ${Number(det.subtotal).toFixed(2)}`,
+            style: 'tableCell',
+          },
         ]);
         subtotalCuenta += Number(det.subtotal);
         totalPedido += Number(det.subtotal);
       }
-      
+
       if (detalles.length > 0) {
         itemsTableBody.push([
-          { text: `Subtotal ${cuenta.nombre_cliente}`, colSpan: 2, style: 'cuentaSubtotal' },
+          {
+            text: `Subtotal ${cuenta.nombre_cliente}`,
+            colSpan: 2,
+            style: 'cuentaSubtotal',
+          },
           {},
-          { text: `Bs. ${subtotalCuenta.toFixed(2)}`, style: 'cuentaSubtotalValue' }
+          {
+            text: `Bs. ${subtotalCuenta.toFixed(2)}`,
+            style: 'cuentaSubtotalValue',
+          },
         ]);
       }
     }
@@ -474,40 +616,78 @@ export class PedidoService {
         normal: 'Helvetica',
         bold: 'Helvetica-Bold',
         italics: 'Helvetica-Oblique',
-        bolditalics: 'Helvetica-BoldOblique'
-      }
+        bolditalics: 'Helvetica-BoldOblique',
+      },
     };
 
     const urlResolver = new URLResolver(virtualfs);
     const printer = new PdfPrinter(fonts, virtualfs, urlResolver);
-    
+
     const docDefinition = {
       defaultStyle: { font: 'Helvetica' },
       content: [
         { text: 'Cafetería - Detalle de Pedido', style: 'header' },
         { text: `Pedido #${pedido.id}`, style: 'subheader' },
         { text: `Mesa: ${pedido.mesa?.numero || 'N/A'}`, margin: [0, 5, 0, 5] },
-        { text: `Fecha: ${new Date().toLocaleString()}`, margin: [0, 0, 0, 10] },
+        {
+          text: `Fecha: ${new Date().toLocaleString()}`,
+          margin: [0, 0, 0, 10],
+        },
         {
           table: {
             headerRows: 1,
             widths: ['auto', '*', 'auto'],
-            body: itemsTableBody
+            body: itemsTableBody,
           },
-          layout: 'lightHorizontalLines'
+          layout: 'lightHorizontalLines',
         },
-        { text: `Total a Pagar: Bs. ${totalPedido.toFixed(2)}`, style: 'totalInfo' }
+        {
+          text: `Total a Pagar: Bs. ${totalPedido.toFixed(2)}`,
+          style: 'totalInfo',
+        },
       ],
       styles: {
-        header: { fontSize: 18, bold: true, alignment: 'center', margin: [0, 0, 0, 10] },
-        subheader: { fontSize: 14, bold: true, alignment: 'center', margin: [0, 0, 0, 10] },
+        header: {
+          fontSize: 18,
+          bold: true,
+          alignment: 'center',
+          margin: [0, 0, 0, 10],
+        },
+        subheader: {
+          fontSize: 14,
+          bold: true,
+          alignment: 'center',
+          margin: [0, 0, 0, 10],
+        },
         tableHeader: { bold: true, fontSize: 13, color: 'black' },
         tableCell: { margin: [0, 5, 0, 5] },
-        cuentaHeader: { bold: true, fontSize: 12, margin: [0, 8, 0, 4], color: '#333333', fillColor: '#f2f2f2' },
-        cuentaSubtotal: { bold: true, fontSize: 11, alignment: 'right', margin: [0, 5, 5, 5], color: '#555555' },
-        cuentaSubtotalValue: { bold: true, fontSize: 11, margin: [0, 5, 0, 5], color: '#555555' },
-        totalInfo: { fontSize: 16, bold: true, alignment: 'right', margin: [0, 15, 0, 0] }
-      }
+        cuentaHeader: {
+          bold: true,
+          fontSize: 12,
+          margin: [0, 8, 0, 4],
+          color: '#333333',
+          fillColor: '#f2f2f2',
+        },
+        cuentaSubtotal: {
+          bold: true,
+          fontSize: 11,
+          alignment: 'right',
+          margin: [0, 5, 5, 5],
+          color: '#555555',
+        },
+        cuentaSubtotalValue: {
+          bold: true,
+          fontSize: 11,
+          margin: [0, 5, 0, 5],
+          color: '#555555',
+        },
+        totalInfo: {
+          fontSize: 16,
+          bold: true,
+          alignment: 'right',
+          margin: [0, 15, 0, 0],
+        },
+      },
     };
 
     const pdfDoc = await printer.createPdfKitDocument(docDefinition as any);

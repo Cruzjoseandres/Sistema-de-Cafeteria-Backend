@@ -17,17 +17,22 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let message = 'Ocurrió un error inesperado en el servidor al procesar la solicitud.';
+    let status: number = HttpStatus.INTERNAL_SERVER_ERROR;
+    let message =
+      'Ocurrió un error inesperado en el servidor al procesar la solicitud.';
     let errorName = 'InternalServerError';
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const res = exception.getResponse() as any;
-      errorName = status >= 500 && process.env.NODE_ENV !== 'development' ? 'InternalServerError' : exception.name;
+      errorName =
+        status >= 500 && process.env.NODE_ENV !== 'development'
+          ? 'InternalServerError'
+          : exception.name;
 
       if (status >= 500 && process.env.NODE_ENV !== 'development') {
-        message = 'Ocurrió un error inesperado en el servidor al procesar la solicitud.';
+        message =
+          'Ocurrió un error inesperado en el servidor al procesar la solicitud.';
       } else {
         if (typeof res === 'object' && res !== null) {
           if (Array.isArray(res.message)) {
@@ -47,26 +52,51 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     } else if (exception && typeof exception === 'object') {
       // Manejo de errores de base de datos de Postgres (TypeORM QueryFailedError) y otros errores
-      errorName = process.env.NODE_ENV === 'development' ? (exception.name || 'Error') : 'InternalServerError';
+      errorName =
+        process.env.NODE_ENV === 'development'
+          ? exception.name || 'Error'
+          : 'InternalServerError';
       const pgCode = exception.code;
       const exceptionMsg = exception.message || '';
 
-      if (pgCode === '23503' || exceptionMsg.includes('foreign key constraint') || exceptionMsg.includes('violates foreign key')) {
+      if (
+        pgCode === '23503' ||
+        exceptionMsg.includes('foreign key constraint') ||
+        exceptionMsg.includes('violates foreign key')
+      ) {
         status = HttpStatus.BAD_REQUEST;
-        message = 'No se puede procesar la operación porque hace referencia a un registro que no existe o aún no ha sido guardado (por ejemplo, intentar cobrar o asociar un ítem a un pedido que no está guardado en el sistema).';
-      } else if (pgCode === '23505' || exceptionMsg.includes('unique constraint') || exceptionMsg.includes('duplicate key')) {
+        message =
+          'No se puede procesar la operación porque hace referencia a un registro que no existe o aún no ha sido guardado (por ejemplo, intentar cobrar o asociar un ítem a un pedido que no está guardado en el sistema).';
+      } else if (
+        pgCode === '23505' ||
+        exceptionMsg.includes('unique constraint') ||
+        exceptionMsg.includes('duplicate key')
+      ) {
         status = HttpStatus.CONFLICT;
-        message = 'Ya existe un registro con este mismo nombre o identificador en el sistema. Por favor, verifica que no esté duplicado.';
-      } else if (pgCode === '23502' || exceptionMsg.includes('null value in column') || exceptionMsg.includes('not-null constraint')) {
+        message =
+          'Ya existe un registro con este mismo nombre o identificador en el sistema. Por favor, verifica que no esté duplicado.';
+      } else if (
+        pgCode === '23502' ||
+        exceptionMsg.includes('null value in column') ||
+        exceptionMsg.includes('not-null constraint')
+      ) {
         status = HttpStatus.BAD_REQUEST;
-        message = 'Falta completar un campo obligatorio o los datos enviados están incompletos.';
-      } else if (pgCode === '22P02' || exceptionMsg.includes('invalid input syntax')) {
+        message =
+          'Falta completar un campo obligatorio o los datos enviados están incompletos.';
+      } else if (
+        pgCode === '22P02' ||
+        exceptionMsg.includes('invalid input syntax')
+      ) {
         status = HttpStatus.BAD_REQUEST;
-        message = 'El formato de uno o más datos ingresados es incorrecto (por ejemplo, texto donde se espera un número o ID inválido).';
+        message =
+          'El formato de uno o más datos ingresados es incorrecto (por ejemplo, texto donde se espera un número o ID inválido).';
       } else if (exceptionMsg && process.env.NODE_ENV === 'development') {
         message = exceptionMsg;
       }
-    } else if (typeof exception === 'string' && process.env.NODE_ENV === 'development') {
+    } else if (
+      typeof exception === 'string' &&
+      process.env.NODE_ENV === 'development'
+    ) {
       message = exception;
     }
 

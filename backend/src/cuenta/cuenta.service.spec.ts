@@ -9,7 +9,11 @@ import { CuentaService } from './cuenta.service';
 describe('CuentaService', () => {
   let service: CuentaService;
   let transactionMock: jest.Mock;
-  let cloudinaryMock: { uploadImage: jest.Mock; deleteImage: jest.Mock; extractPublicId: jest.Mock };
+  let cloudinaryMock: {
+    uploadImage: jest.Mock;
+    deleteImage: jest.Mock;
+    extractPublicId: jest.Mock;
+  };
 
   beforeEach(async () => {
     transactionMock = jest.fn();
@@ -49,8 +53,14 @@ describe('CuentaService', () => {
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
 
-    await expect(service.update(10, { monto_cambio: 5 } as any)).rejects.toThrow(BadRequestException);
-    await expect(service.update(10, { comprobantes: ['https://example.com/a.png'] } as any)).rejects.toThrow(BadRequestException);
+    await expect(
+      service.update(10, { monto_cambio: 5 } as any),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.update(10, {
+        comprobantes: ['https://example.com/a.png'],
+      } as any),
+    ).rejects.toThrow(BadRequestException);
     expect(mockManager.save).not.toHaveBeenCalled();
   });
 
@@ -82,14 +92,9 @@ describe('CuentaService', () => {
         }),
         find: jest.fn(),
       };
-      try {
-        const res = await cb(mockManager);
-        cuentasDb.splice(0, cuentasDb.length, ...working);
-        return res;
-      } catch (err) {
-        // Transaction rolled back -> cuentasDb remains untouched
-        throw err;
-      }
+      const res = await cb(mockManager);
+      cuentasDb.splice(0, cuentasDb.length, ...working);
+      return res;
     });
 
     await expect(
@@ -112,14 +117,20 @@ describe('CuentaService', () => {
         andWhere: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
         getOne: jest.fn().mockResolvedValue({ id: 99 }),
-        getMany: jest.fn().mockResolvedValue([{ id: 1, total: 45, estado: { id: 1 } }]),
+        getMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 1, total: 45, estado: { id: 1 } }]),
       }),
       save: jest.fn(),
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
 
     await expect(
-      service.cobrarTodoPedido(99, { tipo_pago: 'Efectivo', monto_pagado: 40, expected_total: 40 }),
+      service.cobrarTodoPedido(99, {
+        tipo_pago: 'Efectivo',
+        monto_pagado: 40,
+        expected_total: 40,
+      }),
     ).rejects.toThrow(ConflictException);
     expect(mockManager.save).not.toHaveBeenCalled();
   });
@@ -152,7 +163,9 @@ describe('CuentaService', () => {
     await service.uploadQRToCloudinary(fakeFile);
     cloudinaryMock.deleteImage.mockClear();
 
-    await expect(service.uploadQRToCloudinary(fakeFile)).rejects.toThrow('Cloudinary upload failed');
+    await expect(service.uploadQRToCloudinary(fakeFile)).rejects.toThrow(
+      'Cloudinary upload failed',
+    );
     expect(cloudinaryMock.deleteImage).not.toHaveBeenCalled();
   });
 
@@ -197,7 +210,9 @@ describe('CuentaService', () => {
         andWhere: jest.fn().mockReturnThis(),
         getOne: jest.fn().mockResolvedValue({ id: 12 }),
       }),
-      findOneOrFail: jest.fn().mockResolvedValue({ id: 12, estado: { id: 1 }, D_E_L_E_T_E_D: false }),
+      findOneOrFail: jest
+        .fn()
+        .mockResolvedValue({ id: 12, estado: { id: 1 }, D_E_L_E_T_E_D: false }),
       update: jest.fn().mockResolvedValue({ affected: 2 }),
       save: jest.fn().mockResolvedValue({ id: 12, D_E_L_E_T_E_D: true }),
     };
@@ -205,6 +220,8 @@ describe('CuentaService', () => {
 
     await service.remove(12);
     expect(mockManager.update).toHaveBeenCalledTimes(1);
-    expect(mockManager.save).toHaveBeenCalledWith(expect.objectContaining({ id: 12, D_E_L_E_T_E_D: true }));
+    expect(mockManager.save).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 12, D_E_L_E_T_E_D: true }),
+    );
   });
 });

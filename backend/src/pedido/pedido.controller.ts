@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, Headers, ParseIntPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Req,
+  Headers,
+  ParseIntPipe,
+} from '@nestjs/common';
 import { PedidoService } from './pedido.service';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 import { UpdatePedidoDto } from './dto/update-pedido.dto';
@@ -10,12 +22,18 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('pedido')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class PedidoController {
-  constructor(private readonly pedidoService: PedidoService) { }
+  constructor(private readonly pedidoService: PedidoService) {}
 
   @Post()
   @Roles('ADMINISTRADOR', 'MESERO')
-  async create(@Body() createPedidoDto: CreatePedidoDto, @Req() req: { user: { userId: number } }) {
-    return await this.pedidoService.create({ ...createPedidoDto, id_usuario: req.user.userId });
+  async create(
+    @Body() createPedidoDto: CreatePedidoDto,
+    @Req() req: { user: { userId: number } },
+  ) {
+    return await this.pedidoService.create({
+      ...createPedidoDto,
+      id_usuario: req.user.userId,
+    });
   }
 
   @Get()
@@ -74,13 +92,19 @@ export class PedidoController {
 
   @Patch(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async update(@Param('id', ParseIntPipe) id: number, @Body() updatePedidoDto: UpdatePedidoDto) {
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updatePedidoDto: UpdatePedidoDto,
+  ) {
     return await this.pedidoService.update(id, updatePedidoDto);
   }
 
   @Delete(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async remove(@Param('id', ParseIntPipe) id: number, @Body('justificativo') justificativo: string) {
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('justificativo') justificativo: string,
+  ) {
     return await this.pedidoService.remove(id, justificativo);
   }
 }

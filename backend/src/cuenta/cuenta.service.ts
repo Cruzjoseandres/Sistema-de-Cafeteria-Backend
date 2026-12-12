@@ -1,4 +1,11 @@
-import { Injectable, NotFoundException, HttpException, HttpStatus, BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  HttpException,
+  HttpStatus,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { createHash } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -24,7 +31,7 @@ export class CuentaService {
     private cuentaRepository: Repository<Cuenta>,
     private cloudinaryService: CloudinaryService,
     private readonly dataSource: DataSource,
-  ) { }
+  ) {}
 
   async create(createCuentaDto: CreateCuentaDto) {
     const idPedido = Number(createCuentaDto.id_pedido);
@@ -43,7 +50,9 @@ export class CuentaService {
         relations: ['estado'],
       });
       if (!pedido || pedido.estado?.id === 3) {
-        throw new BadRequestException('No se pueden agregar cuentas a un pedido cerrado');
+        throw new BadRequestException(
+          'No se pueden agregar cuentas a un pedido cerrado',
+        );
       }
 
       const cuenta = manager.create(Cuenta, {
@@ -88,8 +97,14 @@ export class CuentaService {
     return cuenta;
   }
 
-  async update(id: number, updateCuentaDto: UpdateCuentaDto, idempotencyKey?: string) {
-    const requestHash = createHash('sha256').update(JSON.stringify(updateCuentaDto ?? {})).digest('hex');
+  async update(
+    id: number,
+    updateCuentaDto: UpdateCuentaDto,
+    idempotencyKey?: string,
+  ) {
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify(updateCuentaDto ?? {}))
+      .digest('hex');
     return this.dataSource.transaction(async (manager) => {
       const cuentaRef = await manager
         .createQueryBuilder(Cuenta, 'cuenta')
@@ -97,7 +112,8 @@ export class CuentaService {
         .where('cuenta.id = :id', { id })
         .andWhere('cuenta.D_E_L_E_T_E_D = false')
         .getRawOne<{ pedidoId: number | null }>();
-      if (!cuentaRef) throw new NotFoundException('Cuenta #' + id + ' no encontrada');
+      if (!cuentaRef)
+        throw new NotFoundException('Cuenta #' + id + ' no encontrada');
       if (cuentaRef.pedidoId) {
         const lockedPedido = await manager
           .createQueryBuilder(Pedido, 'pedido')
@@ -105,37 +121,72 @@ export class CuentaService {
           .where('pedido.id = :pedidoId', { pedidoId: cuentaRef.pedidoId })
           .andWhere('pedido.D_E_L_E_T_E_D = false')
           .getOne();
-        if (!lockedPedido) throw new NotFoundException('Pedido #' + cuentaRef.pedidoId + ' no encontrado');
+        if (!lockedPedido)
+          throw new NotFoundException(
+            'Pedido #' + cuentaRef.pedidoId + ' no encontrado',
+          );
       }
-      const locked = await manager.createQueryBuilder(Cuenta, 'cuenta')
+      const locked = await manager
+        .createQueryBuilder(Cuenta, 'cuenta')
         .setLock('pessimistic_write')
         .where('cuenta.id = :id', { id })
         .andWhere('cuenta.D_E_L_E_T_E_D = false')
         .getOne();
-      if (!locked) throw new NotFoundException('Cuenta #' + id + ' no encontrada');
+      if (!locked)
+        throw new NotFoundException('Cuenta #' + id + ' no encontrada');
 
-      const scopedKey = idempotencyKey && Number(updateCuentaDto.id_estado) === 3
-        ? `cuenta-pay:${id}:${String(idempotencyKey).slice(0, 180)}`
-        : null;
+      const scopedKey =
+        idempotencyKey && Number(updateCuentaDto.id_estado) === 3
+          ? `cuenta-pay:${id}:${String(idempotencyKey).slice(0, 180)}`
+          : null;
       if (scopedKey) {
         const existingKeyRows = await manager.query(
           'SELECT "response", "request_hash" FROM "idempotency_key" WHERE "key" = $1',
           [scopedKey],
         );
-        if (Array.isArray(existingKeyRows) && existingKeyRows.length > 0 && existingKeyRows[0]?.response) {
-          if (existingKeyRows[0].request_hash && existingKeyRows[0].request_hash !== requestHash) {
-            throw new ConflictException('La clave de idempotencia ya fue utilizada con un contenido distinto');
+        if (
+          Array.isArray(existingKeyRows) &&
+          existingKeyRows.length > 0 &&
+          existingKeyRows[0]?.response
+        ) {
+          if (
+            existingKeyRows[0].request_hash &&
+            existingKeyRows[0].request_hash !== requestHash
+          ) {
+            throw new ConflictException(
+              'La clave de idempotencia ya fue utilizada con un contenido distinto',
+            );
           }
           return existingKeyRows[0].response;
         }
       }
 
-      const cuenta = await manager.findOneOrFail(Cuenta, { where: { id }, relations: ['estado'] });
-      const financialFields = ['tipo_pago', 'monto_pagado', 'monto_cambio', 'monto_efectivo', 'monto_qr', 'comprobantes', 'total', 'id_estado'];
-      if (cuenta.estado?.id === 3 && financialFields.some(field => (updateCuentaDto as any)[field] !== undefined)) {
-        throw new BadRequestException('La cuenta ya fue pagada y no admite cambios financieros ni de comprobantes');
+      const cuenta = await manager.findOneOrFail(Cuenta, {
+        where: { id },
+        relations: ['estado'],
+      });
+      const financialFields = [
+        'tipo_pago',
+        'monto_pagado',
+        'monto_cambio',
+        'monto_efectivo',
+        'monto_qr',
+        'comprobantes',
+        'total',
+        'id_estado',
+      ];
+      if (
+        cuenta.estado?.id === 3 &&
+        financialFields.some(
+          (field) => (updateCuentaDto as any)[field] !== undefined,
+        )
+      ) {
+        throw new BadRequestException(
+          'La cuenta ya fue pagada y no admite cambios financieros ni de comprobantes',
+        );
       }
-      if (updateCuentaDto.nombre_cliente) cuenta.nombre_cliente = updateCuentaDto.nombre_cliente;
+      if (updateCuentaDto.nombre_cliente)
+        cuenta.nombre_cliente = updateCuentaDto.nombre_cliente;
       if (updateCuentaDto.id_estado) {
         cuenta.estado = { id: Number(updateCuentaDto.id_estado) } as any;
       }
@@ -159,13 +210,25 @@ export class CuentaService {
       }
 
       if (Number(updateCuentaDto.id_estado) === 3) {
-        if (!['Efectivo', 'QR', 'Mixto', 'Tarjeta'].includes(cuenta.tipo_pago || '')) throw new BadRequestException('Tipo de pago inválido');
+        if (
+          !['Efectivo', 'QR', 'Mixto', 'Tarjeta'].includes(
+            cuenta.tipo_pago || '',
+          )
+        )
+          throw new BadRequestException('Tipo de pago inválido');
         const cents = (value: unknown) => Math.round(Number(value || 0) * 100);
         const totalCents = cents(cuenta.total);
         if (cuenta.tipo_pago === 'Mixto') {
-          const efReceivedCents = cents(updateCuentaDto.monto_efectivo ?? cuenta.monto_efectivo);
+          const efReceivedCents = cents(
+            updateCuentaDto.monto_efectivo ?? cuenta.monto_efectivo,
+          );
           const qrCents = cents(updateCuentaDto.monto_qr ?? cuenta.monto_qr);
-          if (efReceivedCents < 0 || qrCents < 0 || qrCents > totalCents || efReceivedCents + qrCents < totalCents) {
+          if (
+            efReceivedCents < 0 ||
+            qrCents < 0 ||
+            qrCents > totalCents ||
+            efReceivedCents + qrCents < totalCents
+          ) {
             throw new BadRequestException('Montos de pago mixto inválidos');
           }
           const netEfCents = totalCents - qrCents;
@@ -176,8 +239,12 @@ export class CuentaService {
           cuenta.monto_pagado = totalReceivedCents / 100;
           cuenta.monto_cambio = cambioCents / 100;
         } else if (cuenta.tipo_pago === 'Efectivo') {
-          const paidCents = updateCuentaDto.monto_pagado !== undefined ? cents(updateCuentaDto.monto_pagado) : totalCents;
-          if (paidCents < totalCents) throw new BadRequestException('El monto pagado no cubre el total');
+          const paidCents =
+            updateCuentaDto.monto_pagado !== undefined
+              ? cents(updateCuentaDto.monto_pagado)
+              : totalCents;
+          if (paidCents < totalCents)
+            throw new BadRequestException('El monto pagado no cubre el total');
           cuenta.monto_pagado = paidCents / 100;
           cuenta.monto_cambio = (paidCents - totalCents) / 100;
           cuenta.monto_efectivo = totalCents / 100;
@@ -197,7 +264,10 @@ export class CuentaService {
       }
 
       await manager.save(cuenta);
-      const updatedCuenta = await manager.findOne(Cuenta, { where: { id, D_E_L_E_T_E_D: false }, relations: ['pedido', 'estado'] });
+      const updatedCuenta = await manager.findOne(Cuenta, {
+        where: { id, D_E_L_E_T_E_D: false },
+        relations: ['pedido', 'estado'],
+      });
       if (scopedKey && updatedCuenta) {
         await manager.query(
           'INSERT INTO "idempotency_key" ("key", "response", "request_hash") VALUES ($1, $2::jsonb, $3) ON CONFLICT ("key") DO NOTHING',
@@ -208,12 +278,18 @@ export class CuentaService {
     });
   }
 
-  async cobrarTodoPedido(idPedido: number, dto: CobrarTodoDto, idempotencyKey?: string) {
+  async cobrarTodoPedido(
+    idPedido: number,
+    dto: CobrarTodoDto,
+    idempotencyKey?: string,
+  ) {
     if (!['Efectivo', 'QR', 'Mixto', 'Tarjeta'].includes(dto.tipo_pago || '')) {
       throw new BadRequestException('Tipo de pago inválido');
     }
 
-    const requestHash = createHash('sha256').update(JSON.stringify(dto ?? {})).digest('hex');
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify(dto ?? {}))
+      .digest('hex');
     return this.dataSource.transaction(async (manager) => {
       const lockedPedido = await manager
         .createQueryBuilder(Pedido, 'pedido')
@@ -225,15 +301,26 @@ export class CuentaService {
         throw new NotFoundException(`Pedido #${idPedido} no encontrado`);
       }
 
-      const scopedKey = idempotencyKey ? `cobrar-todo:${idPedido}:${String(idempotencyKey).slice(0, 180)}` : null;
+      const scopedKey = idempotencyKey
+        ? `cobrar-todo:${idPedido}:${String(idempotencyKey).slice(0, 180)}`
+        : null;
       if (scopedKey) {
         const existingKeyRows = await manager.query(
           'SELECT "response", "request_hash" FROM "idempotency_key" WHERE "key" = $1',
           [scopedKey],
         );
-        if (Array.isArray(existingKeyRows) && existingKeyRows.length > 0 && existingKeyRows[0]?.response) {
-          if (existingKeyRows[0].request_hash && existingKeyRows[0].request_hash !== requestHash) {
-            throw new ConflictException('La clave de idempotencia ya fue utilizada con un contenido distinto');
+        if (
+          Array.isArray(existingKeyRows) &&
+          existingKeyRows.length > 0 &&
+          existingKeyRows[0]?.response
+        ) {
+          if (
+            existingKeyRows[0].request_hash &&
+            existingKeyRows[0].request_hash !== requestHash
+          ) {
+            throw new ConflictException(
+              'La clave de idempotencia ya fue utilizada con un contenido distinto',
+            );
           }
           return existingKeyRows[0].response;
         }
@@ -249,14 +336,24 @@ export class CuentaService {
         .getMany();
 
       if (cuentasPendientes.length === 0) {
-        throw new BadRequestException('No hay cuentas pendientes de cobro para este pedido');
+        throw new BadRequestException(
+          'No hay cuentas pendientes de cobro para este pedido',
+        );
       }
 
       const cents = (value: unknown) => Math.round(Number(value || 0) * 100);
-      const totalCents = cuentasPendientes.reduce((sum, c) => sum + cents(c.total), 0);
+      const totalCents = cuentasPendientes.reduce(
+        (sum, c) => sum + cents(c.total),
+        0,
+      );
 
-      if (dto.expected_total !== undefined && cents(dto.expected_total) !== totalCents) {
-        throw new ConflictException('El total de las cuentas cambió. Recargue antes de cobrar.');
+      if (
+        dto.expected_total !== undefined &&
+        cents(dto.expected_total) !== totalCents
+      ) {
+        throw new ConflictException(
+          'El total de las cuentas cambió. Recargue antes de cobrar.',
+        );
       }
 
       let remQrCents = 0;
@@ -265,13 +362,19 @@ export class CuentaService {
       if (dto.tipo_pago === 'Mixto') {
         const efCents = cents(dto.monto_efectivo);
         const qrCents = cents(dto.monto_qr);
-        if (efCents < 0 || qrCents < 0 || qrCents > totalCents || efCents + qrCents < totalCents) {
+        if (
+          efCents < 0 ||
+          qrCents < 0 ||
+          qrCents > totalCents ||
+          efCents + qrCents < totalCents
+        ) {
           throw new BadRequestException('Montos de pago mixto inválidos');
         }
         remQrCents = qrCents;
         cambioCents = efCents + qrCents - totalCents;
       } else if (dto.tipo_pago === 'Efectivo') {
-        const paidCents = dto.monto_pagado !== undefined ? cents(dto.monto_pagado) : totalCents;
+        const paidCents =
+          dto.monto_pagado !== undefined ? cents(dto.monto_pagado) : totalCents;
         if (paidCents < totalCents) {
           throw new BadRequestException('El monto pagado no cubre el total');
         }
@@ -298,12 +401,14 @@ export class CuentaService {
           cuenta.monto_qr = cQrCents / 100;
           cuenta.monto_efectivo = cEfCents / 100;
           cuenta.monto_cambio = isLast ? cambioCents / 100 : 0;
-          cuenta.monto_pagado = (cTotalCents + (isLast ? cambioCents : 0)) / 100;
+          cuenta.monto_pagado =
+            (cTotalCents + (isLast ? cambioCents : 0)) / 100;
         } else if (dto.tipo_pago === 'Efectivo') {
           cuenta.monto_efectivo = cTotalCents / 100;
           cuenta.monto_qr = 0;
           cuenta.monto_cambio = isLast ? cambioCents / 100 : 0;
-          cuenta.monto_pagado = (cTotalCents + (isLast ? cambioCents : 0)) / 100;
+          cuenta.monto_pagado =
+            (cTotalCents + (isLast ? cambioCents : 0)) / 100;
         } else if (dto.tipo_pago === 'QR') {
           cuenta.monto_qr = cTotalCents / 100;
           cuenta.monto_efectivo = 0;
@@ -350,11 +455,20 @@ export class CuentaService {
         .andWhere('cuenta.D_E_L_E_T_E_D = false')
         .getOne();
       if (!locked) throw new NotFoundException(`Cuenta #${id} no encontrada`);
-      const cuenta = await manager.findOneOrFail(Cuenta, { where: { id }, relations: ['estado'] });
+      const cuenta = await manager.findOneOrFail(Cuenta, {
+        where: { id },
+        relations: ['estado'],
+      });
       if (cuenta.estado?.id === 3) {
-        throw new BadRequestException('No se puede eliminar una cuenta ya pagada');
+        throw new BadRequestException(
+          'No se puede eliminar una cuenta ya pagada',
+        );
       }
-      await manager.update(DetallePedido, { cuenta: { id }, D_E_L_E_T_E_D: false } as any, { D_E_L_E_T_E_D: true });
+      await manager.update(
+        DetallePedido,
+        { cuenta: { id }, D_E_L_E_T_E_D: false } as any,
+        { D_E_L_E_T_E_D: true },
+      );
       cuenta.D_E_L_E_T_E_D = true;
       await manager.save(cuenta);
       return { message: `Cuenta #${id} eliminada` };
@@ -363,15 +477,23 @@ export class CuentaService {
 
   // ---- Lógica para Gestión del QR Oficial de Pagos (Cloudinary) ----
 
-  async uploadQRToCloudinary(file: Express.Multer.File): Promise<{ message: string; url: string }> {
+  async uploadQRToCloudinary(
+    file: Express.Multer.File,
+  ): Promise<{ message: string; url: string }> {
     if (!file) {
-      throw new HttpException('No se subió ningún archivo', HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        'No se subió ningún archivo',
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     const previousPublicId = currentQrPublicId;
 
     // 1. Subir el nuevo QR primero; si falla, el QR vigente sigue intacto
-    const url = await this.cloudinaryService.uploadImage(file.buffer, QR_FOLDER);
+    const url = await this.cloudinaryService.uploadImage(
+      file.buffer,
+      QR_FOLDER,
+    );
     const publicId = this.cloudinaryService.extractPublicId(url);
 
     // 2. Confirmar la nueva referencia en memoria
@@ -380,7 +502,9 @@ export class CuentaService {
 
     // 3. Retirar el QR anterior solo después de confirmar el reemplazo
     if (previousPublicId && previousPublicId !== publicId) {
-      await this.cloudinaryService.deleteImage(previousPublicId).catch(() => { });
+      await this.cloudinaryService
+        .deleteImage(previousPublicId)
+        .catch(() => {});
     }
 
     return { message: 'QR actualizado con éxito', url };
@@ -390,7 +514,8 @@ export class CuentaService {
     if (!currentQrUrl) {
       currentQrUrl = await this.cloudinaryService.getLatestQRUrl();
       if (currentQrUrl) {
-        currentQrPublicId = this.cloudinaryService.extractPublicId(currentQrUrl);
+        currentQrPublicId =
+          this.cloudinaryService.extractPublicId(currentQrUrl);
       }
     }
 
@@ -403,9 +528,16 @@ export class CuentaService {
   }
 
   // Métodos de compatibilidad (ya no necesarios con Cloudinary, pero los mantenemos por si el controlador los llama)
-  clearAnteriorQR(): void { /* No-op: manejado en uploadQRToCloudinary */ }
-  saveQRFile(file: Express.Multer.File): Express.Multer.File { return file; }
-  processUploadedQR(_file: Express.Multer.File): { message: string; filename: string } {
+  clearAnteriorQR(): void {
+    /* No-op: manejado en uploadQRToCloudinary */
+  }
+  saveQRFile(file: Express.Multer.File): Express.Multer.File {
+    return file;
+  }
+  processUploadedQR(_file: Express.Multer.File): {
+    message: string;
+    filename: string;
+  } {
     return { message: 'QR procesado', filename: currentQrUrl || '' };
   }
 }

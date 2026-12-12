@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateProductoDto } from './dto/create-producto.dto';
@@ -14,16 +18,21 @@ export class ProductoService {
     @InjectRepository(Producto)
     private productoRepository: Repository<Producto>,
     private cloudinaryService: CloudinaryService,
-  ) { }
+  ) {}
 
-  async create(createProductoDto: CreateProductoDto, imagenes?: Express.Multer.File[]) {
+  async create(
+    createProductoDto: CreateProductoDto,
+    imagenes?: Express.Multer.File[],
+  ) {
     const imagePaths: string[] = [];
     const cleanupUploaded = async () => {
       if (imagePaths.length === 0) return;
       await Promise.allSettled(
-        imagePaths.map(url => {
+        imagePaths.map((url) => {
           const publicId = this.cloudinaryService.extractPublicId(url);
-          return publicId ? this.cloudinaryService.deleteImage(publicId) : Promise.resolve();
+          return publicId
+            ? this.cloudinaryService.deleteImage(publicId)
+            : Promise.resolve();
         }),
       );
     };
@@ -31,7 +40,10 @@ export class ProductoService {
     try {
       if (imagenes && imagenes.length > 0) {
         for (const img of imagenes) {
-          const uploadedUrl = await this.cloudinaryService.uploadImage(img.buffer, CLOUDINARY_FOLDER);
+          const uploadedUrl = await this.cloudinaryService.uploadImage(
+            img.buffer,
+            CLOUDINARY_FOLDER,
+          );
           imagePaths.push(uploadedUrl);
         }
       }
@@ -40,7 +52,9 @@ export class ProductoService {
         nombre: createProductoDto.nombre,
         precio: Number(createProductoDto.precio),
         descripcion: createProductoDto.descripcion,
-        disponible: createProductoDto.disponible === true || createProductoDto.disponible as any === 'true',
+        disponible:
+          createProductoDto.disponible === true ||
+          (createProductoDto.disponible as any) === 'true',
         imagePaths,
         categoria: { id: Number(createProductoDto.id_categoria) } as any,
       };
@@ -57,7 +71,11 @@ export class ProductoService {
     const qb = this.productoRepository
       .createQueryBuilder('producto')
       .leftJoinAndSelect('producto.categoria', 'categoria')
-      .leftJoin('detalle_pedido', 'dp', 'dp.id_producto = producto.id AND dp."D_E_L_E_T_E_D" = false')
+      .leftJoin(
+        'detalle_pedido',
+        'dp',
+        'dp.id_producto = producto.id AND dp."D_E_L_E_T_E_D" = false',
+      )
       .where('producto.D_E_L_E_T_E_D = :deleted', { deleted: false })
       .addSelect('COALESCE(SUM(dp.cantidad), 0)', 'total_solicitado')
       .groupBy('producto.id')
@@ -68,12 +86,12 @@ export class ProductoService {
     const { entities, raw } = await qb.getRawAndEntities();
 
     const countsMap = new Map<number, number>();
-    raw.forEach(r => {
+    raw.forEach((r) => {
       const pid = Number(r.producto_id || r.id);
       countsMap.set(pid, Number(r.total_solicitado || 0));
     });
 
-    return entities.map(producto => ({
+    return entities.map((producto) => ({
       ...producto,
       total_solicitado: countsMap.get(producto.id) || 0,
       categoria: producto.categoria
@@ -96,17 +114,27 @@ export class ProductoService {
     return producto;
   }
 
-  async update(id: number, updateProductoDto: UpdateProductoDto, imagenes?: Express.Multer.File[]) {
+  async update(
+    id: number,
+    updateProductoDto: UpdateProductoDto,
+    imagenes?: Express.Multer.File[],
+  ) {
     const producto = await this.findOne(id);
 
     if (updateProductoDto.nombre) producto.nombre = updateProductoDto.nombre;
-    if (updateProductoDto.precio !== undefined) producto.precio = Number(updateProductoDto.precio);
-    if (updateProductoDto.descripcion !== undefined) producto.descripcion = updateProductoDto.descripcion;
+    if (updateProductoDto.precio !== undefined)
+      producto.precio = Number(updateProductoDto.precio);
+    if (updateProductoDto.descripcion !== undefined)
+      producto.descripcion = updateProductoDto.descripcion;
     if (updateProductoDto.disponible !== undefined) {
-      producto.disponible = updateProductoDto.disponible === true || updateProductoDto.disponible as any === 'true';
+      producto.disponible =
+        updateProductoDto.disponible === true ||
+        (updateProductoDto.disponible as any) === 'true';
     }
     if (updateProductoDto.id_categoria) {
-      producto.categoria = { id: Number(updateProductoDto.id_categoria) } as any;
+      producto.categoria = {
+        id: Number(updateProductoDto.id_categoria),
+      } as any;
     }
 
     // Determinar las URLs existentes que se conservan y las que se retirarán tras guardar
@@ -117,13 +145,20 @@ export class ProductoService {
       try {
         urlsToKeep = JSON.parse(updateProductoDto.imagePaths);
       } catch {
-        throw new BadRequestException('imagePaths debe ser un JSON válido que contenga una lista de imágenes');
+        throw new BadRequestException(
+          'imagePaths debe ser un JSON válido que contenga una lista de imágenes',
+        );
       }
-      if (!Array.isArray(urlsToKeep) || !urlsToKeep.every((url): url is string => typeof url === 'string')) {
-        throw new BadRequestException('imagePaths debe ser una lista de cadenas');
+      if (
+        !Array.isArray(urlsToKeep) ||
+        !urlsToKeep.every((url): url is string => typeof url === 'string')
+      ) {
+        throw new BadRequestException(
+          'imagePaths debe ser una lista de cadenas',
+        );
       }
 
-      removedUrls = keptPaths.filter(url => !urlsToKeep.includes(url));
+      removedUrls = keptPaths.filter((url) => !urlsToKeep.includes(url));
       keptPaths = urlsToKeep;
     }
 
@@ -132,15 +167,20 @@ export class ProductoService {
     if (imagenes && imagenes.length > 0) {
       try {
         for (const img of imagenes) {
-          const uploadedUrl = await this.cloudinaryService.uploadImage(img.buffer, CLOUDINARY_FOLDER);
+          const uploadedUrl = await this.cloudinaryService.uploadImage(
+            img.buffer,
+            CLOUDINARY_FOLDER,
+          );
           newPaths.push(uploadedUrl);
         }
       } catch (err) {
         // Limpiar solo las recién subidas si falla alguna subida; las antiguas siguen intactas
         await Promise.allSettled(
-          newPaths.map(url => {
+          newPaths.map((url) => {
             const publicId = this.cloudinaryService.extractPublicId(url);
-            return publicId ? this.cloudinaryService.deleteImage(publicId) : Promise.resolve();
+            return publicId
+              ? this.cloudinaryService.deleteImage(publicId)
+              : Promise.resolve();
           }),
         );
         throw err;
@@ -153,9 +193,11 @@ export class ProductoService {
       await this.productoRepository.save(producto);
     } catch (err) {
       await Promise.allSettled(
-        newPaths.map(url => {
+        newPaths.map((url) => {
           const publicId = this.cloudinaryService.extractPublicId(url);
-          return publicId ? this.cloudinaryService.deleteImage(publicId) : Promise.resolve();
+          return publicId
+            ? this.cloudinaryService.deleteImage(publicId)
+            : Promise.resolve();
         }),
       );
       throw err;
@@ -164,9 +206,11 @@ export class ProductoService {
     // 3. Eliminar de Cloudinary las imágenes retiradas SOLO después de confirmar el guardado
     if (removedUrls.length > 0) {
       await Promise.allSettled(
-        removedUrls.map(url => {
+        removedUrls.map((url) => {
           const publicId = this.cloudinaryService.extractPublicId(url);
-          return publicId ? this.cloudinaryService.deleteImage(publicId) : Promise.resolve();
+          return publicId
+            ? this.cloudinaryService.deleteImage(publicId)
+            : Promise.resolve();
         }),
       );
     }
@@ -181,13 +225,13 @@ export class ProductoService {
       throw new BadRequestException('La imagen no pertenece a este producto');
     }
 
-    producto.imagePaths = producto.imagePaths.filter(url => url !== imageUrl);
+    producto.imagePaths = producto.imagePaths.filter((url) => url !== imageUrl);
     await this.productoRepository.save(producto);
 
     // Eliminar de Cloudinary solo después de confirmar el guardado en BD
     const publicId = this.cloudinaryService.extractPublicId(imageUrl);
     if (publicId) {
-      await this.cloudinaryService.deleteImage(publicId).catch(() => { });
+      await this.cloudinaryService.deleteImage(publicId).catch(() => {});
     }
 
     return this.findOne(id);

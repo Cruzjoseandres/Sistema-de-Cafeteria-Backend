@@ -20,7 +20,7 @@ import { Producto } from './entities/producto.entity';
           'image/gif',
           'image/webp',
           'image/bmp',
-          'image/svg+xml'
+          'image/svg+xml',
         ];
 
         if (allowedMimeTypes.includes(file.mimetype)) {
@@ -37,5 +37,4 @@ import { Producto } from './entities/producto.entity';
   controllers: [ProductoController],
   providers: [ProductoService],
 })
-export class ProductoModule { }
-
+export class ProductoModule {}

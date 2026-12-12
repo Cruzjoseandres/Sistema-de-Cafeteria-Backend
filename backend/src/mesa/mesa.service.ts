@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, OnModuleInit, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateMesaDto } from './dto/create-mesa.dto';
@@ -12,7 +17,7 @@ export class MesaService implements OnModuleInit {
   constructor(
     @InjectRepository(Mesa)
     private mesaRepository: Repository<Mesa>,
-  ) { }
+  ) {}
 
   async onModuleInit() {
     await this.ensureMesaParaLlevar();
@@ -30,13 +35,19 @@ export class MesaService implements OnModuleInit {
         es_juntada: true,
         estado: { id: 1 } as any,
       });
-      try { await this.mesaRepository.save(mesaParaLlevar); } catch (error: any) {
+      try {
+        await this.mesaRepository.save(mesaParaLlevar);
+      } catch (error: any) {
         if (error?.code === '23503') {
-          this.logger.warn('Omitiendo creación inicial de mesa PARA LLEVAR: estado #1 aún no existe en la BD.');
+          this.logger.warn(
+            'Omitiendo creación inicial de mesa PARA LLEVAR: estado #1 aún no existe en la BD.',
+          );
           return;
         }
         // Another application instance may have inserted the unique active row.
-        const raced = await this.mesaRepository.findOne({ where: { numero: 0, D_E_L_E_T_E_D: false } });
+        const raced = await this.mesaRepository.findOne({
+          where: { numero: 0, D_E_L_E_T_E_D: false },
+        });
         if (!raced) throw error;
       }
     }
@@ -48,7 +59,9 @@ export class MesaService implements OnModuleInit {
       capacidad: createMesaDto.capacidad,
       descripcion: createMesaDto.descripcion,
       es_juntada: createMesaDto.es_juntada || false,
-      estado: createMesaDto.id_estado ? { id: createMesaDto.id_estado } as any : undefined,
+      estado: createMesaDto.id_estado
+        ? ({ id: createMesaDto.id_estado } as any)
+        : undefined,
     });
     const saved = await this.mesaRepository.save(mesa);
     return this.findOne(saved.id);
@@ -76,9 +89,12 @@ export class MesaService implements OnModuleInit {
   async update(id: number, updateMesaDto: UpdateMesaDto) {
     const mesa = await this.findOne(id);
     if (updateMesaDto.numero !== undefined) mesa.numero = updateMesaDto.numero;
-    if (updateMesaDto.capacidad !== undefined) mesa.capacidad = updateMesaDto.capacidad;
-    if (updateMesaDto.descripcion !== undefined) mesa.descripcion = updateMesaDto.descripcion;
-    if (updateMesaDto.es_juntada !== undefined) mesa.es_juntada = updateMesaDto.es_juntada;
+    if (updateMesaDto.capacidad !== undefined)
+      mesa.capacidad = updateMesaDto.capacidad;
+    if (updateMesaDto.descripcion !== undefined)
+      mesa.descripcion = updateMesaDto.descripcion;
+    if (updateMesaDto.es_juntada !== undefined)
+      mesa.es_juntada = updateMesaDto.es_juntada;
     if (updateMesaDto.id_estado) {
       mesa.estado = { id: updateMesaDto.id_estado } as any;
     }

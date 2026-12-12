@@ -10,7 +10,7 @@ export class PersonaService {
   constructor(
     @InjectRepository(Persona)
     private personaRepository: Repository<Persona>,
-  ) { }
+  ) {}
 
   async create(createPersonaDto: CreatePersonaDto) {
     const persona = this.personaRepository.create({
@@ -43,8 +43,10 @@ export class PersonaService {
     const persona = await this.findOne(id);
     if (updatePersonaDto.nombre) persona.nombre = updatePersonaDto.nombre;
     if (updatePersonaDto.apellido) persona.apellido = updatePersonaDto.apellido;
-    if (updatePersonaDto.telefono !== undefined) persona.telefono = updatePersonaDto.telefono;
-    if (updatePersonaDto.email !== undefined) persona.email = updatePersonaDto.email;
+    if (updatePersonaDto.telefono !== undefined)
+      persona.telefono = updatePersonaDto.telefono;
+    if (updatePersonaDto.email !== undefined)
+      persona.email = updatePersonaDto.email;
     return this.personaRepository.save(persona);
   }
 

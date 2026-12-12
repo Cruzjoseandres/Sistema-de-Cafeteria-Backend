@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { Cron } from '@nestjs/schedule';
 import { v2 as cloudinary } from 'cloudinary';
 import { ConfigService } from '@nestjs/config';
 
@@ -34,7 +34,9 @@ export class PdfCleanupService {
       let nextCursor: string | undefined;
       do {
         const result = await cloudinary.search
-          .expression(`folder:cafeteria_pedidos AND resource_type:image AND format:pdf AND uploaded_at<${thirtyDaysAgo}`)
+          .expression(
+            `folder:cafeteria_pedidos AND resource_type:image AND format:pdf AND uploaded_at<${thirtyDaysAgo}`,
+          )
           .max_results(100)
           .next_cursor(nextCursor)
           .execute();
@@ -51,7 +53,9 @@ export class PdfCleanupService {
 
       // Eliminar en lotes para no saturar la API
       const publicIds = resources.map((r: any) => r.public_id);
-      await cloudinary.api.delete_resources(publicIds, { resource_type: 'image' });
+      await cloudinary.api.delete_resources(publicIds, {
+        resource_type: 'image',
+      });
 
       this.logger.log(`✅ ${publicIds.length} PDFs eliminados correctamente.`);
     } catch (error) {

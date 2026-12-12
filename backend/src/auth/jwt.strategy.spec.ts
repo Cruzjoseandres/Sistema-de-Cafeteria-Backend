@@ -27,8 +27,16 @@ describe('JwtStrategy', () => {
       estado: { nombre: 'Activo', D_E_L_E_T_E_D: false },
     });
 
-    const result = await strategy.validate({ sub: 7, username: 'admin1', rol: 'ADMINISTRADOR' });
-    expect(result).toEqual({ userId: 7, username: 'admin1', rol: 'ADMINISTRADOR' });
+    const result = await strategy.validate({
+      sub: 7,
+      username: 'admin1',
+      rol: 'ADMINISTRADOR',
+    });
+    expect(result).toEqual({
+      userId: 7,
+      username: 'admin1',
+      rol: 'ADMINISTRADOR',
+    });
   });
 
   it('rejects an already-open session immediately when the user is blocked/inactive', async () => {

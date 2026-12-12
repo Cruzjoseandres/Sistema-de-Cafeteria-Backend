@@ -14,8 +14,25 @@ describe('CsrfGuard', () => {
     }) as unknown as ExecutionContext;
 
   it('allows GET requests and non-cookie Bearer requests', () => {
-    expect(guard.canActivate(makeCtx({ method: 'GET', originalUrl: '/pedido', cookies: { cafeteria_token: 'jwt' } }))).toBe(true);
-    expect(guard.canActivate(makeCtx({ method: 'POST', originalUrl: '/pedido', cookies: {}, headers: {} }))).toBe(true);
+    expect(
+      guard.canActivate(
+        makeCtx({
+          method: 'GET',
+          originalUrl: '/pedido',
+          cookies: { cafeteria_token: 'jwt' },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      guard.canActivate(
+        makeCtx({
+          method: 'POST',
+          originalUrl: '/pedido',
+          cookies: {},
+          headers: {},
+        }),
+      ),
+    ).toBe(true);
   });
 
   it('rejects cookie-authenticated mutations when CSRF header is missing or mismatched', () => {
@@ -48,7 +65,10 @@ describe('CsrfGuard', () => {
         makeCtx({
           method: 'POST',
           originalUrl: '/pedido',
-          cookies: { cafeteria_token: 'jwt', cafeteria_csrf: 'secret-csrf-123' },
+          cookies: {
+            cafeteria_token: 'jwt',
+            cafeteria_csrf: 'secret-csrf-123',
+          },
           headers: { 'x-csrf-token': 'secret-csrf-123' },
         }),
       ),

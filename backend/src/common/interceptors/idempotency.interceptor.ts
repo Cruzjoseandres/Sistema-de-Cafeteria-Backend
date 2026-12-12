@@ -44,8 +44,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const method = req.method.toUpperCase();
-    const contentType = String(req.headers?.['content-type'] ?? '').toLowerCase();
-    if ((req.originalUrl || req.url || '').startsWith('/auth/') || contentType.includes('multipart/form-data')) {
+    const contentType = String(
+      req.headers?.['content-type'] ?? '',
+    ).toLowerCase();
+    if (
+      (req.originalUrl || req.url || '').startsWith('/auth/') ||
+      contentType.includes('multipart/form-data')
+    ) {
       return next.handle();
     }
     // Métodos seguros (lectura) no requieren idempotencia
@@ -72,9 +77,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     const now = Date.now();
     for (const [key, record] of IdempotencyInterceptor.store.entries()) {
-      if (now - record.timestamp > IdempotencyInterceptor.TTL_MS) IdempotencyInterceptor.store.delete(key);
+      if (now - record.timestamp > IdempotencyInterceptor.TTL_MS)
+        IdempotencyInterceptor.store.delete(key);
     }
-    while (IdempotencyInterceptor.store.size >= IdempotencyInterceptor.MAX_ENTRIES) {
+    while (
+      IdempotencyInterceptor.store.size >= IdempotencyInterceptor.MAX_ENTRIES
+    ) {
       const oldestKey = IdempotencyInterceptor.store.keys().next().value;
       if (oldestKey === undefined) break;
       IdempotencyInterceptor.store.delete(oldestKey);
@@ -82,7 +90,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const existing = IdempotencyInterceptor.store.get(idempotencyKey);
 
     if (existing) {
-      const isExpired = now - existing.timestamp > IdempotencyInterceptor.TTL_MS;
+      const isExpired =
+        now - existing.timestamp > IdempotencyInterceptor.TTL_MS;
 
       if (!isExpired) {
         if (existing.requestHash !== requestHash) {

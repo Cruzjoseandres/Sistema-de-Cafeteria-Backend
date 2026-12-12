@@ -1,4 +1,13 @@
-import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete  } from '@nestjs/common';
+import {
+  ParseIntPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+} from '@nestjs/common';
 import { EstadoService } from './estado.service';
 import { CreateEstadoDto } from './dto/create-estado.dto';
 import { UpdateEstadoDto } from './dto/update-estado.dto';
@@ -25,7 +34,10 @@ export class EstadoController {
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() updateEstadoDto: UpdateEstadoDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateEstadoDto: UpdateEstadoDto,
+  ) {
     return this.estadoService.update(id, updateEstadoDto);
   }
 

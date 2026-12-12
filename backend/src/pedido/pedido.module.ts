@@ -13,4 +13,4 @@ import { Mesa } from '../mesa/entities/mesa.entity';
   providers: [PedidoService],
   exports: [PedidoService],
 })
-export class PedidoModule { }
+export class PedidoModule {}

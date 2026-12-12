@@ -26,23 +26,41 @@ describe('IdempotencyInterceptor', () => {
 
   it('replays identical payload and throws ConflictException on changed payload with same key', async () => {
     const first = await lastValueFrom(
-      interceptor.intercept(makeContext({ newCuentas: [{ tempId: -1, nombre_cliente: 'A' }] }, 'k-same'), {
-        handle: () => of({ ok: true, id: 10 }),
-      }),
+      interceptor.intercept(
+        makeContext(
+          { newCuentas: [{ tempId: -1, nombre_cliente: 'A' }] },
+          'k-same',
+        ),
+        {
+          handle: () => of({ ok: true, id: 10 }),
+        },
+      ),
     );
     expect(first).toEqual({ ok: true, id: 10 });
 
     const replay = await lastValueFrom(
-      interceptor.intercept(makeContext({ newCuentas: [{ tempId: -1, nombre_cliente: 'A' }] }, 'k-same'), {
-        handle: () => of({ ok: true, id: 99 }),
-      }),
+      interceptor.intercept(
+        makeContext(
+          { newCuentas: [{ tempId: -1, nombre_cliente: 'A' }] },
+          'k-same',
+        ),
+        {
+          handle: () => of({ ok: true, id: 99 }),
+        },
+      ),
     );
     expect(replay).toEqual({ ok: true, id: 10 });
 
     expect(() =>
-      interceptor.intercept(makeContext({ newCuentas: [{ tempId: -1, nombre_cliente: 'B' }] }, 'k-same'), {
-        handle: () => of({ ok: true, id: 99 }),
-      }),
+      interceptor.intercept(
+        makeContext(
+          { newCuentas: [{ tempId: -1, nombre_cliente: 'B' }] },
+          'k-same',
+        ),
+        {
+          handle: () => of({ ok: true, id: 99 }),
+        },
+      ),
     ).toThrow(ConflictException);
   });
 });

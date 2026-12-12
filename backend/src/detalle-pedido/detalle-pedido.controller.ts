@@ -1,4 +1,15 @@
-import { ParseArrayPipe, ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import {
+  ParseArrayPipe,
+  ParseIntPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { DetallePedidoService } from './detalle-pedido.service';
 import { CreateDetallePedidoDto } from './dto/create-detalle-pedido.dto';
 import { UpdateDetallePedidoDto } from './dto/update-detalle-pedido.dto';
@@ -10,7 +21,7 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('detalle-pedido')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class DetallePedidoController {
-  constructor(private readonly detallePedidoService: DetallePedidoService) { }
+  constructor(private readonly detallePedidoService: DetallePedidoService) {}
 
   @Post()
   @Roles('ADMINISTRADOR', 'MESERO')
@@ -21,12 +32,15 @@ export class DetallePedidoController {
   @Post('bulk')
   @Roles('ADMINISTRADOR', 'MESERO')
   async createBulk(
-    @Body(new ParseArrayPipe({ items: CreateDetallePedidoDto, whitelist: true }))
+    @Body(
+      new ParseArrayPipe({ items: CreateDetallePedidoDto, whitelist: true }),
+    )
     createDetallePedidoDtoArray: CreateDetallePedidoDto[],
   ) {
-    return await this.detallePedidoService.createBulk(createDetallePedidoDtoArray);
+    return await this.detallePedidoService.createBulk(
+      createDetallePedidoDtoArray,
+    );
   }
-
 
   @Get()
   @Roles('ADMINISTRADOR', 'MESERO')
@@ -57,7 +71,10 @@ export class DetallePedidoController {
 
   @Patch(':id')
   @Roles('ADMINISTRADOR', 'MESERO')
-  async update(@Param('id', ParseIntPipe) id: number, @Body() updateDetallePedidoDto: UpdateDetallePedidoDto) {
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateDetallePedidoDto: UpdateDetallePedidoDto,
+  ) {
     return await this.detallePedidoService.update(id, updateDetallePedidoDto);
   }
 

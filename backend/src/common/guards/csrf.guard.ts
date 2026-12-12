@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { timingSafeEqual } from 'crypto';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -14,7 +19,11 @@ export class CsrfGuard implements CanActivate {
     if (SAFE_METHODS.has(method)) return true;
 
     const path = String(req.originalUrl || req.url || '').split('?')[0];
-    if (EXEMPT_PATHS.some((exempt) => path === exempt || path.startsWith(`${exempt}/`))) {
+    if (
+      EXEMPT_PATHS.some(
+        (exempt) => path === exempt || path.startsWith(`${exempt}/`),
+      )
+    ) {
       return true;
     }
 

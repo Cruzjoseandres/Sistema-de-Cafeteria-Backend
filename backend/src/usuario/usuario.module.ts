@@ -11,4 +11,4 @@ import { Persona } from '../persona/entities/persona.entity';
   providers: [UsuarioService],
   exports: [UsuarioService],
 })
-export class UsuarioModule { }
+export class UsuarioModule {}

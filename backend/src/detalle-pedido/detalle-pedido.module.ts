@@ -7,11 +7,8 @@ import { Producto } from '../producto/entities/producto.entity';
 import { CuentaModule } from '../cuenta/cuenta.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([DetallePedido, Producto]),
-    CuentaModule,
-  ],
+  imports: [TypeOrmModule.forFeature([DetallePedido, Producto]), CuentaModule],
   controllers: [DetallePedidoController],
   providers: [DetallePedidoService],
 })
-export class DetallePedidoModule { }
+export class DetallePedidoModule {}

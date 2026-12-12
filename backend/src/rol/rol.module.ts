@@ -10,4 +10,4 @@ import { Rol } from './entities/rol.entity';
   providers: [RolService],
   exports: [RolService],
 })
-export class RolModule { }
+export class RolModule {}

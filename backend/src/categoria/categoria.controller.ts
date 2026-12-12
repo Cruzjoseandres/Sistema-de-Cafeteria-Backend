@@ -1,4 +1,14 @@
-import { ParseIntPipe, Controller, Get, Post, Body, Patch, Param, Delete, UseGuards  } from '@nestjs/common';
+import {
+  ParseIntPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { CategoriaService } from './categoria.service';
 import { CreateCategoriaDto } from './dto/create-categoria.dto';
 import { UpdateCategoriaDto } from './dto/update-categoria.dto';
@@ -9,7 +19,7 @@ import { Roles } from '../auth/roles.decorator';
 @Controller('categoria')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CategoriaController {
-  constructor(private readonly categoriaService: CategoriaService) { }
+  constructor(private readonly categoriaService: CategoriaService) {}
 
   @Post()
   @Roles('ADMINISTRADOR')
@@ -31,7 +41,10 @@ export class CategoriaController {
 
   @Patch(':id')
   @Roles('ADMINISTRADOR')
-  async update(@Param('id', ParseIntPipe) id: number, @Body() updateCategoriaDto: UpdateCategoriaDto) {
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateCategoriaDto: UpdateCategoriaDto,
+  ) {
     return await this.categoriaService.update(id, updateCategoriaDto);
   }
 
