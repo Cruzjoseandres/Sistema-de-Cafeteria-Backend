@@ -8,7 +8,7 @@ import './PedidoView.css';
 const PedidoView = () => {
     const {
         pedido, cuentas, detallesPorCuenta, productos, productosFiltrados, categorias, totalPedido,
-        mesas, handleChangeMesa,
+        mesas, occupiedMesaIds, handleChangeMesa,
         viewMode, getClasificacionDetalle,
         loading, error, saving,
         hasUnsavedChanges, handleGuardarCambios, handleCancelarCambios,
@@ -295,7 +295,7 @@ const PedidoView = () => {
             <ConfirmModal show={confirm.show} message={confirm.message} onConfirm={confirm.onConfirm} confirmText={confirm.confirmText} confirmVariant={confirm.confirmVariant} />
 
             {/* HEADER */}
-            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 fade-in gap-3">
+            <div className="pedido-view-header d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
                 <div className="d-flex align-items-center gap-3">
                     <button type="button" onClick={navigateBack} className="admin-back-btn" title="Volver a mesas">
                         <span className="material-symbols-outlined">arrow_back</span>
@@ -323,7 +323,7 @@ const PedidoView = () => {
                                         </span>
                                     </Dropdown.Toggle>
 
-                                    <Dropdown.Menu className="shadow-lg border-0 rounded-3 p-2 custom-table-dropdown-menu" style={{ maxHeight: '380px', overflowY: 'auto', minWidth: '290px' }}>
+                                    <Dropdown.Menu className="shadow-lg border-0 rounded-3 p-2 custom-table-dropdown-menu" style={{ maxHeight: '380px', overflowY: 'auto', minWidth: '320px' }}>
                                         <Dropdown.Header className="text-uppercase fw-bold text-muted px-2 py-1" style={{ fontSize: '0.75rem', letterSpacing: '0.5px' }}>
                                             Seleccionar Ubicación / Mesa
                                         </Dropdown.Header>
@@ -347,26 +347,28 @@ const PedidoView = () => {
                                         {mesas && mesas.map((m) => {
                                             const isParaLlevarMesa = m.numero === 0 || m.descripcion?.toUpperCase() === 'PARA LLEVAR';
                                             const isSelected = pedido.mesa?.id === m.id;
-                                            const estadoName = m.estado?.nombre || 'DISPONIBLE';
-                                            const badgeBg = estadoName === 'DISPONIBLE' ? 'success' : estadoName === 'OCUPADA' ? 'danger' : 'warning';
+                                            const isOccupiedByOther = !isParaLlevarMesa && !m.es_juntada && occupiedMesaIds?.has(m.id);
+                                            const estadoName = isSelected ? 'ACTUAL' : isOccupiedByOther ? 'OCUPADA' : 'DISPONIBLE';
+                                            const badgeBg = isSelected ? 'primary' : isOccupiedByOther ? 'danger' : 'success';
 
                                             return (
                                                 <Dropdown.Item
                                                     key={m.id}
-                                                    onClick={() => handleChangeMesa(m.id)}
-                                                    className={`d-flex align-items-center gap-3 p-2 rounded mb-1 custom-table-dropdown-item ${isSelected ? 'bg-primary bg-opacity-10 text-primary fw-bold' : ''}`}
+                                                    disabled={isOccupiedByOther}
+                                                    onClick={() => !isOccupiedByOther && handleChangeMesa(m.id)}
+                                                    className={`d-flex align-items-center gap-3 p-2 rounded mb-1 custom-table-dropdown-item ${isSelected ? 'bg-primary bg-opacity-10 text-primary fw-bold' : ''} ${isOccupiedByOther ? 'opacity-50' : ''}`}
                                                 >
-                                                    <div className={`p-2 rounded d-flex align-items-center justify-content-center ${isParaLlevarMesa ? 'bg-primary text-white shadow-sm' : m.es_juntada ? 'bg-info text-white' : 'bg-light text-dark border'}`}>
+                                                    <div className={`p-2 rounded flex-shrink-0 d-flex align-items-center justify-content-center ${isParaLlevarMesa ? 'bg-primary text-white shadow-sm' : m.es_juntada ? 'bg-info text-white' : isOccupiedByOther ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25' : 'bg-light text-dark border'}`}>
                                                         <span className="material-symbols-outlined fs-5">
                                                             {isParaLlevarMesa ? 'takeout_dining' : m.es_juntada ? 'groups' : 'table_restaurant'}
                                                         </span>
                                                     </div>
-                                                    <div className="d-flex flex-column flex-grow-1">
-                                                        <div className="d-flex align-items-center justify-content-between">
-                                                            <span className="fw-semibold">
+                                                    <div className="d-flex flex-column flex-grow-1" style={{ minWidth: 0 }}>
+                                                        <div className="d-flex align-items-center justify-content-between gap-2">
+                                                            <span className="fw-semibold text-truncate">
                                                                 {isParaLlevarMesa ? 'Mesa 0 — Para Llevar' : m.es_juntada ? `Mesa Juntada` : `Mesa ${m.numero}`}
                                                             </span>
-                                                            <span className={`badge bg-${isParaLlevarMesa ? 'primary' : badgeBg} bg-opacity-75`} style={{ fontSize: '0.7rem' }}>
+                                                            <span className={`badge flex-shrink-0 bg-${isParaLlevarMesa ? 'primary' : badgeBg} bg-opacity-75`} style={{ fontSize: '0.7rem' }}>
                                                                 {isParaLlevarMesa ? 'Mostrador' : estadoName}
                                                             </span>
                                                         </div>
@@ -374,7 +376,7 @@ const PedidoView = () => {
                                                             {isParaLlevarMesa ? 'Para pedidos de retiro o delivery' : `Capacidad: ${m.capacidad} personas`}
                                                         </small>
                                                     </div>
-                                                    {isSelected && <span className="material-symbols-outlined text-primary ms-2 fs-5">check_circle</span>}
+                                                    {isSelected && <span className="material-symbols-outlined text-primary ms-1 flex-shrink-0 fs-5">check_circle</span>}
                                                 </Dropdown.Item>
                                             );
                                         })}

@@ -156,10 +156,23 @@
     vertical-align: middle;
 }
 
+/* Header con stacking context superior para que el dropdown de mesas quede siempre por encima de las cuentas */
+.pedido-view-header {
+    position: relative;
+    z-index: 1060;
+}
+
 .custom-table-dropdown-menu {
     border: 1px solid rgba(0,0,0,0.08) !important;
     background: #fff;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15) !important;
+    z-index: 1070 !important;
+}
+
+.custom-table-dropdown-item.disabled,
+.custom-table-dropdown-item:disabled {
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 .custom-table-dropdown-item {

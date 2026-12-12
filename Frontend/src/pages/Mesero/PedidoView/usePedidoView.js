@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { getPedidoById, updatePedido, deletePedido, generateWhatsAppPdf, syncPedidoDraft } from '../../../../services/PedidoService';
+import { getPedidoById, getAllPedidos, updatePedido, deletePedido, generateWhatsAppPdf, syncPedidoDraft } from '../../../../services/PedidoService';
 import { getCuentasByPedido, updateCuenta, cobrarTodoPedido, getQRUrl } from '../../../../services/CuentaService';
 import { getDetallesByCuenta, bulkUpdateEntrega } from '../../../../services/DetallePedidoService';
 import { getAllProductos } from '../../../../services/ProductoService';
@@ -48,6 +48,7 @@ export const usePedidoView = () => {
     const [productos, setProductos] = useState([]);
     const [categorias, setCategorias] = useState([]);
     const [mesas, setMesas] = useState([]);
+    const [occupiedMesaIds, setOccupiedMesaIds] = useState(new Set());
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -82,19 +83,35 @@ export const usePedidoView = () => {
 
     const { toast, confirm, showSuccess, showError, hideToast, showConfirm } = useNotification();
 
+    const computeOccupiedMesas = (pedidosList, currentPedidoId) => {
+        const occupied = new Set();
+        (pedidosList || []).forEach((p) => {
+            const isActive = p?.estado?.id === 1 || p?.estado?.nombre === 'ACTIVO';
+            const mesa = p?.mesa;
+            if (!isActive || !mesa || p.id === currentPedidoId) return;
+            const isParaLlevar = mesa.numero === 0 || mesa.descripcion?.toUpperCase() === 'PARA LLEVAR';
+            if (!isParaLlevar && !mesa.es_juntada) {
+                occupied.add(mesa.id);
+            }
+        });
+        return occupied;
+    };
+
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [pedidoData, productosData, categoriasData, mesasData] = await Promise.all([
+            const [pedidoData, productosData, categoriasData, mesasData, pedidosData] = await Promise.all([
                 getPedidoById(id),
                 getAllProductos(),
                 getAllCategorias(),
-                getAllMesas()
+                getAllMesas(),
+                getAllPedidos()
             ]);
             setPedido(pedidoData);
             setProductos(productosData);
             setCategorias(categoriasData);
             setMesas(mesasData);
+            setOccupiedMesaIds(computeOccupiedMesas(pedidosData, pedidoData.id));
 
             await loadCuentasYDetalles(pedidoData.id);
             setError(null);
@@ -142,9 +159,21 @@ export const usePedidoView = () => {
             const targetMesaId = idMesa === '' || idMesa === null || idMesa === 'null' ? null : Number(idMesa);
             const updated = await updatePedido(pedido.id, { id_mesa: targetMesaId });
             setPedido(updated);
+            try {
+                const pedidosData = await getAllPedidos();
+                setOccupiedMesaIds(computeOccupiedMesas(pedidosData, updated.id));
+            } catch {
+                // Ignorar error secundario al refrescar ocupación
+            }
             showSuccess(targetMesaId ? `Mesa asignada a Mesa ${updated.mesa?.numero}` : 'Pedido configurado sin mesa');
         } catch (err) {
             console.error(err);
+            try {
+                const pedidosData = await getAllPedidos();
+                setOccupiedMesaIds(computeOccupiedMesas(pedidosData, pedido.id));
+            } catch {
+                // Ignorar error secundario
+            }
             showError(err, 'No se pudo asignar/cambiar la mesa. Verifica si ya está ocupada.');
         } finally {
             setSaving(false);
@@ -965,7 +994,7 @@ export const usePedidoView = () => {
         cuentas: draftCuentas,
         detallesPorCuenta: draftDetallesPorCuenta,
         productos, productosFiltrados, categorias, totalPedido,
-        mesas, handleChangeMesa,
+        mesas, occupiedMesaIds, handleChangeMesa,
         viewMode, getClasificacionDetalle,
         loading, error, saving,
         hasUnsavedChanges, handleGuardarCambios, handleCancelarCambios,
