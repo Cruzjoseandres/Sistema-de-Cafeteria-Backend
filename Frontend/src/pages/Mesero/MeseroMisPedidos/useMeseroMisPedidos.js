@@ -29,7 +29,7 @@ export const useMeseroMisPedidos = () => {
     }, []);
 
     const handleViewPedido = (idPedido) => {
-        navigate(`/mesero/pedido/${idPedido}`, { state: { from: '/mesero/mis-pedidos' } });
+        navigate(`/mesero/pedido/${idPedido}?mode=view`, { state: { from: '/mesero/mis-pedidos' } });
     };
 
     const filteredPedidos = pedidos.filter(pedido => {

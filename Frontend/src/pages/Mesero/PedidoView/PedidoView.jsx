@@ -44,6 +44,12 @@ const PedidoView = () => {
     const isDeliver = viewMode === 'deliver';
     const isEdit = viewMode === 'edit';
     const isPedidoCompletado = pedido?.estado?.id === 3 || pedido?.estado?.nombre === 'INACTIVO' || pedido?.estado?.nombre === 'COMPLETADO' || pedido?.estado?.nombre === 'PAGADO';
+    const displayMode = isPedidoCompletado || isReadOnly ? 'view' : viewMode;
+    const modeBadge = {
+        view: { label: 'VISUALIZACIÓN', bg: 'secondary' },
+        deliver: { label: 'ENTREGA', bg: 'success' },
+        edit: { label: 'EDICIÓN', bg: 'warning' }
+    }[displayMode];
 
     const [subViewType, setSubViewType] = useState('cuentas'); // 'cuentas' | 'totales'
     const [mobileTab, setMobileTab] = useState('menu'); // 'menu' | 'seleccionados'
@@ -401,8 +407,8 @@ const PedidoView = () => {
                                 <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>schedule</span>
                                 <span>{new Date(pedido.fecha_apertura).toLocaleString()}</span>
                             </span>
-                            <Badge bg={viewMode === 'deliver' ? 'success' : viewMode === 'view' ? 'secondary' : 'warning'} className="ms-2">
-                                Modo: {viewMode.toUpperCase()}
+                            <Badge bg={modeBadge.bg} className="ms-2">
+                                Modo: {modeBadge.label}
                             </Badge>
                         </small>
                     </div>
