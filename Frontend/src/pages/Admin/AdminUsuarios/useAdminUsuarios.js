@@ -13,6 +13,7 @@ export const useAdminUsuarios = () => {
     const [modalType, setModalType] = useState('crear');
     const [selectedUser, setSelectedUser] = useState(null);
     const [validated, setValidated] = useState(false);
+    const [usernameError, setUsernameError] = useState('');
     const [formData, setFormData] = useState({
         username: '',
         password: '',
@@ -57,6 +58,8 @@ export const useAdminUsuarios = () => {
     const pagination = usePagination(usuarios, 10);
 
     const handleOpenModal = (type, user = null) => {
+        setUsernameError('');
+        setValidated(false);
         setModalType(type);
         if (user) {
             setSelectedUser(user);
@@ -89,6 +92,7 @@ export const useAdminUsuarios = () => {
         setSelectedUser(null);
         setModalType('crear');
         setValidated(false);
+        setUsernameError('');
         setFormData({
             username: '',
             password: '',
@@ -102,6 +106,7 @@ export const useAdminUsuarios = () => {
 
     const handleChange = (e) => {
         const { name, value } = e.target;
+        if (name === 'username') setUsernameError('');
         setFormData(prev => ({
             ...prev,
             [name]: value
@@ -112,6 +117,20 @@ export const useAdminUsuarios = () => {
         e.preventDefault();
         if (isSubmitting) return;
 
+        const trimmedUsername = formData.username.trim();
+        const duplicateUsername = usuarios.some((u) =>
+            u.username?.trim().toLowerCase() === trimmedUsername.toLowerCase() &&
+            u.id !== selectedUser?.id
+        );
+        if (duplicateUsername) {
+            const message = 'El nombre de usuario ya está en uso';
+            setUsernameError(message);
+            setValidated(false);
+            showError(message);
+            return;
+        }
+        setUsernameError('');
+
         const form = e.currentTarget;
         if (form.checkValidity() === false) {
             e.stopPropagation();
@@ -119,12 +138,12 @@ export const useAdminUsuarios = () => {
             return;
         }
 
-        setValidated(true);
+        setValidated(false);
         setIsSubmitting(true);
 
         try {
             const payload = {
-                username: formData.username,
+                username: trimmedUsername,
                 nombre: formData.nombre,
                 apellido: formData.apellido,
                 telefono: formData.telefono,
@@ -146,6 +165,12 @@ export const useAdminUsuarios = () => {
             handleCloseModal();
             loadUsuarios();
         } catch (err) {
+            setValidated(false);
+            const responseMessage = err.response?.data?.message || err.userMessage || err.message || '';
+            const message = Array.isArray(responseMessage) ? responseMessage.join(' ') : String(responseMessage);
+            if (err.response?.status === 409 || /usuario ya est[aá] en uso|username/i.test(message)) {
+                setUsernameError(message || 'El nombre de usuario ya está en uso');
+            }
             console.error('Error:', err);
             showError(err, 'Error al guardar el usuario');
         } finally {
@@ -176,7 +201,7 @@ export const useAdminUsuarios = () => {
     };
 
     return {
-        usuarios, roles, loading, error, showModal, modalType, formData, selectedUser, validated, isSubmitting,
+        usuarios, roles, loading, error, showModal, modalType, formData, selectedUser, validated, usernameError, isSubmitting,
         handleOpenModal, handleCloseModal, handleChange, handleSubmit, handleDelete, getRoleBadge,
         toast, confirm, hideToast, pagination
     };

@@ -32,6 +32,7 @@ const AdminUsuarios = () => {
         confirm,
         hideToast,
         validated,
+        usernameError,
         pagination,
         isSubmitting,
     } = useAdminUsuarios();
@@ -224,8 +225,8 @@ const AdminUsuarios = () => {
                             <Col md={4}>
                                 <Form.Group className="admin-form-group">
                                     <Form.Label className="admin-form-label">Usuario *</Form.Label>
-                                    <Form.Control type="text" name="username" value={formData.username} onChange={handleChange} className="admin-form-control" placeholder="anagarcia" required />
-                                    <Form.Control.Feedback type="invalid">El usuario es requerido.</Form.Control.Feedback>
+                                    <Form.Control type="text" name="username" value={formData.username} onChange={handleChange} className="admin-form-control" placeholder="anagarcia" isInvalid={Boolean(usernameError)} required />
+                                    <Form.Control.Feedback type="invalid">{usernameError || 'El usuario es requerido.'}</Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
                             <Col md={4}>
