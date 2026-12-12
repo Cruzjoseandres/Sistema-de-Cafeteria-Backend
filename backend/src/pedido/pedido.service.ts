@@ -82,19 +82,38 @@ export class PedidoService {
   }
 
   async findAll() {
-    return await this.pedidoRepository.find({
-      relations: ['mesa', 'usuario', 'usuario.persona', 'estado', 'cuentas'],
-      where: { D_E_L_E_T_E_D: false },
-      order: { created_at: 'DESC' },
-    });
+    return await this.pedidoRepository
+      .createQueryBuilder('pedido')
+      .leftJoinAndSelect('pedido.mesa', 'mesa')
+      .leftJoinAndSelect('pedido.usuario', 'usuario')
+      .leftJoinAndSelect('usuario.persona', 'persona')
+      .leftJoinAndSelect('pedido.estado', 'estado')
+      .leftJoinAndSelect(
+        'pedido.cuentas',
+        'cuentas',
+        'cuentas.D_E_L_E_T_E_D = false',
+      )
+      .where('pedido.D_E_L_E_T_E_D = false')
+      .orderBy('pedido.created_at', 'DESC')
+      .getMany();
   }
 
   async findMisPedidos(userId: number) {
-    return await this.pedidoRepository.find({
-      relations: ['mesa', 'estado', 'cuentas'],
-      where: { D_E_L_E_T_E_D: false, usuario: { id: userId } },
-      order: { created_at: 'DESC' },
-    });
+    return await this.pedidoRepository
+      .createQueryBuilder('pedido')
+      .leftJoinAndSelect('pedido.mesa', 'mesa')
+      .leftJoinAndSelect('pedido.usuario', 'usuario')
+      .leftJoinAndSelect('usuario.persona', 'persona')
+      .leftJoinAndSelect('pedido.estado', 'estado')
+      .leftJoinAndSelect(
+        'pedido.cuentas',
+        'cuentas',
+        'cuentas.D_E_L_E_T_E_D = false',
+      )
+      .where('pedido.D_E_L_E_T_E_D = false')
+      .andWhere('usuario.id = :userId', { userId })
+      .orderBy('pedido.created_at', 'DESC')
+      .getMany();
   }
 
   async findByMesa(idMesa: number) {

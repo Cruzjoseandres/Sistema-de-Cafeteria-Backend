@@ -20,13 +20,15 @@ import { PedidoService } from './pedido.service';
 describe('PedidoService', () => {
   let service: PedidoService;
   let transactionMock: jest.Mock;
+  let pedidoRepository: { createQueryBuilder: jest.Mock };
 
   beforeEach(async () => {
     transactionMock = jest.fn();
+    pedidoRepository = { createQueryBuilder: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PedidoService,
-        { provide: getRepositoryToken(Pedido), useValue: {} },
+        { provide: getRepositoryToken(Pedido), useValue: pedidoRepository },
         { provide: getRepositoryToken(Cuenta), useValue: {} },
         { provide: getRepositoryToken(DetallePedido), useValue: {} },
         { provide: getRepositoryToken(Mesa), useValue: {} },
@@ -41,6 +43,62 @@ describe('PedidoService', () => {
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
+
+  it.each(['findAll', 'findMisPedidos'] as const)(
+    '%s excludes deleted cuentas in the left join while preserving pedido filters and relations',
+    async (method) => {
+      const pedidos = [{ id: 42, cuentas: [] }];
+      const queryBuilder = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue(pedidos),
+      };
+      pedidoRepository.createQueryBuilder.mockReturnValue(queryBuilder);
+
+      const result = await service[method](7);
+
+      expect(pedidoRepository.createQueryBuilder).toHaveBeenCalledWith(
+        'pedido',
+      );
+      expect(queryBuilder.leftJoinAndSelect).toHaveBeenCalledWith(
+        'pedido.cuentas',
+        'cuentas',
+        'cuentas.D_E_L_E_T_E_D = false',
+      );
+      for (const [relation, alias] of [
+        ['pedido.mesa', 'mesa'],
+        ['pedido.usuario', 'usuario'],
+        ['usuario.persona', 'persona'],
+        ['pedido.estado', 'estado'],
+      ]) {
+        expect(queryBuilder.leftJoinAndSelect).toHaveBeenCalledWith(
+          relation,
+          alias,
+        );
+      }
+      expect(queryBuilder.where).toHaveBeenCalledTimes(1);
+      expect(queryBuilder.where).toHaveBeenCalledWith(
+        'pedido.D_E_L_E_T_E_D = false',
+      );
+      if (method === 'findMisPedidos') {
+        expect(queryBuilder.andWhere).toHaveBeenCalledTimes(1);
+        expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+          'usuario.id = :userId',
+          { userId: 7 },
+        );
+      } else {
+        expect(queryBuilder.andWhere).not.toHaveBeenCalled();
+      }
+      expect(queryBuilder.orderBy).toHaveBeenCalledWith(
+        'pedido.created_at',
+        'DESC',
+      );
+      expect(queryBuilder.getMany).toHaveBeenCalledTimes(1);
+      expect(result).toBe(pedidos);
+    },
+  );
 
   it('rejects removing a pedido when at least one cuenta is already paid', async () => {
     let qbCall = 0;
