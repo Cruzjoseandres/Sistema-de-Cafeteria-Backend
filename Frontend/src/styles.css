@@ -63,6 +63,12 @@
 /* =========================================
    GLOBAL RESET & TYPOGRAPHY
    ========================================= */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   background-color: var(--cafe-bg);
   color: var(--text-main);
