@@ -156,17 +156,19 @@
     vertical-align: middle;
 }
 
-/* Header con stacking context superior para que el dropdown de mesas quede siempre por encima de las cuentas */
+/* Capas locales: cuentas/contenido < header (10) y su dropdown (20).
+   El contexto del header queda bajo el Navbar sticky de Bootstrap (1020),
+   el backdrop (1050) y los modales (1055). No elevarlo a las capas globales. */
 .pedido-view-header {
     position: relative;
-    z-index: 1060;
+    z-index: 10;
 }
 
 .custom-table-dropdown-menu {
     border: 1px solid rgba(0,0,0,0.08) !important;
     background: #fff;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15) !important;
-    z-index: 1070 !important;
+    z-index: 20;
 }
 
 .custom-table-dropdown-item.disabled,
