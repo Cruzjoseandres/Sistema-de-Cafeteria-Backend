@@ -1,5 +1,5 @@
 import BottomTabBar from './components/BottomTabBar';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { lazy, Suspense, useEffect } from 'react';
 import Header from './components/Header.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
@@ -13,8 +13,6 @@ import FormLogin from './pages/auth/Login/FormLogin.jsx';
 import MenuPublico from './pages/Public/MenuPublico/MenuPublico.jsx';
 import ProductoDetalle from './pages/Public/MenuPublico/ProductoDetalle/ProductoDetalle.jsx';
 
-import 'bootstrap/dist/css/bootstrap.min.css';
-import './styles.css';
 
 // Páginas de Admin
 const AdminDashboard = lazy(() => import('./pages/Admin/Dashboard/AdminDashboard.jsx'));
@@ -31,13 +29,17 @@ const MeseroMesas = lazy(() => import('./pages/Mesero/MeseroMesas/MeseroMesas.js
 const MeseroMisPedidos = lazy(() => import('./pages/Mesero/MeseroMisPedidos/MeseroMisPedidos.jsx'));
 const PedidoView = lazy(() => import('./pages/Mesero/PedidoView/PedidoView.jsx'));
 
-const PublicLayout = () => (
+const PublicLayout = () => {
+  const { pathname } = useLocation();
+  if (getUserInfo()?.rol === 'ADMINISTRADOR' && pathname !== '/login') return <AdminLayout />;
+  return (
   <>
     <Header />
     <div className="apple-staff-content"><Outlet /></div>
     <BottomTabBar />
   </>
-);
+  );
+};
 
 const App = () => {
   // Aplica la clase desktop-forced si el usuario la tenía guardada
@@ -79,7 +81,7 @@ const App = () => {
 
   return (
     <Router>
-      <Suspense fallback={<div className="container py-4" role="status">Cargando...</div>}>
+      <Suspense fallback={<div className="apple-ui apple-page" role="status">Cargando...</div>}>
         <Routes>
           {/* Rutas con Header normal */}
           <Route element={<PublicLayout />}>

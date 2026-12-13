@@ -1,12 +1,2 @@
-import { FormLabel } from "react-bootstrap";
-
-const RequiredLabel = ({ htmlFor, children }) => {
-    return (
-        <FormLabel htmlFor={htmlFor}>
-            {children}
-            &nbsp;<span className="text-danger">*</span>
-        </FormLabel>
-    );
-}
-
+const RequiredLabel = ({ htmlFor, children }) => <label htmlFor={htmlFor}>{children} <span className="apple-danger-text">*</span></label>;
 export default RequiredLabel;

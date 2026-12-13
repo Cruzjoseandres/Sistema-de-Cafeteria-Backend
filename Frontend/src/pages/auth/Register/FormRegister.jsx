@@ -1,75 +1,8 @@
-import { Container, Form, Button, Card, Alert } from "react-bootstrap";
-import { Link } from "react-router-dom";
-import { useRegisterForm } from "./useRegisterForm";
-
-const FormRegister = () => {
-    const {
-        email,
-        setEmail,
-        fullName,
-        setFullName,
-        password,
-        setPassword,
-        error,
-        success,
-        handleSubmit
-    } = useRegisterForm();
-
-    return (
-        <Container className="mt-5 d-flex justify-content-center">
-            <Card style={{ width: '500px' }}>
-                <Card.Body>
-                    <h2 className="text-center mb-4">Registro</h2>
-                    {error && <Alert variant="danger">{error}</Alert>}
-                    {success && <Alert variant="success">{success}</Alert>}
-
-                    <Form onSubmit={handleSubmit}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Nombre Completo</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={fullName}
-                                onChange={(e) => setFullName(e.target.value)}
-                                placeholder="Ingresa tu nombre completo"
-                                required
-                            />
-                        </Form.Group>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label>Email</Form.Label>
-                            <Form.Control
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="Ingresa tu email"
-                                required
-                            />
-                        </Form.Group>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label>Contraseña</Form.Label>
-                            <Form.Control
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Crea una contraseña"
-                                required
-                            />
-                        </Form.Group>
-
-                        <Button variant="primary" type="submit" className="w-100">
-                            Registrarse
-                        </Button>
-                    </Form>
-
-                    <div className="text-center mt-3">
-                        <p>¿Ya tienes cuenta? <Link to="/login">Inicia sesión aquí</Link></p>
-                    </div>
-                </Card.Body>
-            </Card>
-        </Container>
-    );
-};
-
-export default FormRegister;
-
+import { Link } from 'react-router-dom';
+import { useRegisterForm } from './useRegisterForm';
+export default function FormRegister() {
+    const { email, setEmail, fullName, setFullName, password, setPassword, error, success, handleSubmit } = useRegisterForm();
+    return <main className="apple-ui apple-login-page"><section className="apple-card apple-login-card"><h1>Registro</h1>{error && <p role="alert" className="apple-alert danger">{error}</p>}{success && <p role="status" className="apple-alert success">{success}</p>}
+        <form className="apple-stack" onSubmit={handleSubmit}><label>Nombre Completo<input value={fullName} onChange={e => setFullName(e.target.value)} required autoComplete="name" /></label><label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label><label>Contraseña<input type="password" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="new-password" /></label><button className="apple-button">Registrarse</button></form><Link className="apple-public-link" to="/login">Inicia sesión aquí →</Link>
+    </section></main>;
+}

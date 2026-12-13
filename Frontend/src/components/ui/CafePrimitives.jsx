@@ -6,10 +6,10 @@ import Switch from './Switch';
 // Semantic café controls keep existing POS event handlers and form contracts intact.
 const classes = (...values) => values.filter(Boolean).join(' ');
 export function Container({ children, className, fluid: _fluid, ...props }) { return <main {...props} className={classes('apple-ui apple-page', className)}>{children}</main>; }
-export function Row({ children, className, ...props }) { return <div {...props} className={classes('row', className)}>{children}</div>; }
+export function Row({ children, className, ...props }) { return <div {...props} className={classes('apple-grid-row', className)}>{children}</div>; }
 export function Col({ children, className, xs, sm, md, lg, xl, ...props }) {
-    const columns = Object.entries({ xs, sm, md, lg, xl }).filter(([, value]) => value != null).map(([key, value]) => `col${key === 'xs' ? '' : `-${key}`}${value === true ? '' : `-${value}`}`);
-    return <div {...props} className={classes(columns.length ? columns.join(' ') : 'col', className)}>{children}</div>;
+    const columns = Object.fromEntries(Object.entries({ xs, sm, md, lg, xl }).filter(([, value]) => value != null).map(([key, value]) => [`--span-${key}`, Number.isFinite(Number(value)) && value !== true ? Number(value) : 6]));
+    return <div {...props} style={{ ...columns, ...props.style }} className={classes('apple-grid-col', className)}>{children}</div>;
 }
 export function Button({ children, className, variant = 'primary', size: _size, ...props }) {
     return <button type="button" {...props} className={classes('apple-button', `tone-${variant}`, className)}>{children}</button>;

@@ -1,26 +1,3 @@
-import { FormControl } from 'react-bootstrap';
-import lupa from '../assets/lupa.png';
-import PropTypes from 'prop-types';
-const SearchTextField = ({ text, className, onTextChanged }) => {
-    return (
-        <div className={`searchTextField ${className}`}>
-            <FormControl type="text" placeholder="Buscar..." value={text} onChange={onTextChanged} />
-            <img src={lupa} alt="Buscar" />
-        </div>
-    );
-}
-SearchTextField.propTypes = {
-    /**
-     * Texto del campo de búsqueda
-     */
-    text: PropTypes.string,
-    /**
-     * Clase CSS adicional para el componente
-     */
-    className: PropTypes.string,
-    /**
-     * Función que se llama cuando cambia el texto del campo de búsqueda
-     */
-    onTextChanged: PropTypes.func.isRequired,
-}
+import { Search } from 'lucide-react';
+const SearchTextField = ({ text, className = '', onTextChanged }) => <label className={`apple-search ${className}`}><Search size={20} /><input type="search" aria-label="Buscar" placeholder="Buscar…" value={text} onChange={onTextChanged} /></label>;
 export default SearchTextField;

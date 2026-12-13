@@ -14,9 +14,9 @@ export default class ErrorBoundary extends Component {
     render() {
         if (this.state.hasError) {
             return (
-                <main className="container py-5">
+                <main className="apple-ui apple-page apple-empty">
                     <h1>No se pudo cargar la aplicación</h1>
-                    <button className="btn btn-primary" onClick={() => window.location.reload()}>
+                    <button className="apple-button" onClick={() => window.location.reload()}>
                         Recargar página
                     </button>
                 </main>

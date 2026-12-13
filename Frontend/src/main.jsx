@@ -2,8 +2,6 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
-import 'bootstrap/dist/css/bootstrap.min.css';
-import './styles.css'
 import './styles/apple-cafe.css'
 import { Toaster } from 'sonner'
 import { registerSW } from 'virtual:pwa-register'

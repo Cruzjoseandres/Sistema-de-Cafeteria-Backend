@@ -138,31 +138,31 @@ const PedidoView = () => {
                 { titulo: 'Extras', grupos: agruparDetallesPorProducto(extrasTotales) }
             ].map((seccion, sIdx) => seccion.grupos.length > 0 && (
                 <div key={sIdx} className="mb-4 border rounded shadow-sm overflow-hidden bg-white">
-                    <div className="bg-light border-bottom px-3 py-2 fw-bold text-secondary d-flex align-items-center justify-content-between" style={{ fontSize: '0.95rem' }}>
-                        <span className="d-flex align-items-center gap-2 text-dark">
+                    <div className="bg-light border-b px-3 py-2 font-bold text-secondary flex items-center justify-between" style={{ fontSize: '0.95rem' }}>
+                        <span className="flex items-center gap-2 text-dark">
                             <span className="material-symbols-outlined text-primary" style={{ fontSize: '1.3rem' }}>
                                 {seccion.titulo === 'Extras' ? 'extension' : 'receipt'}
                             </span>
                             {seccion.titulo}
                         </span>
-                        <Badge bg="secondary" className="px-2 py-1 fs-6">
+                        <Badge bg="secondary" className="px-2 py-1 text-base">
                             {seccion.grupos.reduce((sum, g) => sum + g.cantidadTotal, 0)} unidades
                         </Badge>
                     </div>
-                    <div className="d-flex flex-column">
+                    <div className="flex flex-col">
                         {seccion.grupos.map((grupo) => {
                             const isCompletado = grupo.cantidadEntregada === grupo.cantidadTotal;
                             const comentariosGrupo = Array.from(new Set(grupo.detalles.map(d => d.comentario).filter(Boolean)));
                             return isDeliver ? (
                                 <div
                                     key={grupo.key}
-                                    className={`apple-line-item d-flex align-items-center justify-content-between py-3 px-3 border-bottom ${isCompletado ? 'bg-light' : 'bg-white'}`}
+                                    className={`apple-line-item flex items-center justify-between py-3 px-3 border-b ${isCompletado ? 'bg-light' : 'bg-white'}`}
                                     style={{ gap: '12px' }}
                                 >
-                                    <div className="d-flex align-items-center gap-3 flex-grow-1" style={{ minWidth: 0 }}>
+                                    <div className="flex items-center gap-3 grow" style={{ minWidth: 0 }}>
                                         <button
                                             type="button"
-                                            className="btn btn-link p-0 border-0 text-decoration-none d-flex align-items-center flex-shrink-0"
+                                            className="btn btn-link p-0 border-0 no-underline flex items-center shrink-0"
                                             onClick={() => handleEntregarGrupoToggle(grupo)}
                                             title={isCompletado ? 'Marcar como pendiente' : 'Entregar todo'}
                                         >
@@ -178,49 +178,49 @@ const PedidoView = () => {
                                                 {isCompletado ? 'check_circle' : 'radio_button_unchecked'}
                                             </span>
                                         </button>
-                                        <div className="d-flex flex-column" style={{ minWidth: 0 }}>
+                                        <div className="flex flex-col" style={{ minWidth: 0 }}>
                                             <span
-                                                className={`fw-bold ${isCompletado ? 'text-decoration-line-through text-muted' : 'text-dark'}`}
+                                                className={`font-bold ${isCompletado ? 'line-through text-muted' : 'text-dark'}`}
                                                 style={{ fontSize: '1.05rem', wordBreak: 'normal', lineHeight: '1.25' }}
                                             >
                                                 {grupo.producto?.nombre}
                                             </span>
-                                            <span className="text-muted small mt-1 d-flex align-items-center gap-1">
+                                            <span className="text-muted text-sm mt-1 flex items-center gap-1">
                                                 <span className="material-symbols-outlined" style={{ fontSize: '0.85rem' }}>people</span>
                                                 En {grupo.detalles.length} {grupo.detalles.length === 1 ? 'cuenta/registro' : 'cuentas/registros'}
                                             </span>
                                             {comentariosGrupo.length > 0 && (
-                                                <div className="mt-1 d-flex flex-wrap gap-1">
+                                                <div className="mt-1 flex flex-wrap gap-1">
                                                     {comentariosGrupo.map((c, idx) => (
-                                                        <Badge key={idx} bg="warning" text="dark" className="border border-warning bg-opacity-25 fw-normal px-2 py-1" style={{ fontSize: '0.78rem' }}>
-                                                            <span className="fw-semibold">Nota:</span> {c}
+                                                        <Badge key={idx} bg="warning" text="dark" className="border border-warning bg-opacity-25 font-normal px-2 py-1" style={{ fontSize: '0.78rem' }}>
+                                                            <span className="font-semibold">Nota:</span> {c}
                                                         </Badge>
                                                     ))}
                                                 </div>
                                             )}
                                         </div>
                                     </div>
-                                    <div className="d-flex align-items-center flex-shrink-0">
+                                    <div className="flex items-center shrink-0">
                                         <Button
                                             variant="outline-secondary"
                                             size="sm"
-                                            className="btn-qty px-2 rounded-start d-flex align-items-center justify-content-center" aria-label="Reducir cantidad entregada"
+                                            className="btn-qty px-2 rounded-l-xl flex items-center justify-center" aria-label="Reducir cantidad entregada"
                                             disabled={grupo.cantidadEntregada <= 0}
                                             onClick={() => handleEntregarGrupoDelta(grupo, -1)}
                                         >
                                             -
                                         </Button>
                                         <div
-                                            className="px-2 border-top border-bottom fw-bold bg-light d-flex align-items-center justify-content-center"
+                                            className="px-2 border-t border-b font-bold bg-light flex items-center justify-center"
                                             style={{ minWidth: '54px', height: '44px', fontSize: '1rem', userSelect: 'none' }}
                                         >
                                             <span className={`${isCompletado ? 'text-success' : 'text-primary'}`}>{grupo.cantidadEntregada}</span>
-                                            <span className="text-muted ms-1 fs-6">/ {grupo.cantidadTotal}</span>
+                                            <span className="text-muted ml-1 text-base">/ {grupo.cantidadTotal}</span>
                                         </div>
                                         <Button
                                             variant="outline-primary"
                                             size="sm"
-                                            className="btn-qty px-2 rounded-end d-flex align-items-center justify-content-center" aria-label="Aumentar cantidad entregada"
+                                            className="btn-qty px-2 rounded-r-xl flex items-center justify-center" aria-label="Aumentar cantidad entregada"
                                             disabled={grupo.cantidadEntregada >= grupo.cantidadTotal}
                                             onClick={() => handleEntregarGrupoDelta(grupo, 1)}
                                         >
@@ -231,37 +231,37 @@ const PedidoView = () => {
                             ) : (
                                 <div
                                     key={grupo.key}
-                                    className={`apple-line-item d-flex align-items-center justify-content-between py-3 px-3 border-bottom ${isCompletado && isDeliver ? 'bg-light' : 'bg-white'}`}
+                                    className={`apple-line-item flex items-center justify-between py-3 px-3 border-b ${isCompletado && isDeliver ? 'bg-light' : 'bg-white'}`}
                                     style={{ gap: '12px' }}
                                 >
-                                    <div className="d-flex align-items-center gap-3 flex-grow-1" style={{ minWidth: 0 }}>
-                                        <div className="d-flex flex-column" style={{ minWidth: 0 }}>
+                                    <div className="flex items-center gap-3 grow" style={{ minWidth: 0 }}>
+                                        <div className="flex flex-col" style={{ minWidth: 0 }}>
                                             <span
-                                                className="fw-bold text-dark"
+                                                className="font-bold text-dark"
                                                 style={{ fontSize: '1.05rem', wordBreak: 'normal', lineHeight: '1.25' }}
                                             >
                                                 {grupo.producto?.nombre}
                                             </span>
-                                            <span className="text-muted small mt-1 d-flex align-items-center gap-1">
+                                            <span className="text-muted text-sm mt-1 flex items-center gap-1">
                                                 <span className="material-symbols-outlined" style={{ fontSize: '0.85rem' }}>people</span>
                                                 En {grupo.detalles.length} {grupo.detalles.length === 1 ? 'cuenta/registro' : 'cuentas/registros'}
                                             </span>
                                             {comentariosGrupo.length > 0 && (
-                                                <div className="mt-1 d-flex flex-wrap gap-1">
+                                                <div className="mt-1 flex flex-wrap gap-1">
                                                     {comentariosGrupo.map((c, idx) => (
-                                                        <Badge key={idx} bg="warning" text="dark" className="border border-warning bg-opacity-25 fw-normal px-2 py-1" style={{ fontSize: '0.78rem' }}>
-                                                            <span className="fw-semibold">Nota:</span> {c}
+                                                        <Badge key={idx} bg="warning" text="dark" className="border border-warning bg-opacity-25 font-normal px-2 py-1" style={{ fontSize: '0.78rem' }}>
+                                                            <span className="font-semibold">Nota:</span> {c}
                                                         </Badge>
                                                     ))}
                                                 </div>
                                             )}
                                         </div>
                                     </div>
-                                    <div className="d-flex align-items-center gap-3 flex-shrink-0">
-                                        <Badge bg="primary" className="fs-6 px-3 py-2 rounded-2">
+                                    <div className="flex items-center gap-3 shrink-0">
+                                        <Badge bg="primary" className="text-base px-3 py-2 rounded-xl">
                                             {grupo.cantidadTotal} {grupo.cantidadTotal === 1 ? 'u.' : 'u.'}
                                         </Badge>
-                                        <span className="fw-bold text-dark fs-6 d-none d-sm-inline">
+                                        <span className="font-bold text-dark text-base hidden sm:inline">
                                             Bs. {grupo.totalPrecio.toFixed(2)}
                                         </span>
                                     </div>
@@ -298,7 +298,7 @@ const PedidoView = () => {
     }
 
     return (
-        <Container fluid className="pedido-view-container p-3 p-md-4">
+        <Container fluid className="pedido-view-container p-3 md:p-4">
             <NotificationToast show={toast.show} message={toast.message} variant={toast.variant} onClose={hideToast} />
             <ConfirmModal show={confirm.show} message={confirm.message} onConfirm={confirm.onConfirm} confirmText={confirm.confirmText} confirmVariant={confirm.confirmVariant} />
 
@@ -335,10 +335,10 @@ const PedidoView = () => {
             </header>
             {/* ENCABEZADO DE ESTADO CANCELADO */}
             {pedido.estado?.nombre === 'ELIMINADO' && (
-                <Alert variant="danger" className="mb-4 d-flex flex-column shadow-sm border-danger">
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                        <span className="material-symbols-outlined fs-3">warning</span>
-                        <h4 className="alert-heading m-0 fw-bold">Pedido Anulado</h4>
+                <Alert variant="danger" className="mb-4 flex flex-col shadow-sm border-danger">
+                    <div className="flex items-center gap-2 mb-2">
+                        <span className="material-symbols-outlined text-2xl">warning</span>
+                        <h4 className="alert-heading m-0 font-bold">Pedido Anulado</h4>
                     </div>
                     <p className="mb-0">
                         <strong>Motivo registrado:</strong> {pedido.justificativo_eliminacion || 'Sin justificación'}
@@ -348,20 +348,20 @@ const PedidoView = () => {
 
             {/* CUENTAS Y DETALLES - Sin Card anidada para maximizar el ancho disponible */}
             <div className="mb-4">
-                <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
-                    <h4 className="mb-0 fw-bold fs-5">
+                <div className="flex justify-between items-center mb-3 pb-2 border-b flex-wrap gap-2">
+                    <h4 className="mb-0 font-bold text-lg">
                         {subViewType === 'cuentas' ? 'Cuentas del Pedido' : 'Totales por Productos'}
                     </h4>
-                    <div className="d-flex gap-2 flex-wrap align-items-center">
+                    <div className="flex gap-2 flex-wrap items-center">
                         {isEdit && !isPedidoCompletado && cuentas.filter(c => !c.estado || c.estado.id !== 3).length > 1 && (
-                            <Button variant="success" size="sm" className="d-flex align-items-center gap-1 fw-bold shadow-sm rounded px-3 py-1 text-white" onClick={() => handleOpenPaymentModal('ALL')}>
-                                <span className="material-symbols-outlined fs-6">payments</span>
+                            <Button variant="success" size="sm" className="flex items-center gap-1 font-bold shadow-sm rounded px-3 py-1 text-white" onClick={() => handleOpenPaymentModal('ALL')}>
+                                <span className="material-symbols-outlined text-base">payments</span>
                                 Cobrar Todo (Bs. {cuentas.filter(c => !c.estado || c.estado.id !== 3).reduce((sum, c) => sum + Number(c.total||0), 0).toFixed(2)})
                             </Button>
                         )}
                         {isEdit && !isPedidoCompletado && (
-                            <Button variant="primary" size="sm" onClick={() => setShowAddCuentaModal(true)} className="d-flex align-items-center gap-1 fw-bold rounded px-3 py-1">
-                                <span className="material-symbols-outlined fs-6">person_add</span> Nueva Cuenta
+                            <Button variant="primary" size="sm" onClick={() => setShowAddCuentaModal(true)} className="flex items-center gap-1 font-bold rounded px-3 py-1">
+                                <span className="material-symbols-outlined text-base">person_add</span> Nueva Cuenta
                             </Button>
                         )}
                     </div>
@@ -382,39 +382,39 @@ const PedidoView = () => {
                             return (
                                 <Accordion.Item eventKey={String(index)} key={cuenta.id} className="mb-3 border rounded shadow-sm overflow-hidden">
                                     <Accordion.Header>
-                                        <div className="cuenta-heading d-flex justify-content-between gap-2 w-100 me-2 align-items-center">
-                                            <span className="cuenta-heading d-flex align-items-center gap-2 fs-5">
+                                        <div className="cuenta-heading flex justify-between gap-2 w-full mr-2 items-center">
+                                            <span className="cuenta-heading flex items-center gap-2 text-lg">
                                                 <span className="material-symbols-outlined text-primary" style={{ fontSize: '1.4rem' }}>person</span>
-                                                <strong className="cuenta-heading text-truncate">{cuenta.nombre_cliente}</strong>
+                                                <strong className="cuenta-heading truncate">{cuenta.nombre_cliente}</strong>
                                             </span>
-                                            <Badge bg="primary" className="fs-6 py-2 px-3 flex-shrink-0">
+                                            <Badge bg="primary" className="text-base py-2 px-3 shrink-0">
                                                 Bs. {Number(cuenta.total || 0).toFixed(2)}
                                             </Badge>
                                         </div>
                                     </Accordion.Header>
-                                    <Accordion.Body className="p-1 p-sm-3 bg-white">
+                                    <Accordion.Body className="p-1 sm:p-3 bg-white">
                                         {isEdit && (
-                                            <div className="d-flex flex-row flex-nowrap justify-content-end gap-2 p-2 mb-2 bg-light rounded border" style={{ overflowX: 'auto' }}>
+                                            <div className="flex flex-row flex-nowrap justify-end gap-2 p-2 mb-2 bg-light rounded border" style={{ overflowX: 'auto' }}>
                                                 {cuenta.estado?.id !== 3 ? (
                                                     <>
                                                         {canDeleteCuenta(cuenta) && (
-                                                            <Button variant="outline-danger" size="sm" className="d-flex align-items-center justify-content-center gap-1 px-3 py-1 rounded text-nowrap"
+                                                            <Button variant="outline-danger" size="sm" className="flex items-center justify-center gap-1 px-3 py-1 rounded whitespace-nowrap"
                                                                 onClick={() => handleDeleteCuenta(cuenta.id)}>
-                                                                <span className="material-symbols-outlined fs-6">delete</span> {cuenta.isNew || cuenta.id < 0 ? 'Descartar' : 'Eliminar'}
+                                                                <span className="material-symbols-outlined text-base">delete</span> {cuenta.isNew || cuenta.id < 0 ? 'Descartar' : 'Eliminar'}
                                                             </Button>
                                                         )}
-                                                        <Button variant="primary" size="sm" className="d-flex align-items-center justify-content-center gap-1 px-3 py-1 rounded fw-bold text-nowrap"
+                                                        <Button variant="primary" size="sm" className="flex items-center justify-center gap-1 px-3 py-1 rounded font-bold whitespace-nowrap"
                                                             onClick={() => handleOpenAddItem(cuenta.id)}>
-                                                            <span className="material-symbols-outlined fs-6">add_circle</span> Añadir
+                                                            <span className="material-symbols-outlined text-base">add_circle</span> Añadir
                                                         </Button>
-                                                        <Button variant="success" size="sm" className="d-flex align-items-center justify-content-center gap-1 px-3 py-1 rounded fw-bold text-white text-nowrap"
+                                                        <Button variant="success" size="sm" className="flex items-center justify-center gap-1 px-3 py-1 rounded font-bold text-white whitespace-nowrap"
                                                             onClick={() => handleOpenPaymentModal(cuenta.id)}>
-                                                            <span className="material-symbols-outlined fs-6">payments</span> Cobrar
+                                                            <span className="material-symbols-outlined text-base">payments</span> Cobrar
                                                         </Button>
                                                     </>
                                                 ) : (
-                                                    <Badge bg="success" className="py-2 px-3 d-flex align-items-center gap-1 justify-content-center">
-                                                        <span className="material-symbols-outlined fs-6">check_circle</span> Cuenta Pagada
+                                                    <Badge bg="success" className="py-2 px-3 flex items-center gap-1 justify-center">
+                                                        <span className="material-symbols-outlined text-base">check_circle</span> Cuenta Pagada
                                                     </Badge>
                                                 )}
                                             </div>
@@ -426,31 +426,31 @@ const PedidoView = () => {
                                                 <p className="text-muted mt-2 mb-0">Sin productos en esta cuenta</p>
                                             </div>
                                         ) : (
-                                            <div className="d-flex flex-column">
+                                            <div className="flex flex-col">
                                                 {[
                                                     { titulo: 'Pedido Inicial', items: detalles.filter(d => getClasificacionDetalle(d) === 'Pedido Inicial') },
                                                     { titulo: 'Extras', items: detalles.filter(d => getClasificacionDetalle(d) === 'Extras') }
                                                 ].map((grupo, gIdx) => grupo.items.length > 0 && (
                                                     <div key={gIdx} className="mb-2 border rounded overflow-hidden">
-                                                        <div className="bg-light border-bottom px-2 py-1 fw-bold text-secondary d-flex align-items-center gap-1" style={{ fontSize: '0.9rem' }}>
+                                                        <div className="bg-light border-b px-2 py-1 font-bold text-secondary flex items-center gap-1" style={{ fontSize: '0.9rem' }}>
                                                             <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>
                                                                 {grupo.titulo === 'Extras' ? 'extension' : 'receipt'}
                                                             </span>
                                                             {grupo.titulo}
                                                         </div>
-                                                        <div className="d-flex flex-column">
+                                                        <div className="flex flex-col">
                                                             {grupo.items.map((det) => {
                                                                 const isCompletado = det.cantidad_entregada === det.cantidad;
                                                                 return isDeliver ? (
                                                                     <div
                                                                         key={det.id}
-                                                                        className={`apple-line-item d-flex align-items-center justify-content-between py-2 px-2 border-bottom ${isCompletado ? 'bg-light' : 'bg-white'}`}
+                                                                        className={`apple-line-item flex items-center justify-between py-2 px-2 border-b ${isCompletado ? 'bg-light' : 'bg-white'}`}
                                                                         style={{ gap: '8px' }}
                                                                     >
-                                                                        <div className="d-flex align-items-center gap-2 flex-grow-1" style={{ minWidth: 0 }}>
+                                                                        <div className="flex items-center gap-2 grow" style={{ minWidth: 0 }}>
                                                                             <button
                                                                                 type="button"
-                                                                                className="btn btn-link p-0 border-0 text-decoration-none d-flex align-items-center flex-shrink-0"
+                                                                                className="btn btn-link p-0 border-0 no-underline flex items-center shrink-0"
                                                                                 onClick={() => handleEntregarItem(det.id, isCompletado ? 0 : det.cantidad)}
                                                                                 title={isCompletado ? 'Marcar como pendiente' : 'Entregar todo'}
                                                                             >
@@ -466,38 +466,38 @@ const PedidoView = () => {
                                                                                     {isCompletado ? 'check_circle' : 'radio_button_unchecked'}
                                                                                 </span>
                                                                             </button>
-                                                                            <div className="d-flex flex-column" style={{ minWidth: 0 }}>
+                                                                            <div className="flex flex-col" style={{ minWidth: 0 }}>
                                                                                 <span
-                                                                                    className={`fw-bold ${isCompletado ? 'text-decoration-line-through text-muted' : 'text-dark'}`}
+                                                                                    className={`font-bold ${isCompletado ? 'line-through text-muted' : 'text-dark'}`}
                                                                                     style={{ fontSize: '0.95rem', wordBreak: 'normal', lineHeight: '1.25' }}
                                                                                 >
                                                                                     {det.producto?.nombre}
                                                                                 </span>
                                                                                 {det.comentario && (
-                                                                                    <span className="text-muted small mt-1 d-flex align-items-center gap-1">
+                                                                                    <span className="text-muted text-sm mt-1 flex items-center gap-1">
                                                                                         <strong>Nota:</strong>
                                                                                         {det.comentario}
                                                                                     </span>
                                                                                 )}
                                                                             </div>
                                                                         </div>
-                                                                        <div className="d-flex align-items-center flex-shrink-0">
+                                                                        <div className="flex items-center shrink-0">
                                                                             <Button
                                                                                 variant="outline-secondary"
                                                                                 size="sm"
-                                                                                className="btn-qty px-2 rounded-start d-flex align-items-center justify-content-center" aria-label="Reducir cantidad entregada"
+                                                                                className="btn-qty px-2 rounded-l-xl flex items-center justify-center" aria-label="Reducir cantidad entregada"
                                                                                 disabled={det.cantidad_entregada <= 0}
                                                                                 onClick={() => handleEntregarItem(det.id, det.cantidad_entregada - 1)}
                                                                             >
                                                                                 -
                                                                             </Button>
                                                                             <div
-                                                                                className="px-1 border-top border-bottom fw-bold bg-light d-flex align-items-center justify-content-center"
+                                                                                className="px-1 border-t border-b font-bold bg-light flex items-center justify-center"
                                                                                 style={{ height: '44px', minWidth: '45px' }}
                                                                             >
                                                                                 <Form.Control
                                                                                     type="number"
-                                                                                    className={`p-0 text-center fw-bold border-0 bg-transparent ${isCompletado ? 'text-success' : 'text-primary'}`}
+                                                                                    className={`p-0 text-center font-bold border-0 bg-transparent ${isCompletado ? 'text-success' : 'text-primary'}`}
                                                                                     style={{ width: '32px', boxShadow: 'none' }}
                                                                                     value={det.cantidad_entregada ?? 0}
                                                                                     onChange={(e) => {
@@ -510,13 +510,13 @@ const PedidoView = () => {
                                                                                         if (e.key === 'Enter') e.target.blur();
                                                                                     }}
                                                                                 />
-                                                                                <span className="text-muted small">/</span>
-                                                                                <span className="text-muted small">{det.cantidad}</span>
+                                                                                <span className="text-muted text-sm">/</span>
+                                                                                <span className="text-muted text-sm">{det.cantidad}</span>
                                                                             </div>
                                                                             <Button
                                                                                 variant="outline-secondary"
                                                                                 size="sm"
-                                                                                className="btn-qty px-2 rounded-end d-flex align-items-center justify-content-center" aria-label="Aumentar cantidad entregada"
+                                                                                className="btn-qty px-2 rounded-r-xl flex items-center justify-center" aria-label="Aumentar cantidad entregada"
                                                                                 disabled={det.cantidad_entregada >= det.cantidad}
                                                                                 onClick={() => handleEntregarItem(det.id, det.cantidad_entregada + 1)}
                                                                             >
@@ -527,33 +527,33 @@ const PedidoView = () => {
                                                                 ) : (
                                                                     <div
                                                                         key={det.id}
-                                                                        className="apple-line-item d-flex align-items-center justify-content-between py-2 px-2 border-bottom bg-white"
+                                                                        className="apple-line-item flex items-center justify-between py-2 px-2 border-b bg-white"
                                                                         style={{ gap: '8px' }}
                                                                     >
-                                                                        <div className="d-flex flex-column flex-grow-1" style={{ minWidth: 0 }}>
-                                                                            <span className="fw-bold text-dark" style={{ fontSize: '0.95rem', wordBreak: 'normal', lineHeight: '1.25' }}>
+                                                                        <div className="flex flex-col grow" style={{ minWidth: 0 }}>
+                                                                            <span className="font-bold text-dark" style={{ fontSize: '0.95rem', wordBreak: 'normal', lineHeight: '1.25' }}>
                                                                                 {det.producto?.nombre}
                                                                             </span>
                                                                             {det.comentario && (
-                                                                                <span className="text-muted small mt-1 d-flex align-items-center gap-1">
+                                                                                <span className="text-muted text-sm mt-1 flex items-center gap-1">
                                                                                     <strong>Nota:</strong>
                                                                                     {det.comentario}
                                                                                 </span>
                                                                             )}
                                                                         </div>
 
-                                                                        <div className="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
+                                                                        <div className="flex items-center gap-2 shrink-0 ml-auto">
                                                                             {(isEdit && cuenta.estado?.id !== 3) ? (
-                                                                                <div className="d-flex align-items-center">
-                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-start" aria-label="Reducir cantidad"
+                                                                                <div className="flex items-center">
+                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-l-xl" aria-label="Reducir cantidad"
                                                                                         onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad - 1)}>
                                                                                         -
                                                                                     </Button>
-                                                                                    <div className="px-1 border-top border-bottom fw-bold bg-light d-flex align-items-center justify-content-center"
+                                                                                    <div className="px-1 border-t border-b font-bold bg-light flex items-center justify-center"
                                                                                         style={{ height: '44px', minWidth: '38px' }}>
                                                                                         <Form.Control
                                                                                             type="number"
-                                                                                            className="p-0 text-center fw-bold border-0 bg-transparent"
+                                                                                            className="p-0 text-center font-bold border-0 bg-transparent"
                                                                                             style={{ width: '34px', boxShadow: 'none' }}
                                                                                             defaultValue={det.cantidad}
                                                                                             key={`edit-${det.id}-${det.cantidad}`}
@@ -570,25 +570,25 @@ const PedidoView = () => {
                                                                                             }}
                                                                                         />
                                                                                     </div>
-                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-end" aria-label="Aumentar cantidad"
+                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-r-xl" aria-label="Aumentar cantidad"
                                                                                         onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad + 1)}>
                                                                                         +
                                                                                     </Button>
                                                                                 </div>
                                                                             ) : (
-                                                                                <div className="text-center fw-bold bg-light px-2 py-1 rounded border small">
+                                                                                <div className="text-center font-bold bg-light px-2 py-1 rounded border text-sm">
                                                                                     <span className={`${det.cantidad_entregada === det.cantidad ? 'text-success' : 'text-primary'}`}>{det.cantidad_entregada}</span>
                                                                                     <span className="text-muted mx-1">/</span>
                                                                                     <span className="text-muted">{det.cantidad}</span>
                                                                                 </div>
                                                                             )}
 
-                                                                            <span className="fw-bold text-success text-end" style={{ minWidth: '70px', fontSize: '0.95rem' }}>
+                                                                            <span className="font-bold text-success text-end" style={{ minWidth: '70px', fontSize: '0.95rem' }}>
                                                                                 Bs. {Number(det.subtotal).toFixed(2)}
                                                                             </span>
 
                                                                             {isEdit && cuenta.estado?.id !== 3 && (
-                                                                                <Button variant="outline-danger" size="sm" className="p-1 d-flex align-items-center justify-content-center border-0"
+                                                                                <Button variant="outline-danger" size="sm" className="p-1 flex items-center justify-center border-0"
                                                                                     aria-label="Eliminar ítem" onClick={() => handleDeleteDetalle(det.id)}>
                                                                                     <span className="material-symbols-outlined" style={{ fontSize: '1.2rem' }}>delete</span>
                                                                                 </Button>
@@ -612,9 +612,9 @@ const PedidoView = () => {
                 )}
 
                 {cuentas.length > 0 && (
-                    <div className="total-pedido-container mt-4 p-3 p-md-4 rounded text-end shadow-sm d-flex justify-content-between align-items-center bg-white border">
+                    <div className="total-pedido-container mt-4 p-3 md:p-4 rounded text-end shadow-sm flex justify-between items-center bg-white border">
                         <h4 className="mb-0 text-muted">Total del Pedido</h4>
-                        <h2 className="mb-0 fw-bold text-primary display-6">Bs. {totalPedido.toFixed(2)}</h2>
+                        <h2 className="mb-0 font-bold text-primary display-6">Bs. {totalPedido.toFixed(2)}</h2>
                     </div>
                 )}
             </div>
@@ -622,13 +622,13 @@ const PedidoView = () => {
             {/* ========== MODAL AGREGAR CUENTA ========== */}
             <Modal show={showAddCuentaModal} onHide={() => { setShowAddCuentaModal(false); setAsignarNombre(false); setNombreCliente(''); }}>
                 <Modal.Header closeButton className="border-0 pb-0">
-                    <Modal.Title className="d-flex align-items-center gap-2">
+                    <Modal.Title className="flex items-center gap-2">
                         <span className="material-symbols-outlined text-primary">person</span> Nueva Cuenta
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     {/* Toggle: asignar nombre */}
-                    <div className="d-flex align-items-center gap-3 p-3 bg-light rounded mb-3">
+                    <div className="flex items-center gap-3 p-3 bg-light rounded mb-3">
                         <Form.Check
                             type="switch"
                             id="asignar-nombre-switch"
@@ -657,7 +657,7 @@ const PedidoView = () => {
                     )}
 
                     {!asignarNombre && (
-                        <p className="text-muted small mb-0">
+                        <p className="text-muted text-sm mb-0">
                             <span className="material-symbols-outlined" style={{ fontSize: '1rem', verticalAlign: 'middle' }}>info</span>
                             {' '}Se creará automáticamente como <strong>"Cuenta {cuentas.length + 1}"</strong>. Podés asignarle un nombre activando el interruptor de arriba.
                         </p>
@@ -678,16 +678,16 @@ const PedidoView = () => {
 
             {/* ========== MODAL AGREGAR PRODUCTOS (CHECKLIST - VISTA DIVIDIDA / PESTAÑAS RESPONSIVAS) ========== */}
             <Modal show={showAddItemModal} onHide={() => setShowAddItemModal(false)} size="xl" fullscreen="lg-down" dialogClassName="modal-90w" contentClassName="pos-numbers">
-                <Modal.Header closeButton className="border-bottom pb-3 px-3 px-md-4 bg-white">
-                    <Modal.Title className="d-flex align-items-center gap-2 w-100 pe-2">
-                        <span className="material-symbols-outlined text-primary fs-3">restaurant_menu</span>
-                        <span className="fw-bold fs-5">Seleccionar Productos</span>
-                        <div className="ms-auto d-none d-sm-flex align-items-center gap-2">
-                            <span className="badge rounded-2 fs-6 fw-medium px-3 py-2 border" style={{ backgroundColor: '#FCFAF8', color: 'var(--cafe-secondary)', borderColor: '#E6DCD3' }}>
+                <Modal.Header closeButton className="border-b pb-3 px-3 md:px-4 bg-white">
+                    <Modal.Title className="flex items-center gap-2 w-full pr-2">
+                        <span className="material-symbols-outlined text-primary text-2xl">restaurant_menu</span>
+                        <span className="font-bold text-lg">Seleccionar Productos</span>
+                        <div className="ml-auto hidden sm:flex items-center gap-2">
+                            <span className="badge rounded-xl text-base font-medium px-3 py-2 border" style={{ backgroundColor: '#FCFAF8', color: 'var(--cafe-secondary)', borderColor: '#E6DCD3' }}>
                                 {listaSeleccionados.length} seleccionados
                             </span>
                             {listaSeleccionados.length > 0 && (
-                                <span className="badge rounded-2 fs-6 fw-bold px-3 py-2 shadow-sm" style={{ backgroundColor: 'var(--cafe-primary)', color: '#ffffff' }}>
+                                <span className="badge rounded-xl text-base font-bold px-3 py-2 shadow-sm" style={{ backgroundColor: 'var(--cafe-primary)', color: '#ffffff' }}>
                                     Bs. {totalSeleccionados.toFixed(2)}
                                 </span>
                             )}
@@ -695,37 +695,37 @@ const PedidoView = () => {
                     </Modal.Title>
                 </Modal.Header>
 
-                {/* BARRA DE PESTAÑAS SOLO EN MÓVIL (d-lg-none) PARA ALTERNAR CATÁLOGO Y SELECCIONADOS SIN AMONTONAR */}
+                {/* BARRA DE PESTAÑAS SOLO EN MÓVIL (lg:hidden) PARA ALTERNAR CATÁLOGO Y SELECCIONADOS SIN AMONTONAR */}
                 <SegmentedControl value={mobileTab} onChange={setMobileTab} options={[{ value: 'menu', label: 'Menú' }, { value: 'seleccionados', label: `Seleccionados (${listaSeleccionados.length})` }]} label="Añadir productos" />
 
-                <Modal.Body className="p-0 bg-light d-flex flex-column flex-lg-row modal-split-body">
+                <Modal.Body className="p-0 bg-light flex flex-col lg:flex-row modal-split-body">
                     {/* COLUMNA IZQUIERDA: CATÁLOGO DEL MENÚ (Visible en escritorio, en móvil solo si mobileTab === 'menu') */}
-                    <div className={`d-flex flex-column flex-grow-1 bg-white border-end panel-catalogo-modal ${mobileTab === 'seleccionados' ? 'd-none' : 'd-flex'}`}>
+                    <div className={`flex flex-col grow bg-white border-r panel-catalogo-modal ${mobileTab === 'seleccionados' ? 'hidden' : 'flex'}`}>
                         {/* Fixed Header Area (Búsqueda y Categorías) */}
-                        <div className="p-3 bg-white border-bottom flex-shrink-0">
+                        <div className="p-3 bg-white border-b shrink-0">
                             <div className="mb-3">
                                 <InputGroup>
-                                    <InputGroup.Text className="bg-light border-end-0"><span className="material-symbols-outlined fs-5 text-muted">search</span></InputGroup.Text>
+                                    <InputGroup.Text className="bg-light border-r-0"><span className="material-symbols-outlined text-lg text-muted">search</span></InputGroup.Text>
                                     <Form.Control
                                         type="text"
-                                        className="bg-light border-start-0 shadow-none rounded-2"
+                                        className="bg-light border-l-0 shadow-none rounded-xl"
                                         placeholder="Buscar por nombre, descripción o categoría..."
                                         value={busquedaProducto}
                                         onChange={(e) => setBusquedaProducto(e.target.value)}
                                         autoFocus
                                     />
                                     {busquedaProducto && (
-                                        <Button variant="light" className="border rounded-2" onClick={() => setBusquedaProducto('')}>
-                                            <span className="material-symbols-outlined fs-6 d-flex text-muted">close</span>
+                                        <Button variant="light" className="border rounded-xl" onClick={() => setBusquedaProducto('')}>
+                                            <span className="material-symbols-outlined text-base flex text-muted">close</span>
                                         </Button>
                                     )}
                                 </InputGroup>
                             </div>
-                            <div className="d-flex align-items-center gap-2 overflow-auto pb-1" style={{ whiteSpace: 'nowrap' }}>
+                            <div className="flex items-center gap-2 overflow-auto pb-1" style={{ whiteSpace: 'nowrap' }}>
                                 <Button
                                     size="sm"
                                     variant={!filtroCategoria ? "primary" : "light"}
-                                    className="rounded-2 px-3 py-1 fw-medium transition-colors border"
+                                    className="rounded-xl px-3 py-1 font-medium transition-colors border"
                                     style={!filtroCategoria ? {
                                         backgroundColor: 'var(--cafe-primary)',
                                         borderColor: 'var(--cafe-primary)',
@@ -744,7 +744,7 @@ const PedidoView = () => {
                                         key={cat.id}
                                         size="sm"
                                         variant={parseInt(filtroCategoria) === cat.id ? "primary" : "light"}
-                                        className="rounded-2 px-3 py-1 fw-medium transition-colors border"
+                                        className="rounded-xl px-3 py-1 font-medium transition-colors border"
                                         style={parseInt(filtroCategoria) === cat.id ? {
                                             backgroundColor: 'var(--cafe-primary)',
                                             borderColor: 'var(--cafe-primary)',
@@ -763,48 +763,48 @@ const PedidoView = () => {
                         </div>
 
                         {/* Scrollable Content Area del Catálogo */}
-                        <div className="productos-lista checklist-container p-3 overflow-auto flex-grow-1 bg-light bg-opacity-50" style={{ minHeight: 0 }}>
+                        <div className="productos-lista checklist-container p-3 overflow-auto grow bg-light bg-opacity-50" style={{ minHeight: 0 }}>
                             {productosFiltrados.length === 0 ? (
                                 <div className="text-center py-5 my-5">
                                     <span className="material-symbols-outlined text-muted" style={{ fontSize: '3.5rem', opacity: 0.5 }}>search_off</span>
-                                    <h6 className="text-muted mt-3 fw-semibold">No se encontraron productos</h6>
+                                    <h6 className="text-muted mt-3 font-semibold">No se encontraron productos</h6>
                                 </div>
                             ) : (
-                                <Row className="g-2 g-md-3">
+                                <Row className="gap-2 g-md-3">
                                     {productosFiltrados.map((p) => {
                                         const seleccionado = productosSeleccionados[p.id];
                                         const isAgotado = !p.disponible;
 
                                         return (
                                             <Col xs={12} sm={6} key={p.id}>
-                                                <div className={`p-3 border rounded d-flex flex-column h-100 transition-colors ${seleccionado ? 'border-primary bg-primary bg-opacity-10 shadow-sm' : 'bg-white shadow-sm'} ${isAgotado ? 'opacity-50 grayscale' : ''}`}>
+                                                <div className={`p-3 border rounded flex flex-col h-full transition-colors ${seleccionado ? 'border-primary bg-primary bg-opacity-10 shadow-sm' : 'bg-white shadow-sm'} ${isAgotado ? 'opacity-50 grayscale' : ''}`}>
                                                     <div className="apple-catalog-product cursor-pointer" role="button" tabIndex={0} aria-label={`Seleccionar ${p.nombre}`} aria-pressed={!!seleccionado} onKeyDown={event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); if (!isAgotado) toggleProductoChecklist(p.id); } }}
                                                          onClick={() => !isAgotado && toggleProductoChecklist(p.id)}
                                                     >
 
-                                                        <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="me-3" />
+                                                        <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="mr-3" />
 
-                                                        <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                                                            <h6 className="mb-0 fw-semibold text-truncate" style={{ fontSize: '1rem' }}>{p.nombre}</h6>
-                                                            <small className="text-muted text-truncate d-block" style={{ fontSize: '0.85rem' }}>{p.categoria?.nombre}</small>
-                                                            {isAgotado && <Badge bg="secondary" className="mt-1 fw-normal" style={{ fontSize: '0.7rem' }}>Agotado</Badge>}
+                                                        <div className="grow" style={{ minWidth: 0 }}>
+                                                            <h6 className="mb-0 font-semibold truncate" style={{ fontSize: '1rem' }}>{p.nombre}</h6>
+                                                            <small className="text-muted truncate block" style={{ fontSize: '0.85rem' }}>{p.categoria?.nombre}</small>
+                                                            {isAgotado && <Badge bg="secondary" className="mt-1 font-normal" style={{ fontSize: '0.7rem' }}>Agotado</Badge>}
                                                         </div>
 
-                                                        <div className="fw-bold text-dark text-end ms-2 text-nowrap flex-shrink-0 fs-6">
+                                                        <div className="font-bold text-dark text-end ml-2 whitespace-nowrap shrink-0 text-base">
                                                             Bs. {parseFloat(p.precio).toFixed(2)}
                                                         </div>
                                                     </div>
 
                                                     {/* Controles de cantidad y comentario dentro del catálogo */}
                                                     {(
-                                                        <div className="mt-auto pt-2 border-top mt-2 fade-in">
-                                                            <Row className="g-2 align-items-center">
+                                                        <div className="mt-auto pt-2 border-t mt-2 fade-in">
+                                                            <Row className="gap-2 items-center">
                                                                 <Col xs={12} sm="auto">
-                                                                    <div className="d-flex align-items-center border bg-light rounded shadow-sm">
-                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-start fw-bold fs-6" aria-label="Reducir cantidad" disabled={!seleccionado} onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
+                                                                    <div className="flex items-center border bg-light rounded shadow-sm">
+                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-l-xl font-bold text-base" aria-label="Reducir cantidad" disabled={!seleccionado} onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
                                                                         <Form.Control
                                                                             type="number"
-                                                                            className="border-0 text-center fw-bold p-1 hide-arrows rounded-0 bg-light pos-checklist-quantity"
+                                                                            className="border-0 text-center font-bold p-1 hide-arrows rounded-none bg-light pos-checklist-quantity"
                                                                             style={{ fontSize: '0.95rem' }}
                                                                             value={seleccionado?.cantidad || 0} disabled={isAgotado}
                                                                             onChange={(e) => { if (!seleccionado) toggleProductoChecklist(p.id); setChecklistCount(p.id, e.target.value); }}
@@ -814,7 +814,7 @@ const PedidoView = () => {
                                                                                 }
                                                                             }}
                                                                         />
-                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-end fw-bold fs-6" aria-label="Aumentar cantidad" disabled={isAgotado} onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}>+</Button>
+                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-r-xl font-bold text-base" aria-label="Aumentar cantidad" disabled={isAgotado} onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}>+</Button>
                                                                     </div>
                                                                 </Col>
                                                                 <Col xs={12} sm>
@@ -840,27 +840,27 @@ const PedidoView = () => {
                     </div>
 
                     {/* COLUMNA DERECHA: SECCIÓN DE PRODUCTOS SELECCIONADOS CON NOTAS (Visible en escritorio siempre, en móvil solo si mobileTab === 'seleccionados') */}
-                    <div className={`d-flex flex-column bg-white border-start shadow-sm panel-seleccionados-modal ${mobileTab === 'menu' ? 'd-none' : 'd-flex flex-grow-1'}`}>
+                    <div className={`flex flex-col bg-white border-l shadow-sm panel-seleccionados-modal ${mobileTab === 'menu' ? 'hidden' : 'flex grow'}`}>
                         {/* Header de la sección */}
-                        <div className="p-3 bg-light border-bottom d-flex justify-content-between align-items-center flex-shrink-0">
-                            <h6 className="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
-                                <span className="material-symbols-outlined text-primary fs-5">shopping_cart</span>
+                        <div className="p-3 bg-light border-b flex justify-between items-center shrink-0">
+                            <h6 className="mb-0 font-bold text-dark flex items-center gap-2">
+                                <span className="material-symbols-outlined text-primary text-lg">shopping_cart</span>
                                 Seleccionados ({listaSeleccionados.length})
                             </h6>
                             {listaSeleccionados.length > 0 && (
-                                <Button variant="link" size="sm" className="text-danger text-decoration-none p-0 fw-semibold" onClick={clearChecklist}>
+                                <Button variant="link" size="sm" className="text-danger no-underline p-0 font-semibold" onClick={clearChecklist}>
                                     Limpiar todo
                                 </Button>
                             )}
                         </div>
 
                         {/* Lista detallada de ítems seleccionados con cantidad y NOTA */}
-                        <div className="p-3 overflow-auto flex-grow-1 d-flex flex-column gap-3 bg-light bg-opacity-50" style={{ minHeight: 0 }}>
+                        <div className="p-3 overflow-auto grow flex flex-col gap-3 bg-light bg-opacity-50" style={{ minHeight: 0 }}>
                             {listaSeleccionados.length === 0 ? (
                                 <div className="text-center py-5 my-auto">
                                     <span className="material-symbols-outlined text-muted" style={{ fontSize: '4rem', opacity: 0.35 }}>shopping_cart_off</span>
-                                    <h6 className="text-muted mt-3 fw-semibold">Sin productos seleccionados</h6>
-                                    <p className="text-muted small mb-0 px-3">Selecciona productos del menú para agregar notas o detalles.</p>
+                                    <h6 className="text-muted mt-3 font-semibold">Sin productos seleccionados</h6>
+                                    <p className="text-muted text-sm mb-0 px-3">Selecciona productos del menú para agregar notas o detalles.</p>
                                 </div>
                             ) : (
                                 listaSeleccionados.map((item) => {
@@ -868,32 +868,32 @@ const PedidoView = () => {
                                     const seleccionado = productosSeleccionados[p.id];
                                     const isAgotado = !p.disponible;
                                     return (
-                                        <div key={p.id} className="bg-white border rounded p-3 shadow-sm d-flex flex-column gap-3 fade-in">
-                                            <div className="d-flex align-items-center justify-content-between">
-                                                <div className="d-flex align-items-center flex-grow-1" style={{ minWidth: 0 }}>
-                                                    <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="me-3" />
-                                                    <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                                                        <h6 className="mb-0 fw-bold text-dark text-truncate" style={{ fontSize: '0.98rem' }}>{p.nombre}</h6>
-                                                        <small className="text-muted d-block" style={{ fontSize: '0.82rem' }}>Bs. {parseFloat(p.precio).toFixed(2)} c/u</small>
+                                        <div key={p.id} className="bg-white border rounded p-3 shadow-sm flex flex-col gap-3 fade-in">
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center grow" style={{ minWidth: 0 }}>
+                                                    <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="mr-3" />
+                                                    <div className="grow" style={{ minWidth: 0 }}>
+                                                        <h6 className="mb-0 font-bold text-dark truncate" style={{ fontSize: '0.98rem' }}>{p.nombre}</h6>
+                                                        <small className="text-muted block" style={{ fontSize: '0.82rem' }}>Bs. {parseFloat(p.precio).toFixed(2)} c/u</small>
                                                     </div>
                                                 </div>
-                                                <div className="text-end ms-2 flex-shrink-0 d-flex flex-column align-items-end">
-                                                    <div className="fw-bold text-dark fs-6">Bs. {(item.cantidad * parseFloat(p.precio)).toFixed(2)}</div>
-                                                    <button type="button" className="btn btn-link text-danger p-0 border-0 small text-decoration-none d-flex align-items-center mt-1" onClick={() => toggleProductoChecklist(p.id)} title="Eliminar ítem">
+                                                <div className="text-end ml-2 shrink-0 flex flex-col items-end">
+                                                    <div className="font-bold text-dark text-base">Bs. {(item.cantidad * parseFloat(p.precio)).toFixed(2)}</div>
+                                                    <button type="button" className="btn btn-link text-danger p-0 border-0 text-sm no-underline flex items-center mt-1" onClick={() => toggleProductoChecklist(p.id)} title="Eliminar ítem">
                                                         <span className="material-symbols-outlined" style={{ fontSize: '1.3rem' }}>delete</span>
                                                     </button>
                                                 </div>
                                             </div>
 
                                             {/* Controles de cantidad y comentario detallados (Estilo imagen de referencia) */}
-                                            <div className="pt-2 border-top">
-                                                <Row className="g-2 align-items-center">
+                                            <div className="pt-2 border-t">
+                                                <Row className="gap-2 items-center">
                                                     <Col xs={12} sm="auto">
-                                                        <div className="d-flex align-items-center border bg-light rounded shadow-sm">
-                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-start fw-bold fs-6" aria-label="Reducir cantidad" disabled={!seleccionado} onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
+                                                        <div className="flex items-center border bg-light rounded shadow-sm">
+                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-l-xl font-bold text-base" aria-label="Reducir cantidad" disabled={!seleccionado} onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
                                                             <Form.Control
                                                                 type="number"
-                                                                className="border-0 text-center fw-bold p-1 hide-arrows rounded-0 bg-light pos-checklist-quantity"
+                                                                className="border-0 text-center font-bold p-1 hide-arrows rounded-none bg-light pos-checklist-quantity"
                                                                 style={{ fontSize: '0.95rem' }}
                                                                 value={item.cantidad}
                                                                 onChange={(e) => { if (!seleccionado) toggleProductoChecklist(p.id); setChecklistCount(p.id, e.target.value); }}
@@ -903,7 +903,7 @@ const PedidoView = () => {
                                                                     }
                                                                 }}
                                                             />
-                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-end fw-bold fs-6" aria-label="Aumentar cantidad" disabled={isAgotado} onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}>+</Button>
+                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-r-xl font-bold text-base" aria-label="Aumentar cantidad" disabled={isAgotado} onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}>+</Button>
                                                         </div>
                                                     </Col>
                                                     <Col xs={12} sm>
@@ -926,21 +926,21 @@ const PedidoView = () => {
                         </div>
                     </div>
                 </Modal.Body>
-                <Modal.Footer className="border-top bg-white px-4 py-3 d-flex justify-content-between align-items-center">
-                    <div className="d-flex align-items-center gap-2">
-                        <span className="text-muted fw-semibold">Total a agregar:</span>
-                        <span className="fw-bold fs-4" style={{ color: 'var(--cafe-primary)' }}>Bs. {totalSeleccionados.toFixed(2)}</span>
+                <Modal.Footer className="border-t bg-white px-4 py-3 flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                        <span className="text-muted font-semibold">Total a agregar:</span>
+                        <span className="font-bold text-xl" style={{ color: 'var(--cafe-primary)' }}>Bs. {totalSeleccionados.toFixed(2)}</span>
                     </div>
-                    <div className="d-flex gap-2">
-                        <Button variant="outline-secondary" onClick={() => setShowAddItemModal(false)} className="px-4 py-2 fw-semibold rounded-2">Cancelar</Button>
+                    <div className="flex gap-2">
+                        <Button variant="outline-secondary" onClick={() => setShowAddItemModal(false)} className="px-4 py-2 font-semibold rounded-xl">Cancelar</Button>
                         <Button
                             variant="primary"
                             onClick={handleAddMultipleItems}
                             disabled={listaSeleccionados.length === 0}
-                            className="px-4 py-2 fw-bold rounded-2 d-flex align-items-center justify-content-center gap-2 shadow-sm border-0"
+                            className="px-4 py-2 font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm border-0"
                             style={{ backgroundColor: 'var(--cafe-primary)', color: '#ffffff' }}
                         >
-                            <span className="material-symbols-outlined fs-5">check</span>
+                            <span className="material-symbols-outlined text-lg">check</span>
                             Añadir ({listaSeleccionados.length}) · Bs. {totalSeleccionados.toFixed(2)}
                         </Button>
                     </div>
@@ -949,25 +949,25 @@ const PedidoView = () => {
 
             {/* MODAL PAGO DE CUENTA */}
             <Modal show={showPaymentModal} onHide={handleClosePaymentModal} backdrop="static" size="md" contentClassName="pos-numbers">
-                <Modal.Header closeButton className="bg-success text-white border-bottom-0 pb-4">
-                    <Modal.Title className="d-flex align-items-center gap-2 m-0 fs-4 fw-bold">
+                <Modal.Header closeButton className="bg-success text-white border-b-0 pb-4">
+                    <Modal.Title className="flex items-center gap-2 m-0 text-xl font-bold">
                         <span className="material-symbols-outlined">point_of_sale</span>
                         {paymentData?.cuentaId === 'ALL' ? 'Procesar Pago Completo' : 'Procesar Pago'}
                     </Modal.Title>
                 </Modal.Header>
-                <Modal.Body className="px-4 py-4 pt-1 position-relative">
-                    <div className="bg-white rounded-circle position-absolute start-50 translate-middle-x shadow-sm d-flex align-items-center justify-content-center" style={{ top: '-30px', width: '60px', height: '60px' }}>
+                <Modal.Body className="px-4 py-4 pt-1 relative">
+                    <div className="bg-white rounded-full absolute left-1/2 -translate-x-1/2 shadow-sm flex items-center justify-center" style={{ top: '-30px', width: '60px', height: '60px' }}>
                         <span className="material-symbols-outlined text-success" style={{ fontSize: '2rem' }}>receipt_long</span>
                     </div>
 
                     <div className="text-center mt-4 mb-4">
-                        <h6 className="text-muted text-uppercase mb-1" style={{ letterSpacing: '1px', fontSize: '0.8rem' }}>Total a Pagar</h6>
-                        <h1 className="display-4 fw-bold text-dark m-0">Bs. {paymentData.totalCuenta?.toFixed(2)}</h1>
+                        <h6 className="text-muted uppercase mb-1" style={{ letterSpacing: '1px', fontSize: '0.8rem' }}>Total a Pagar</h6>
+                        <h1 className="display-4 font-bold text-dark m-0">Bs. {paymentData.totalCuenta?.toFixed(2)}</h1>
                     </div>
 
                     <Form>
                         <Form.Group className="mb-4">
-                            <Form.Label className="fw-bold text-secondary">Método de Pago</Form.Label>
+                            <Form.Label className="font-bold text-secondary">Método de Pago</Form.Label>
                             <SegmentedControl value={paymentData.tipo_pago} onChange={value => handlePaymentDataChange('tipo_pago', value)} options={['Efectivo', 'QR', 'Mixto']} label="Método de Pago" />
                         </Form.Group>
 
@@ -975,13 +975,13 @@ const PedidoView = () => {
                         {paymentData.tipo_pago === 'Efectivo' && (
                             <div className="payment-details fade-in">
                                 <Form.Group className="mb-3">
-                                    <Form.Label className="fw-bold text-secondary">Monto Recibido</Form.Label>
+                                    <Form.Label className="font-bold text-secondary">Monto Recibido</Form.Label>
                                     <InputGroup size="lg">
-                                        <InputGroup.Text className="bg-light fw-bold text-muted">Bs.</InputGroup.Text>
+                                        <InputGroup.Text className="bg-light font-bold text-muted">Bs.</InputGroup.Text>
                                         <Form.Control
                                             type="number"
                                             placeholder="0.00"
-                                            className="fw-bold"
+                                            className="font-bold"
                                             value={paymentData.monto_pagado}
                                             onChange={(e) => handlePaymentDataChange('monto_pagado', e.target.value)}
                                             autoFocus
@@ -989,9 +989,9 @@ const PedidoView = () => {
                                     </InputGroup>
                                 </Form.Group>
 
-                                <div className="d-flex justify-content-between align-items-center p-3 rounded bg-light border">
-                                    <span className="fw-bold text-muted">Cambio a devolver:</span>
-                                    <span className={`fs-4 fw-bold ${paymentData.monto_cambio > 0 ? 'text-primary' : 'text-muted'}`}>
+                                <div className="flex justify-between items-center p-3 rounded bg-light border">
+                                    <span className="font-bold text-muted">Cambio a devolver:</span>
+                                    <span className={`text-xl font-bold ${paymentData.monto_cambio > 0 ? 'text-primary' : 'text-muted'}`}>
                                         Bs. {paymentData.monto_cambio?.toFixed(2)}
                                     </span>
                                 </div>
@@ -1000,7 +1000,7 @@ const PedidoView = () => {
 
                         {/* CONTROLES PARA QR */}
                         {paymentData.tipo_pago === 'QR' && (
-                            <div className="payment-details fade-in d-flex flex-column align-items-center">
+                            <div className="payment-details fade-in flex flex-col items-center">
                                 <div className="qr-box p-2 border rounded bg-white shadow-sm mb-3">
                                     <img
                                         src={paymentData.qrUrl}
@@ -1011,8 +1011,8 @@ const PedidoView = () => {
                                 </div>
                                 <p className="text-center text-muted mb-3">Muestra este código al cliente para que realice la transferencia de <strong>Bs. {paymentData.totalCuenta?.toFixed(2)}</strong>.</p>
 
-                                <div className="w-100 mt-2">
-                                    <Form.Label className="fw-bold text-secondary">Comprobantes (Opcional)</Form.Label>
+                                <div className="w-full mt-2">
+                                    <Form.Label className="font-bold text-secondary">Comprobantes (Opcional)</Form.Label>
                                     <div className="input-group">
                                         <input
                                             type="file"
@@ -1026,7 +1026,7 @@ const PedidoView = () => {
                                             }}
                                         />
                                     </div>
-                                    <small className="text-muted mt-1 d-block">Sube capturas de pantalla de la transferencia.</small>
+                                    <small className="text-muted mt-1 block">Sube capturas de pantalla de la transferencia.</small>
                                 </div>
                             </div>
                         )}
@@ -1035,18 +1035,18 @@ const PedidoView = () => {
                         {paymentData.tipo_pago === 'Mixto' && (
                             <div className="payment-details fade-in">
                                 <img className="apple-payment-qr" src={paymentData.qrUrl} alt="Código QR del local" />
-                                <div className="alert alert-info py-2 px-3 mb-3 d-flex align-items-center gap-2">
+                                <div className="alert alert-info py-2 px-3 mb-3 flex items-center gap-2">
                                     <span className="material-symbols-outlined">info</span>
                                     <small>El cliente pagará <strong>parte en efectivo</strong> y <strong>parte por QR</strong>. Ingresa cada monto por separado.</small>
                                 </div>
                                 <Form.Group className="mb-3">
-                                    <Form.Label className="fw-bold text-secondary">Monto Transferido por QR</Form.Label>
+                                    <Form.Label className="font-bold text-secondary">Monto Transferido por QR</Form.Label>
                                     <InputGroup size="lg">
-                                        <InputGroup.Text className="bg-light fw-bold text-muted">Bs.</InputGroup.Text>
+                                        <InputGroup.Text className="bg-light font-bold text-muted">Bs.</InputGroup.Text>
                                         <Form.Control
                                             type="number"
                                             placeholder="0.00"
-                                            className="fw-bold"
+                                            className="font-bold"
                                             value={paymentData.monto_qr_transferido}
                                             onChange={(e) => handlePaymentDataChange('monto_qr_transferido', e.target.value)}
                                             autoFocus
@@ -1054,21 +1054,21 @@ const PedidoView = () => {
                                     </InputGroup>
                                 </Form.Group>
                                 <Form.Group className="mb-3">
-                                    <Form.Label className="fw-bold text-secondary">Monto Recibido en Efectivo</Form.Label>
+                                    <Form.Label className="font-bold text-secondary">Monto Recibido en Efectivo</Form.Label>
                                     <InputGroup size="lg">
-                                        <InputGroup.Text className="bg-light fw-bold text-muted">Bs.</InputGroup.Text>
+                                        <InputGroup.Text className="bg-light font-bold text-muted">Bs.</InputGroup.Text>
                                         <Form.Control
                                             type="number"
                                             placeholder="0.00"
-                                            className="fw-bold"
+                                            className="font-bold"
                                             value={paymentData.monto_efectivo_recibido}
                                             onChange={(e) => handlePaymentDataChange('monto_efectivo_recibido', e.target.value)}
                                         />
                                     </InputGroup>
                                 </Form.Group>
-                                <div className="d-flex justify-content-between align-items-center p-3 rounded bg-light border">
-                                    <span className="fw-bold text-muted">Cambio a devolver:</span>
-                                    <span className={`fs-4 fw-bold ${paymentData.monto_cambio > 0 ? 'text-primary' : 'text-muted'}`}>
+                                <div className="flex justify-between items-center p-3 rounded bg-light border">
+                                    <span className="font-bold text-muted">Cambio a devolver:</span>
+                                    <span className={`text-xl font-bold ${paymentData.monto_cambio > 0 ? 'text-primary' : 'text-muted'}`}>
                                         Bs. {Number(paymentData.monto_cambio || 0).toFixed(2)}
                                     </span>
                                 </div>
@@ -1076,13 +1076,13 @@ const PedidoView = () => {
                         )}
                     </Form>
                 </Modal.Body>
-                <Modal.Footer className="border-top-0 pt-0 px-4 pb-4 border-top">
+                <Modal.Footer className="border-t-0 pt-0 px-4 pb-4 border-t">
                     <Button variant="light" onClick={handleClosePaymentModal} className="px-4 border">Cancelar</Button>
                     <Button
                         variant="success"
                         onClick={handleProcessPayment}
                         disabled={saving}
-                        className="px-4 d-flex align-items-center gap-2 fw-bold text-white fs-6 py-2 w-100 mt-3"
+                        className="px-4 flex items-center gap-2 font-bold text-white text-base py-2 w-full mt-3"
                     >
                         {saving ? <Spinner size="sm" animation="border" /> : <span className="material-symbols-outlined">check_circle</span>}
                         Confirmar Cobro
@@ -1092,13 +1092,13 @@ const PedidoView = () => {
 
             {/* MODAL COMPARTIR WHATSAPP */}
             <Modal show={showWhatsappModal} onHide={handleCloseWhatsappModal}>
-                <Modal.Header closeButton className="bg-info text-white border-bottom-0 pb-4">
-                    <Modal.Title className="d-flex align-items-center gap-2 m-0 fs-4 fw-bold">
+                <Modal.Header closeButton className="bg-info text-white border-b-0 pb-4">
+                    <Modal.Title className="flex items-center gap-2 m-0 text-xl font-bold">
                         <span className="material-symbols-outlined">share</span>
                         Compartir Detalle por WhatsApp
                     </Modal.Title>
                 </Modal.Header>
-                <Modal.Body className="px-4 py-4 pt-4 position-relative">
+                <Modal.Body className="px-4 py-4 pt-4 relative">
                     <div className="text-center mb-4">
                         <span className="material-symbols-outlined text-info" style={{ fontSize: '4rem' }}>forum</span>
                         <p className="text-muted mt-3">Ingresa el número de teléfono del cliente con el código de país (ej. +591 xxxxxxxx) para enviarle el PDF del pedido.</p>
@@ -1106,13 +1106,13 @@ const PedidoView = () => {
 
                     <Form>
                         <Form.Group className="mb-4">
-                            <Form.Label className="fw-bold text-secondary">Número de WhatsApp</Form.Label>
+                            <Form.Label className="font-bold text-secondary">Número de WhatsApp</Form.Label>
                             <InputGroup size="lg">
-                                <InputGroup.Text className="bg-light fw-bold text-muted"><span className="material-symbols-outlined fs-5">call</span></InputGroup.Text>
+                                <InputGroup.Text className="bg-light font-bold text-muted"><span className="material-symbols-outlined text-lg">call</span></InputGroup.Text>
                                 <Form.Control
                                     type="tel"
                                     placeholder="+591 61234567"
-                                    className="fw-bold"
+                                    className="font-bold"
                                     value={whatsappPhone}
                                     onChange={(e) => setWhatsappPhone(e.target.value)}
                                     autoFocus
@@ -1121,13 +1121,13 @@ const PedidoView = () => {
                         </Form.Group>
                     </Form>
                 </Modal.Body>
-                <Modal.Footer className="border-top-0 pt-0 px-4 pb-4 border-top">
+                <Modal.Footer className="border-t-0 pt-0 px-4 pb-4 border-t">
                     <Button variant="light" onClick={handleCloseWhatsappModal} className="px-4 border">Cancelar</Button>
                     <Button
                         variant="info"
                         onClick={handleShareWhatsapp}
                         disabled={saving || !whatsappPhone}
-                        className="px-4 d-flex align-items-center gap-2 fw-bold text-white fs-6 py-2"
+                        className="px-4 flex items-center gap-2 font-bold text-white text-base py-2"
                     >
                         {saving ? <Spinner size="sm" animation="border" /> : <span className="material-symbols-outlined">send</span>}
                         Enviar Mensaje
@@ -1136,8 +1136,8 @@ const PedidoView = () => {
             </Modal>
             <Modal show={showJustificativoModal} onHide={() => !saving && setShowJustificativoModal(false)}>
                 <Modal.Header closeButton={!saving}>
-                    <Modal.Title className="d-flex align-items-center gap-2 text-danger">
-                        <span className="material-symbols-outlined fs-3">warning</span>
+                    <Modal.Title className="flex items-center gap-2 text-danger">
+                        <span className="material-symbols-outlined text-2xl">warning</span>
                         Justificar Eliminación
                     </Modal.Title>
                 </Modal.Header>
@@ -1164,7 +1164,7 @@ const PedidoView = () => {
                         Cancelar
                     </Button>
                     <Button variant="danger" onClick={confirmCancelarPedido} disabled={saving || justificativoText.trim().length < 5}>
-                        {saving ? <><Spinner size="sm" className="me-2" />Eliminando...</> : 'Confirmar Eliminación'}
+                        {saving ? <><Spinner size="sm" className="mr-2" />Eliminando...</> : 'Confirmar Eliminación'}
                     </Button>
                 </Modal.Footer>
             </Modal>

@@ -24,6 +24,7 @@ export const useAdminProductos = () => {
     });
     const [validated, setValidated] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const togglingProductos = useRef(new Set());
 
     // Inventory filters
     const [busqueda, setBusqueda] = useState('');
@@ -203,9 +204,32 @@ export const useAdminProductos = () => {
         }
     };
 
+    const handleToggleDisponible = async (producto) => {
+        if (togglingProductos.current.has(producto.id)) return;
+        togglingProductos.current.add(producto.id);
+        const disponible = !producto.disponible;
+        setProductos(current => current.map(item => item.id === producto.id ? { ...item, disponible } : item));
+        const data = new FormData();
+        data.append('nombre', producto.nombre);
+        data.append('precio', producto.precio);
+        data.append('descripcion', producto.descripcion || '');
+        data.append('disponible', disponible);
+        data.append('id_categoria', producto.categoria?.id ?? '');
+        data.append('imagePaths', JSON.stringify(producto.imagePaths || []));
+        try {
+            await updateProducto(producto.id, data);
+            showSuccess(disponible ? 'Producto habilitado' : 'Producto marcado como agotado');
+        } catch (error) {
+            setProductos(current => current.map(item => item.id === producto.id ? { ...item, disponible: producto.disponible } : item));
+            showError(error, 'No se pudo cambiar la disponibilidad');
+        } finally {
+            togglingProductos.current.delete(producto.id);
+        }
+    };
+
     return {
         productos, categorias, loading, error, showModal, modalType, formData, validated, isSubmitting,
-        handleOpenModal, handleCloseModal, handleChange, handleSubmit, handleDelete,
+        handleOpenModal, handleCloseModal, handleChange, handleSubmit, handleDelete, handleToggleDisponible,
         toast, confirm, hideToast,
         existingImages, newImagePreviews: newImages.map(({ previewUrl }) => previewUrl), handleAddImages,
         handleRemoveExistingImage, handleRemoveNewImage,

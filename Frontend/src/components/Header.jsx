@@ -6,12 +6,13 @@ import { usePWA } from '../hooks/usePWA';
 import { useViewMode } from '../hooks/useViewMode';
 import { staffLinks } from './staffLinks';
 
-export default function Header() {
+export default function Header({ viewMode }) {
     const { doLogout } = useAuthentication();
     const authenticated = isAuthenticated();
     const user = getUserInfo();
     const { isInstallable, installPWA } = usePWA();
-    const { isDesktop, toggleViewMode } = useViewMode();
+    const localViewMode = useViewMode();
+    const { isDesktop, toggleViewMode } = viewMode || localViewMode;
     const { pathname } = useLocation();
     if (/\/mesero\/pedido\//.test(pathname)) return null;
     const home = authenticated ? user?.rol === 'ADMINISTRADOR' ? '/admin' : '/mesero/mesas' : '/menu';
