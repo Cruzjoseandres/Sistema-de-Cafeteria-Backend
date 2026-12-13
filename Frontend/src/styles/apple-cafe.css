@@ -142,11 +142,11 @@ body:has(.apple-bottom-tabs) .apple-staff-content { padding-bottom: calc(80px + 
 .apple-login-mark { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 20px; background: #F3EBE4; color: #B4420A; margin: auto; }
 .apple-public-link { display: block; text-align: center; margin-top: 26px; min-height: 44px; padding: 10px; font-size: .875rem; }
 .apple-sheet-overlay { position: fixed; inset: 0; z-index: 1200; background: rgba(41,37,36,.35); }
-.apple-sheet { position: fixed; z-index: 1201; left: 0; right: 0; bottom: 0; max-height: 92dvh; display: flex; flex-direction: column; background: #FCFAF8; border-radius: 24px 24px 0 0; border: 1px solid rgba(120,53,15,.1); box-shadow: var(--shadow-sheet); outline: none; }
+.apple-sheet { position: fixed; z-index: 1201; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 92dvh; display: flex; flex-direction: column; background: #FCFAF8; border-radius: 24px 24px 0 0; border: 1px solid rgba(120,53,15,.1); box-shadow: var(--shadow-sheet); outline: none; overflow: hidden; box-sizing: border-box; }
 .apple-sheet-handle { width: 36px; height: 5px; border-radius: 99px; margin: 10px auto 0; background: #DDD3CA; flex-shrink: 0; }
-.apple-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #EAE2DC; flex-shrink: 0; }
-.apple-sheet-header h2 { font-size: 1.12rem; margin: 0; }
-.apple-sheet-body { padding: 20px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.apple-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #EAE2DC; flex-shrink: 0; width: 100%; min-width: 0; box-sizing: border-box; }
+.apple-sheet-header h2 { font-size: 1.12rem; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.apple-sheet-body { width: 100%; max-width: 100%; min-width: 0; padding: 20px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; min-height: 0; box-sizing: border-box; }
 .apple-sheet-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid #EAE2DC; background: #FCFAF8; flex-shrink: 0; }
 [data-sonner-toaster] { z-index: 1300 !important; }
 body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
@@ -177,9 +177,9 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
 .apple-ui .apple-line-item input[type="number"],.apple-ui .pos-checklist-quantity { padding: 0 !important; min-height: 44px !important; height: 44px; border: 0 !important; border-radius: 0 !important; background: transparent !important; text-align: center; appearance: textfield; }
 .apple-ui .apple-line-item input[type="number"] { width: 2.5rem !important; }
 .apple-ui .apple-line-item input[type="number"]::-webkit-inner-spin-button,.apple-ui .apple-line-item input[type="number"]::-webkit-outer-spin-button,.apple-ui .pos-checklist-quantity::-webkit-inner-spin-button,.apple-ui .pos-checklist-quantity::-webkit-outer-spin-button { appearance: none; margin: 0; }
-.apple-ui .panel-catalogo-modal { min-width: 0; flex: 1; }
-.apple-ui .panel-seleccionados-modal { min-width: 0; flex: 1; }
-.apple-ui .modal-split-body { min-height: 45dvh; gap: 16px; }
+.apple-ui .panel-catalogo-modal { width: 100%; max-width: 100%; min-width: 0; flex: 1; overflow-x: hidden; box-sizing: border-box; }
+.apple-ui .panel-seleccionados-modal { width: 100%; max-width: 100%; min-width: 0; flex: 1; overflow-x: hidden; box-sizing: border-box; }
+.apple-ui .modal-split-body { width: 100%; max-width: 100%; min-width: 0; min-height: 45dvh; gap: 0; overflow-x: hidden; box-sizing: border-box; }
 .apple-ui .checklist-container { max-height: 50dvh; }
 .apple-sheet-wide .apple-sheet-body { padding: 0; }
 .apple-sheet-wide .apple-product-photo { width: 56px; height: 56px; border-radius: 10px; }
@@ -413,12 +413,15 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { width: min(356px,calc(100vw
 .apple-hbar-val { font-size: .86rem; font-weight: 750; color: #B4420A; white-space: nowrap; }
 .apple-hbar-track { height: 7px; border-radius: 999px; background: #EDE4DC; overflow: hidden; }
 .apple-hbar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #B4420A, #D97706); transition: width 260ms cubic-bezier(.23,1,.32,1); }
-.apple-modal-catalog-head { padding: 12px 14px 10px; background: #FFFFFF; border-bottom: 1px solid rgba(120,53,15,.10); flex-shrink: 0; }
+.apple-modal-tabs-wrap { padding: 10px 14px 0; background: #FFFFFF; width: 100%; box-sizing: border-box; }
+.apple-modal-tabs-wrap .apple-segmented { width: 100%; }
+.apple-modal-catalog-head { width: 100%; max-width: 100%; min-width: 0; padding: 12px 14px 10px; background: #FFFFFF; border-bottom: 1px solid rgba(120,53,15,.10); flex-shrink: 0; box-sizing: border-box; overflow: hidden; }
+.apple-modal-catalog-head .apple-chips { max-width: 100%; }
 .apple-search-clear { width: 34px; height: 34px; margin-right: 6px; border: 0; border-radius: 999px; background: transparent; color: #78716C; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.apple-modal-catalog-list { padding: 12px 14px; overflow-y: auto; flex: 1; min-height: 0; background: #FCFAF8; }
-.apple-catalog-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.apple-modal-catalog-list { width: 100%; max-width: 100%; min-width: 0; padding: 12px 14px; overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; background: #FCFAF8; box-sizing: border-box; }
+.apple-catalog-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; }
 @media (min-width: 768px) { .apple-catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
-.apple-catalog-card { background: #FFFFFF; border: 1px solid rgba(120,53,15,.10); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(41,37,36,.04); transition: border-color 140ms ease, background-color 140ms ease; }
+.apple-catalog-card { width: 100%; min-width: 0; box-sizing: border-box; background: #FFFFFF; border: 1px solid rgba(120,53,15,.10); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(41,37,36,.04); transition: border-color 140ms ease, background-color 140ms ease; }
 .apple-catalog-card.is-selected { border-color: #B4420A; background: #FFFBF8; box-shadow: 0 2px 10px rgba(180,66,10,.10); }
 .apple-catalog-card.is-disabled { opacity: .5; filter: grayscale(.6); }
 .apple-catalog-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

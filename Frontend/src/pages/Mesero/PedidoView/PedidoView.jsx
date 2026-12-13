@@ -707,7 +707,9 @@ const PedidoView = () => {
                 </Modal.Header>
 
                 {/* BARRA DE PESTAÑAS SOLO EN MÓVIL (lg:hidden) PARA ALTERNAR CATÁLOGO Y SELECCIONADOS SIN AMONTONAR */}
-                <SegmentedControl value={mobileTab} onChange={setMobileTab} options={[{ value: 'menu', label: 'Menú' }, { value: 'seleccionados', label: `Seleccionados (${listaSeleccionados.length})` }]} label="Añadir productos" />
+                <div className="apple-modal-tabs-wrap">
+                    <SegmentedControl value={mobileTab} onChange={setMobileTab} options={[{ value: 'menu', label: 'Menú' }, { value: 'seleccionados', label: `Seleccionados (${listaSeleccionados.length})` }]} label="Añadir productos" />
+                </div>
 
                 <Modal.Body className="p-0 bg-light flex flex-col lg:flex-row modal-split-body">
                     {/* COLUMNA IZQUIERDA: CATÁLOGO DEL MENÚ (Visible en escritorio, en móvil solo si mobileTab === 'menu') */}
