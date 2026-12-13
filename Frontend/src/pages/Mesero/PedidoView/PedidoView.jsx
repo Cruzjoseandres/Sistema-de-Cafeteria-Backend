@@ -713,139 +713,128 @@ const PedidoView = () => {
                     {/* COLUMNA IZQUIERDA: CATÁLOGO DEL MENÚ (Visible en escritorio, en móvil solo si mobileTab === 'menu') */}
                     <div className={`flex flex-col grow bg-white border-r panel-catalogo-modal ${mobileTab === 'seleccionados' ? 'hidden' : 'flex'}`}>
                         {/* Fixed Header Area (Búsqueda y Categorías) */}
-                        <div className="p-3 bg-white border-b shrink-0">
-                            <div className="mb-3">
-                                <InputGroup>
-                                    <InputGroup.Text className="bg-light border-r-0"><span className="material-symbols-outlined text-lg text-muted">search</span></InputGroup.Text>
-                                    <Form.Control
-                                        type="text"
-                                        className="bg-light border-l-0 shadow-none rounded-xl"
-                                        placeholder="Buscar por nombre, descripción o categoría..."
-                                        value={busquedaProducto}
-                                        onChange={(e) => setBusquedaProducto(e.target.value)}
-                                        autoFocus
-                                    />
-                                    {busquedaProducto && (
-                                        <Button variant="light" className="border rounded-xl" onClick={() => setBusquedaProducto('')}>
-                                            <span className="material-symbols-outlined text-base flex text-muted">close</span>
-                                        </Button>
-                                    )}
-                                </InputGroup>
+                        <div className="apple-modal-catalog-head">
+                            <div className="apple-search">
+                                <span className="material-symbols-outlined text-lg">search</span>
+                                <input
+                                    type="search"
+                                    aria-label="Buscar productos"
+                                    placeholder="Buscar por nombre, descripción o categoría..."
+                                    value={busquedaProducto}
+                                    onChange={(e) => setBusquedaProducto(e.target.value)}
+                                />
+                                {busquedaProducto && (
+                                    <button type="button" className="apple-search-clear" aria-label="Limpiar búsqueda" onClick={() => setBusquedaProducto('')}>
+                                        <span className="material-symbols-outlined text-base">close</span>
+                                    </button>
+                                )}
                             </div>
-                            <div className="flex items-center gap-2 overflow-auto pb-1" style={{ whiteSpace: 'nowrap' }}>
-                                <Button
-                                    size="sm"
-                                    variant={!filtroCategoria ? "primary" : "light"}
-                                    className="rounded-xl px-3 py-1 font-medium transition-colors border"
-                                    style={!filtroCategoria ? {
-                                        backgroundColor: 'var(--cafe-primary)',
-                                        borderColor: 'var(--cafe-primary)',
-                                        color: '#ffffff'
-                                    } : {
-                                        backgroundColor: '#ffffff',
-                                        borderColor: '#E6DCD3',
-                                        color: 'var(--text-main)'
-                                    }}
+                            <div className="apple-chips" role="group" aria-label="Filtrar por categoría">
+                                <button
+                                    type="button"
+                                    aria-pressed={!filtroCategoria}
                                     onClick={() => setFiltroCategoria('')}
                                 >
-                                    Todas las categorías
-                                </Button>
+                                    Todas
+                                </button>
                                 {categorias.map((cat) => (
-                                    <Button
+                                    <button
                                         key={cat.id}
-                                        size="sm"
-                                        variant={parseInt(filtroCategoria) === cat.id ? "primary" : "light"}
-                                        className="rounded-xl px-3 py-1 font-medium transition-colors border"
-                                        style={parseInt(filtroCategoria) === cat.id ? {
-                                            backgroundColor: 'var(--cafe-primary)',
-                                            borderColor: 'var(--cafe-primary)',
-                                            color: '#ffffff'
-                                        } : {
-                                            backgroundColor: '#ffffff',
-                                            borderColor: '#E6DCD3',
-                                            color: 'var(--text-main)'
-                                        }}
+                                        type="button"
+                                        aria-pressed={parseInt(filtroCategoria) === cat.id}
                                         onClick={() => setFiltroCategoria(parseInt(filtroCategoria) === cat.id ? '' : cat.id.toString())}
                                     >
                                         {cat.nombre}
-                                    </Button>
+                                    </button>
                                 ))}
                             </div>
                         </div>
 
                         {/* Scrollable Content Area del Catálogo */}
-                        <div className="productos-lista checklist-container p-3 overflow-auto grow bg-light bg-opacity-50" style={{ minHeight: 0 }}>
+                        <div className="productos-lista checklist-container apple-modal-catalog-list">
                             {productosFiltrados.length === 0 ? (
-                                <div className="text-center py-5 my-5">
-                                    <span className="material-symbols-outlined text-muted" style={{ fontSize: '3.5rem', opacity: 0.5 }}>search_off</span>
-                                    <h6 className="text-muted mt-3 font-semibold">No se encontraron productos</h6>
+                                <div className="apple-empty">
+                                    No se encontraron productos.
                                 </div>
                             ) : (
-                                <Row className="gap-2 g-md-3">
+                                <div className="apple-catalog-grid">
                                     {productosFiltrados.map((p) => {
                                         const seleccionado = productosSeleccionados[p.id];
                                         const isAgotado = !p.disponible;
 
                                         return (
-                                            <Col xs={12} sm={6} key={p.id}>
-                                                <div className={`p-3 border rounded flex flex-col h-full transition-colors ${seleccionado ? 'border-primary bg-primary bg-opacity-10 shadow-sm' : 'bg-white shadow-sm'} ${isAgotado ? 'opacity-50 grayscale' : ''}`}>
-                                                    <div className="apple-catalog-product cursor-pointer" role="button" tabIndex={0} aria-label={`Seleccionar ${p.nombre}`} aria-pressed={!!seleccionado} onKeyDown={event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); if (!isAgotado) toggleProductoChecklist(p.id); } }}
-                                                         onClick={() => !isAgotado && toggleProductoChecklist(p.id)}
+                                            <article
+                                                key={p.id}
+                                                className={`apple-catalog-card ${seleccionado ? 'is-selected' : ''} ${isAgotado ? 'is-disabled' : ''}`}
+                                            >
+                                                <div className="apple-catalog-top">
+                                                    <div
+                                                        className="apple-catalog-info"
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        aria-label={`Seleccionar ${p.nombre}`}
+                                                        aria-pressed={!!seleccionado}
+                                                        onKeyDown={event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); if (!isAgotado) toggleProductoChecklist(p.id); } }}
+                                                        onClick={() => !isAgotado && toggleProductoChecklist(p.id)}
                                                     >
-
-                                                        <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="mr-3" />
-
-                                                        <div className="grow" style={{ minWidth: 0 }}>
-                                                            <h6 className="mb-0 font-semibold truncate" style={{ fontSize: '1rem' }}>{p.nombre}</h6>
-                                                            <small className="text-muted truncate block" style={{ fontSize: '0.85rem' }}>{p.categoria?.nombre}</small>
-                                                            {isAgotado && <Badge bg="secondary" className="mt-1 font-normal" style={{ fontSize: '0.7rem' }}>Agotado</Badge>}
-                                                        </div>
-
-                                                        <div className="font-bold text-dark text-end ml-2 whitespace-nowrap shrink-0 text-base">
-                                                            Bs. {parseFloat(p.precio).toFixed(2)}
+                                                        <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="apple-catalog-thumb" />
+                                                        <div className="apple-catalog-copy">
+                                                            <strong>{p.nombre}</strong>
+                                                            <span>{p.categoria?.nombre}</span>
+                                                            <div className="apple-catalog-price-row">
+                                                                <em className="apple-price apple-tnum">Bs. {parseFloat(p.precio).toFixed(2)}</em>
+                                                                {isAgotado && <span className="apple-badge tone-danger">Agotado</span>}
+                                                            </div>
                                                         </div>
                                                     </div>
 
-                                                    {/* Controles de cantidad y comentario dentro del catálogo */}
-                                                    {(
-                                                        <div className="mt-auto pt-2 border-t mt-2 fade-in">
-                                                            <Row className="gap-2 items-center">
-                                                                <Col xs={12} sm="auto">
-                                                                    <div className="flex items-center border bg-light rounded shadow-sm">
-                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-l-xl font-bold text-base" aria-label="Reducir cantidad" disabled={!seleccionado} onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
-                                                                        <Form.Control
-                                                                            type="number"
-                                                                            className="border-0 text-center font-bold p-1 hide-arrows rounded-none bg-light pos-checklist-quantity"
-                                                                            style={{ fontSize: '0.95rem' }}
-                                                                            value={seleccionado?.cantidad || 0} disabled={isAgotado}
-                                                                            onChange={(e) => { if (!seleccionado) toggleProductoChecklist(p.id); setChecklistCount(p.id, e.target.value); }}
-                                                                            onBlur={(e) => {
-                                                                                if (e.target.value === '' || parseInt(e.target.value) < 1) {
-                                                                                    setChecklistCount(p.id, '1');
-                                                                                }
-                                                                            }}
-                                                                        />
-                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-r-xl font-bold text-base" aria-label="Aumentar cantidad" disabled={isAgotado} onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}>+</Button>
-                                                                    </div>
-                                                                </Col>
-                                                                <Col xs={12} sm>
-                                                                    <Form.Control
-                                                                        type="text"
-                                                                        size="sm"
-                                                                        className="py-2 px-3 shadow-sm border-secondary border-opacity-25"
-                                                                        placeholder="+ Nota: sin hielo, poco azúcar..."
-                                                                        value={seleccionado?.comentario || ''} disabled={!seleccionado}
-                                                                        onChange={(e) => updateChecklistComment(p.id, e.target.value)}
-                                                                    />
-                                                                </Col>
-                                                            </Row>
-                                                        </div>
-                                                    )}
+                                                    <div className="apple-qty-stepper">
+                                                        <button
+                                                            type="button"
+                                                            aria-label="Reducir cantidad"
+                                                            disabled={!seleccionado}
+                                                            onClick={() => updateChecklistCount(p.id, -1)}
+                                                        >
+                                                            −
+                                                        </button>
+                                                        <input
+                                                            type="number"
+                                                            aria-label={`Cantidad de ${p.nombre}`}
+                                                            className="hide-arrows apple-tnum"
+                                                            value={seleccionado?.cantidad || 0}
+                                                            disabled={isAgotado}
+                                                            onChange={(e) => { if (!seleccionado) toggleProductoChecklist(p.id); setChecklistCount(p.id, e.target.value); }}
+                                                            onBlur={(e) => {
+                                                                if (e.target.value === '' || parseInt(e.target.value) < 1) {
+                                                                    setChecklistCount(p.id, '1');
+                                                                }
+                                                            }}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            className="is-plus"
+                                                            aria-label="Aumentar cantidad"
+                                                            disabled={isAgotado}
+                                                            onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}
+                                                        >
+                                                            +
+                                                        </button>
+                                                    </div>
                                                 </div>
-                                            </Col>
+
+                                                {seleccionado && (
+                                                    <input
+                                                        type="text"
+                                                        className="apple-catalog-note"
+                                                        placeholder="+ Nota: sin hielo, poco azúcar..."
+                                                        value={seleccionado?.comentario || ''}
+                                                        onChange={(e) => updateChecklistComment(p.id, e.target.value)}
+                                                    />
+                                                )}
+                                            </article>
                                         );
                                     })}
-                                </Row>
+                                </div>
                             )}
                         </div>
                     </div>
