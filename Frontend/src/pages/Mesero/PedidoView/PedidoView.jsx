@@ -870,58 +870,48 @@ const PedidoView = () => {
                                     const seleccionado = productosSeleccionados[p.id];
                                     const isAgotado = !p.disponible;
                                     return (
-                                        <div key={p.id} className="bg-white border rounded p-3 shadow-sm flex flex-col gap-3 fade-in">
-                                            <div className="flex items-center justify-between">
-                                                <div className="flex items-center grow" style={{ minWidth: 0 }}>
-                                                    <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="mr-3" />
-                                                    <div className="grow" style={{ minWidth: 0 }}>
-                                                        <h6 className="mb-0 font-bold text-dark truncate" style={{ fontSize: '0.98rem' }}>{p.nombre}</h6>
-                                                        <small className="text-muted block" style={{ fontSize: '0.82rem' }}>Bs. {parseFloat(p.precio).toFixed(2)} c/u</small>
+                                        <article key={p.id} className="apple-catalog-card is-selected">
+                                            <div className="apple-catalog-top">
+                                                <div className="apple-catalog-info">
+                                                    <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="apple-catalog-thumb" />
+                                                    <div className="apple-catalog-copy">
+                                                        <strong>{p.nombre}</strong>
+                                                        <span>Bs. {parseFloat(p.precio).toFixed(2)} c/u</span>
+                                                        <div className="apple-catalog-price-row">
+                                                            <em className="apple-price apple-tnum">Bs. {(item.cantidad * parseFloat(p.precio)).toFixed(2)}</em>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                                <div className="text-end ml-2 shrink-0 flex flex-col items-end">
-                                                    <div className="font-bold text-dark text-base">Bs. {(item.cantidad * parseFloat(p.precio)).toFixed(2)}</div>
-                                                    <button type="button" className="btn btn-link text-danger p-0 border-0 text-sm no-underline flex items-center mt-1" onClick={() => toggleProductoChecklist(p.id)} title="Eliminar ítem">
-                                                        <span className="material-symbols-outlined" style={{ fontSize: '1.3rem' }}>delete</span>
+                                                <div className="apple-row">
+                                                    <div className="apple-qty-stepper">
+                                                        <button type="button" aria-label="Reducir cantidad" disabled={!seleccionado} onClick={() => updateChecklistCount(p.id, -1)}>−</button>
+                                                        <input
+                                                            type="number"
+                                                            aria-label={`Cantidad de ${p.nombre}`}
+                                                            className="hide-arrows apple-tnum"
+                                                            value={item.cantidad}
+                                                            onChange={(e) => { if (!seleccionado) toggleProductoChecklist(p.id); setChecklistCount(p.id, e.target.value); }}
+                                                            onBlur={(e) => {
+                                                                if (e.target.value === '' || parseInt(e.target.value) < 1) {
+                                                                    setChecklistCount(p.id, '1');
+                                                                }
+                                                            }}
+                                                        />
+                                                        <button type="button" className="is-plus" aria-label="Aumentar cantidad" disabled={isAgotado} onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}>+</button>
+                                                    </div>
+                                                    <button type="button" className="apple-icon-button apple-danger-text" onClick={() => toggleProductoChecklist(p.id)} aria-label={`Eliminar ${p.nombre}`} title="Eliminar ítem">
+                                                        <span className="material-symbols-outlined" style={{ fontSize: '1.25rem' }}>delete</span>
                                                     </button>
                                                 </div>
                                             </div>
-
-                                            {/* Controles de cantidad y comentario detallados (Estilo imagen de referencia) */}
-                                            <div className="pt-2 border-t">
-                                                <Row className="gap-2 items-center">
-                                                    <Col xs={12} sm="auto">
-                                                        <div className="flex items-center border bg-light rounded shadow-sm">
-                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-l-xl font-bold text-base" aria-label="Reducir cantidad" disabled={!seleccionado} onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
-                                                            <Form.Control
-                                                                type="number"
-                                                                className="border-0 text-center font-bold p-1 hide-arrows rounded-none bg-light pos-checklist-quantity"
-                                                                style={{ fontSize: '0.95rem' }}
-                                                                value={item.cantidad}
-                                                                onChange={(e) => { if (!seleccionado) toggleProductoChecklist(p.id); setChecklistCount(p.id, e.target.value); }}
-                                                                onBlur={(e) => {
-                                                                    if (e.target.value === '' || parseInt(e.target.value) < 1) {
-                                                                        setChecklistCount(p.id, '1');
-                                                                    }
-                                                                }}
-                                                            />
-                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-r-xl font-bold text-base" aria-label="Aumentar cantidad" disabled={isAgotado} onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}>+</Button>
-                                                        </div>
-                                                    </Col>
-                                                    <Col xs={12} sm>
-                                                        <Form.Control
-                                                            type="text"
-                                                            size="sm"
-                                                            className="py-2 px-3 shadow-sm border-secondary border-opacity-25"
-                                                            placeholder="+ Nota: sin hielo, poco azúcar..."
-                                                            value={item.comentario}
-                                                            onChange={(e) => updateChecklistComment(p.id, e.target.value)}
-                                                            style={{ fontSize: '0.88rem' }}
-                                                        />
-                                                    </Col>
-                                                </Row>
-                                            </div>
-                                        </div>
+                                            <input
+                                                type="text"
+                                                className="apple-catalog-note"
+                                                placeholder="+ Nota: sin hielo, poco azúcar..."
+                                                value={item.comentario}
+                                                onChange={(e) => updateChecklistComment(p.id, e.target.value)}
+                                            />
+                                        </article>
                                     );
                                 })
                             )}

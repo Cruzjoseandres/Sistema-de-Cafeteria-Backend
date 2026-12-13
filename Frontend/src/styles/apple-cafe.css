@@ -181,7 +181,18 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
 .apple-ui .panel-seleccionados-modal { width: 100%; max-width: 100%; min-width: 0; flex: 1; overflow-x: hidden; box-sizing: border-box; }
 .apple-ui .modal-split-body { width: 100%; max-width: 100%; min-width: 0; min-height: 45dvh; gap: 0; overflow-x: hidden; box-sizing: border-box; }
 .apple-ui .checklist-container { max-height: 50dvh; }
-.apple-sheet-wide .apple-sheet-body { padding: 0; }
+.apple-sheet-wide { height: 86dvh; }
+.apple-sheet-wide .apple-sheet-body { padding: 0; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.apple-sheet-wide .modal-split-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.apple-sheet-wide .panel-catalogo-modal,
+.apple-sheet-wide .panel-seleccionados-modal { flex: 1; min-height: 0; overflow: hidden; }
+.apple-sheet-wide .checklist-container { max-height: none; flex: 1; min-height: 0; }
+@media (min-width: 1024px) {
+  .apple-sheet-wide .apple-modal-tabs-wrap { display: none; }
+  .apple-sheet-wide .modal-split-body { flex-direction: row; }
+  .apple-sheet-wide .panel-catalogo-modal { display: flex !important; flex: 1.4; }
+  .apple-sheet-wide .panel-seleccionados-modal { display: flex !important; flex: 1; border-left: 1px solid rgba(120,53,15,.10); }
+}
 .apple-sheet-wide .apple-product-photo { width: 56px; height: 56px; border-radius: 10px; }
 .apple-order-actions { position: fixed; z-index: 90; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; background: rgba(252,250,248,.94); backdrop-filter: blur(22px) saturate(180%); border-top: 1px solid rgba(120,53,15,.1); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
 .apple-order-actions strong { margin-right: auto; font-size: 1rem; }
@@ -251,7 +262,7 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
 .apple-catalog-product > div:last-child { grid-column: 2; text-align: left !important; margin: 0 !important; }
 .apple-catalog-product h6 { white-space: normal; overflow: visible; line-height: 1.3; }
 .apple-sheet-wide .checklist-container { max-height: none; overflow: visible !important; }
-.apple-sheet-wide .apple-segmented { margin: 12px 16px 0; }
+/* Segmented inside wide sheet uses .apple-modal-tabs-wrap padding without extra horizontal margin */
 [data-sonner-toast] { font-family: var(--font-cafe) !important; border-radius: 14px !important; border-color: #EAE2DC !important; }
 [data-sonner-toast][data-type="success"] { background: #ECFDF3 !important; color: #166534 !important; }
 [data-sonner-toast][data-type="error"] { background: #FEF2F2 !important; color: #991B1B !important; }
@@ -413,8 +424,8 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { width: min(356px,calc(100vw
 .apple-hbar-val { font-size: .86rem; font-weight: 750; color: #B4420A; white-space: nowrap; }
 .apple-hbar-track { height: 7px; border-radius: 999px; background: #EDE4DC; overflow: hidden; }
 .apple-hbar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #B4420A, #D97706); transition: width 260ms cubic-bezier(.23,1,.32,1); }
-.apple-modal-tabs-wrap { padding: 10px 14px 0; background: #FFFFFF; width: 100%; box-sizing: border-box; }
-.apple-modal-tabs-wrap .apple-segmented { width: 100%; }
+.apple-modal-tabs-wrap { padding: 10px 14px; background: #FFFFFF; width: 100%; box-sizing: border-box; flex-shrink: 0; border-bottom: 1px solid rgba(120,53,15,.08); }
+.apple-modal-tabs-wrap .apple-segmented { width: 100%; margin: 0; box-sizing: border-box; }
 .apple-modal-catalog-head { width: 100%; max-width: 100%; min-width: 0; padding: 12px 14px 10px; background: #FFFFFF; border-bottom: 1px solid rgba(120,53,15,.10); flex-shrink: 0; box-sizing: border-box; overflow: hidden; }
 .apple-modal-catalog-head .apple-chips { max-width: 100%; }
 .apple-search-clear { width: 34px; height: 34px; margin-right: 6px; border: 0; border-radius: 999px; background: transparent; color: #78716C; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

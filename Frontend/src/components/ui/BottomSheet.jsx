@@ -11,8 +11,8 @@ export default function BottomSheet({ open, onOpenChange, title, children, foote
                     <Drawer.Title>{title}</Drawer.Title>
                     <button type="button" className="apple-icon-button" aria-label="Cerrar" onClick={() => onOpenChange(false)}><X size={20} /></button>
                 </header>
-                <div className="apple-sheet-body">{children}</div>
-                {footer && <footer className="apple-sheet-footer">{footer}</footer>}
+                <div className="apple-sheet-body" data-vaul-no-drag="">{children}</div>
+                {footer && <footer className="apple-sheet-footer" data-vaul-no-drag="">{footer}</footer>}
             </Drawer.Content>
         </Drawer.Portal>
     </Drawer.Root>;
