@@ -371,6 +371,12 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { width: min(356px,calc(100vw
 .apple-presets { padding-top: 4px; }
 .apple-chart-card { padding: 18px; margin: 18px 0 20px; display: flex; flex-direction: column; gap: 16px; }
 .apple-chart-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.apple-chart-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.apple-chart-controls .apple-segmented button { white-space: nowrap; padding-inline: 12px; }
+.apple-chart-mode-toggle { display: inline-flex; padding: 3px; border-radius: 12px; background: #F3EBE4; gap: 2px; }
+.apple-chart-mode-toggle button { width: 38px; height: 38px; border: 0; border-radius: 9px; background: transparent; color: #78716C; display: flex; align-items: center; justify-content: center; touch-action: manipulation; transition: background-color 140ms ease, color 140ms ease, transform 100ms ease-out; }
+.apple-chart-mode-toggle button:active { transform: scale(.95); }
+.apple-chart-mode-toggle button[aria-pressed="true"] { background: #FFFFFF; color: #B4420A; box-shadow: 0 1px 3px rgba(41,37,36,.10); }
 .apple-chart-eyebrow { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #78716C; }
 .apple-chart-period { margin: 2px 0 0; font-size: 1.08rem; font-weight: 750; color: #292524; letter-spacing: -.02em; }
 .apple-chart-inspector { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #FCFAF8; border: 1px solid rgba(120,53,15,.08); }
@@ -381,20 +387,15 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { width: min(356px,calc(100vw
 .apple-chart-legend i { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
 .dot-efectivo { background: #B4420A; }
 .dot-qr { background: #D97706; }
-.apple-bars-scroll { display: flex; align-items: flex-end; gap: 10px; overflow-x: auto; padding: 8px 4px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.apple-bars-scroll::-webkit-scrollbar { display: none; }
-.apple-bar-col { flex: 1 0 46px; max-width: 72px; border: 0; background: transparent; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; touch-action: manipulation; transition: opacity 160ms ease, transform 100ms ease-out; }
-.apple-bar-col:active { transform: scale(.96); }
-.apple-bar-col.is-dimmed { opacity: .48; }
-.apple-bar-col.is-dimmed:hover { opacity: .8; }
-.apple-bar-col.is-selected { opacity: 1; }
-.apple-bar-track { width: 100%; height: 148px; border-radius: 12px; background: #F5EFEA; display: flex; align-items: flex-end; overflow: hidden; padding: 3px; }
-.apple-bar-stack { width: 100%; border-radius: 9px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; transition: height 260ms cubic-bezier(.23,1,.32,1); }
-.apple-bar-qr { width: 100%; background: #D97706; min-height: 3px; }
-.apple-bar-ef { width: 100%; background: #B4420A; min-height: 3px; }
-.apple-bar-label { font-size: .72rem; font-weight: 650; color: #78716C; white-space: nowrap; }
-.apple-bar-col.is-selected .apple-bar-label { color: #B4420A; font-weight: 750; }
+.apple-svg-scroll { width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.apple-svg-scroll::-webkit-scrollbar { display: none; }
+.apple-sales-svg { width: 100%; height: 228px; display: block; }
+.apple-svg-hit { cursor: pointer; transition: opacity 160ms ease; }
 .apple-chart-insights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 12px; border-top: 1px solid rgba(120,53,15,.1); }
+@media (min-width: 768px) {
+  .apple-chart-insights { grid-template-columns: 1fr 1fr 1.4fr; align-items: center; }
+  .apple-chart-split { grid-column: auto !important; }
+}
 .apple-chart-insights > div { display: flex; flex-direction: column; gap: 4px; }
 .apple-chart-insights span { font-size: .74rem; color: #78716C; font-weight: 600; }
 .apple-chart-insights strong { font-size: .95rem; color: #292524; font-weight: 750; }
