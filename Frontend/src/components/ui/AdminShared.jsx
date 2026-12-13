@@ -21,17 +21,60 @@ export function LoadingError({ loading, error }) {
 export function MetricStrip({ metrics, className = '' }) {
     return <div className={`apple-metric-strip ${className}`}>{metrics.map(({ label, value }) => <div className="apple-card apple-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>;
 }
+function toLocalIso(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function getDatePresets() {
+    const now = new Date();
+    const today = toLocalIso(now);
+    const d7 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+    const yearStart = new Date(now.getFullYear(), 0, 1);
+    return [
+        { id: 'today', label: 'Hoy', start: today, end: today },
+        { id: '7d', label: '7 días', start: toLocalIso(d7), end: today },
+        { id: 'month', label: 'Este mes', start: toLocalIso(monthStart), end: today },
+        { id: 'prev-month', label: 'Mes anterior', start: toLocalIso(prevMonthStart), end: toLocalIso(prevMonthEnd) },
+        { id: 'year', label: 'Este año', start: toLocalIso(yearStart), end: today },
+        { id: 'all', label: 'Todo', start: '', end: '' },
+    ];
+}
+
 export function DateRange({ startDate, endDate, setStartDate, setEndDate, onFilter, onClear, loading }) {
-    return <form className="apple-date-range" onSubmit={e => { e.preventDefault(); onFilter(); }}>
-        <div className="apple-date-fields">
-            <CafeDatePicker label="Desde" value={startDate} max={endDate || undefined} onChange={setStartDate} disabled={loading} />
-            <CafeDatePicker label="Hasta" value={endDate} min={startDate || undefined} onChange={setEndDate} disabled={loading} />
+    const presets = getDatePresets();
+    const applyPreset = (preset) => {
+        setStartDate(preset.start);
+        setEndDate(preset.end);
+        if (!preset.start && !preset.end) {
+            onClear();
+        } else {
+            onFilter(preset.start, preset.end);
+        }
+    };
+    return <div className="apple-date-block">
+        <div className="apple-chips apple-presets" role="group" aria-label="Rangos rápidos">
+            {presets.map(preset => {
+                const active = startDate === preset.start && endDate === preset.end;
+                return <button key={preset.id} type="button" aria-pressed={active} disabled={loading} onClick={() => applyPreset(preset)}>{preset.label}</button>;
+            })}
         </div>
-        <div className="apple-date-actions">
-            <button type="button" className="apple-button secondary" onClick={onClear} disabled={loading}>Limpiar</button>
-            <button type="submit" className="apple-button" disabled={loading}>Filtrar</button>
-        </div>
-    </form>;
+        <form className="apple-date-range" onSubmit={e => { e.preventDefault(); onFilter(startDate || null, endDate || null); }}>
+            <div className="apple-date-fields">
+                <CafeDatePicker label="Desde" value={startDate} max={endDate || undefined} onChange={setStartDate} disabled={loading} />
+                <CafeDatePicker label="Hasta" value={endDate} min={startDate || undefined} onChange={setEndDate} disabled={loading} />
+            </div>
+            <div className="apple-date-actions">
+                <button type="button" className="apple-button secondary" onClick={onClear} disabled={loading}>Limpiar</button>
+                <button type="submit" className="apple-button" disabled={loading}>Filtrar</button>
+            </div>
+        </form>
+    </div>;
 }
 export function ActivityCards({ items }) {
     return <div className="apple-activity-list">{items.length ? items.map((order, index) => <article className="apple-card apple-activity-card" key={order.id || index}>

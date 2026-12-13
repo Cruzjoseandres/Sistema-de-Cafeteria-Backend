@@ -20,7 +20,7 @@ export default function PedidosEliminados() {
     const filteredPedidos = pedidos.filter(p => p.responsable?.toLowerCase().includes(searchTerm.toLowerCase()) || p.id.toString().includes(searchTerm) || p.justificativo?.toLowerCase().includes(searchTerm.toLowerCase()));
     const pagination = usePagination(filteredPedidos);
     return <div><h2>Pedidos Eliminados</h2>
-        <DateRange startDate={startDate} endDate={endDate} setStartDate={setStartDate} setEndDate={setEndDate} loading={loading} onFilter={() => fetchPedidos(startDate || null, endDate || null)} onClear={() => { setStartDate(''); setEndDate(''); fetchPedidos(null, null); }} />
+        <DateRange startDate={startDate} endDate={endDate} setStartDate={setStartDate} setEndDate={setEndDate} loading={loading} onFilter={(s = startDate, e = endDate) => fetchPedidos(s || null, e || null)} onClear={() => { setStartDate(''); setEndDate(''); fetchPedidos(null, null); }} />
         <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Buscar por pedido, responsable o motivo…" />
         <MetricStrip metrics={[{ label: 'Eliminados', value: pedidos.length }, { label: 'Responsables', value: new Set(pedidos.map(p => p.responsable).filter(Boolean)).size }, { label: 'Con motivo', value: pedidos.filter(p => p.justificativo).length }]} />
         <LoadingError loading={loading} error={error} />
