@@ -1,151 +1,23 @@
-import React from 'react';
-import { Container, Row, Col, Card, Spinner, Alert, Badge } from 'react-bootstrap';
+import { Search, Clock } from 'lucide-react';
 import { useMeseroMisPedidos } from './useMeseroMisPedidos';
 import PaginationBar from '../../../components/PaginationBar';
-import './MeseroMisPedidos.css';
+import SegmentedControl from '../../../components/ui/SegmentedControl';
 
 const MeseroMisPedidos = () => {
-    const { 
-        pedidos, 
-        loading, 
-        error, 
-        filterStatus, 
-        setFilterStatus, 
-        searchTerm, 
-        setSearchTerm, 
-        handleViewPedido,
-        pagination
-    } = useMeseroMisPedidos();
-
-    if (loading) {
-        return (
-            <Container className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
-                <Spinner animation="border" variant="primary" />
-            </Container>
-        );
-    }
-
-    if (error) {
-        return (
-            <Container className="mt-5">
-                <Alert variant="danger">{error}</Alert>
-            </Container>
-        );
-    }
-
-    return (
-        <Container className="mis-pedidos-container py-4 fade-in">
-            <div className="d-flex flex-column mb-4">
-                <h2 className="fw-bold d-flex align-items-center gap-2 m-0 text-dark">
-                    <span className="material-symbols-outlined fs-2 text-dark">receipt_long</span>
-                    Historial de Mis Pedidos
-                </h2>
-                <p className="text-muted mt-2">Revisa el estado de todos los pedidos creados en tu turno actual.</p>
-            </div>
-
-            <div className="filter-tools bg-white p-3 rounded-4 shadow-sm mb-4">
-                <Row className="g-3 align-items-center">
-                    <Col xs={12} md={6}>
-                        <div className="search-box-custom">
-                            <span className="material-symbols-outlined search-icon">search</span>
-                            <input 
-                                type="text" 
-                                className="form-control" 
-                                placeholder="Buscar por pedido o mesa..." 
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                        </div>
-                    </Col>
-                    <Col xs={12} md={6}>
-                        <div className="filter-tabs d-flex gap-2">
-                            {['Todos', 'Activos', 'Completados'].map(status => (
-                                <button 
-                                    key={status}
-                                    className={`filter-tab-btn ${filterStatus === status ? 'active' : ''}`}
-                                    onClick={() => setFilterStatus(status)}
-                                >
-                                    {status}
-                                </button>
-                            ))}
-                        </div>
-                    </Col>
-                </Row>
-            </div>
-
-            {pedidos.length === 0 ? (
-                <div className="text-center py-5 bg-white rounded-4 shadow-sm">
-                    <span className="material-symbols-outlined text-muted mb-3" style={{ fontSize: '4rem', opacity: 0.5 }}>receipt_long</span>
-                    <h5 className="text-muted fw-bold">No tienes pedidos registrados</h5>
-                    <p className="text-muted">Abre una mesa para crear un nuevo pedido.</p>
-                </div>
-            ) : (
-                <>
-                    <Row className="g-4">
-                        {pagination.paginatedData.map((pedido) => (
-                            <Col md={6} lg={4} key={pedido.id}>
-                                <Card className="history-card h-100 border-0" onClick={() => handleViewPedido(pedido.id)}>
-                                    <Card.Body className="d-flex flex-column">
-                                        <div className="d-flex justify-content-between align-items-center mb-3">
-                                            <Badge bg={!pedido.mesa || pedido.mesa?.numero === null || pedido.mesa?.numero === undefined ? "secondary" : pedido.mesa?.es_juntada ? "info" : "primary"} className="fs-6 py-2 px-3 fw-bold shadow-sm d-flex align-items-center gap-1 text-uppercase">
-                                                <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>
-                                                    {!pedido.mesa || pedido.mesa?.numero === null || pedido.mesa?.numero === undefined ? 'shopping_bag' : 'table_restaurant'}
-                                                </span>
-                                                {!pedido.mesa || pedido.mesa?.numero === null || pedido.mesa?.numero === undefined
-                                                    ? 'Sin Mesa'
-                                                    : pedido.mesa?.es_juntada
-                                                        ? 'Mesa Juntada'
-                                                        : `Mesa ${pedido.mesa?.numero}`}
-                                            </Badge>
-                                            {(() => {
-                                                const isCompletado = pedido.estado?.id === 3 || pedido.estado?.nombre === 'INACTIVO' || pedido.estado?.nombre === 'COMPLETADO' || pedido.estado?.nombre === 'PAGADO';
-                                                const badgeClass = isCompletado ? 'status-inactivo bg-success text-white' : 'status-activo bg-primary text-white';
-                                                const badgeText = isCompletado ? 'Cobrado' : 'Pendiente';
-                                                const badgeIcon = isCompletado ? 'check_circle' : 'pending';
-                                                
-                                                return (
-                                                    <span className={`status-badge-custom px-3 py-1 rounded-pill fw-bold shadow-sm d-inline-flex align-items-center gap-1 ${badgeClass}`}>
-                                                        <span className="material-symbols-outlined" style={{ fontSize: '1.2rem' }}>{badgeIcon}</span> {badgeText}
-                                                    </span>
-                                                );
-                                            })()}
-                                        </div>
-
-                                        <div className="mb-3 flex-grow-1">
-                                            <h5 className="fw-bold fs-4 mb-1">Pedido #{pedido.id}</h5>
-                                            {pedido.cuentas && pedido.cuentas.length > 0 && (
-                                                <p className="text-muted small mb-1 d-flex align-items-center gap-1 flex-wrap">
-                                                    <span className="material-symbols-outlined" style={{ fontSize: '1rem' }}>people</span>
-                                                    {pedido.cuentas.map(c => c.nombre_cliente).join(' · ')}
-                                                </p>
-                                            )}
-                                            <p className="text-muted small mb-0 d-flex align-items-center gap-1">
-                                                <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>schedule</span>
-                                                {new Date(pedido.created_at).toLocaleString()}
-                                            </p>
-                                        </div>
-
-                                        <div className="d-flex justify-content-between align-items-center border-top pt-3 mt-auto">
-                                            <div>
-                                                <span className="text-muted d-block" style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '600' }}>Total Pedido</span>
-                                                <strong className="text-primary fs-5 fw-bold">
-                                                    Bs. {(pedido.cuentas ? pedido.cuentas.reduce((acc, c) => acc + Number(c.total || 0), 0) : 0).toFixed(2)}
-                                                </strong>
-                                            </div>
-                                            <span className="text-primary fw-medium d-flex align-items-center gap-1">
-                                                Ver Detalles <span className="material-symbols-outlined" style={{ fontSize: '1.2rem' }}>chevron_right</span>
-                                            </span>
-                                        </div>
-                                    </Card.Body>
-                                </Card>
-                            </Col>
-                        ))}
-                    </Row>
-                    <PaginationBar {...pagination} />
-                </>
-            )}
-        </Container>
-    );
+    const { pedidos, loading, error, filterStatus, setFilterStatus, searchTerm, setSearchTerm, handleViewPedido, pagination } = useMeseroMisPedidos();
+    return <main className="apple-ui apple-page">
+        <div className="apple-page-heading"><p className="apple-eyebrow">CADA PEDIDO, A MANO</p><h1>Mis Pedidos</h1><p className="apple-muted">Revisa los pedidos de tu turno.</p></div>
+        <div className="apple-order-filters"><label className="apple-search"><Search size={20} /><input type="search" placeholder="Buscar por pedido o mesa..." aria-label="Buscar pedidos" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} /></label>
+            <SegmentedControl value={filterStatus} onChange={setFilterStatus} options={['Todos', 'Activos', 'Completados']} label="Estado de los pedidos" /></div>
+        {loading ? <p className="apple-empty" role="status">Cargando pedidos…</p> : error ? <p role="alert" className="apple-alert danger">{error}</p> : !pedidos.length ? <p className="apple-empty apple-card">No tienes pedidos registrados.</p> : <><div className="apple-orders-grid">{pagination.paginatedData.map(pedido => {
+            const paid = pedido.estado?.id === 3 || ['INACTIVO', 'COMPLETADO', 'PAGADO'].includes(pedido.estado?.nombre);
+            return <button className="apple-card apple-order-card apple-order-link" key={pedido.id} onClick={() => handleViewPedido(pedido.id)}>
+                <div className="apple-screen-heading"><span className="apple-badge">{pedido.mesa?.numero == null ? 'Sin Mesa' : pedido.mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${pedido.mesa.numero}`}</span><span className={`apple-badge tone-${paid ? 'success' : 'warning'}`}>{paid ? 'Cobrado' : 'Pendiente'}</span></div>
+                <h2>Pedido #{pedido.id}</h2><p className="apple-order-client">{(pedido.cuentas || []).map(c => c.nombre_cliente).join(' · ')}</p>
+                <p className="apple-order-meta"><Clock size={15} />{new Date(pedido.created_at || pedido.fecha_apertura).toLocaleString()}</p>
+                <div className="apple-order-summary"><strong className="apple-price">Bs. {(pedido.cuentas || []).reduce((sum, c) => sum + Number(c.total || 0), 0).toFixed(2)}</strong><span>Ver detalles →</span></div>
+            </button>;
+        })}</div><PaginationBar {...pagination} /></>}
+    </main>;
 };
-
 export default MeseroMisPedidos;

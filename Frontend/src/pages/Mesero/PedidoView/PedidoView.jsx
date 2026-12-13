@@ -1,9 +1,11 @@
+import SegmentedControl from '../../../components/ui/SegmentedControl';
+import ProductPhoto from '../../../components/ui/ProductPhoto';
 import { useState, useMemo } from 'react';
-import { Container, Card, Badge, Spinner, Alert, Row, Col, Button, Modal, Form, Table, Accordion, InputGroup, Dropdown } from 'react-bootstrap';
+import { Container, Badge, Spinner, Alert, Row, Col, Button, Modal, Form, Accordion, InputGroup } from '../../../components/ui/CafePrimitives';
 import { usePedidoView } from './usePedidoView';
 import NotificationToast from '../../../components/NotificationToast';
 import ConfirmModal from '../../../components/ConfirmModal';
-import './PedidoView.css';
+
 
 const PedidoView = () => {
     const {
@@ -40,10 +42,10 @@ const PedidoView = () => {
         handleShareWhatsapp
     } = usePedidoView();
 
-    const isReadOnly = viewMode === 'view';
-    const isDeliver = viewMode === 'deliver';
-    const isEdit = viewMode === 'edit';
     const isPedidoCompletado = pedido?.estado?.id === 3 || pedido?.estado?.nombre === 'INACTIVO' || pedido?.estado?.nombre === 'COMPLETADO' || pedido?.estado?.nombre === 'PAGADO';
+    const isReadOnly = viewMode === 'view' || isPedidoCompletado;
+    const isDeliver = viewMode === 'deliver' && !isPedidoCompletado;
+    const isEdit = viewMode === 'edit' && !isPedidoCompletado;
     const displayMode = isPedidoCompletado || isReadOnly ? 'view' : viewMode;
     const modeBadge = {
         view: { label: 'VISUALIZACIÓN', bg: 'secondary' },
@@ -154,7 +156,7 @@ const PedidoView = () => {
                             return isDeliver ? (
                                 <div
                                     key={grupo.key}
-                                    className={`d-flex align-items-center justify-content-between py-3 px-3 border-bottom ${isCompletado ? 'bg-light' : 'bg-white'}`}
+                                    className={`apple-line-item d-flex align-items-center justify-content-between py-3 px-3 border-bottom ${isCompletado ? 'bg-light' : 'bg-white'}`}
                                     style={{ gap: '12px' }}
                                 >
                                     <div className="d-flex align-items-center gap-3 flex-grow-1" style={{ minWidth: 0 }}>
@@ -168,7 +170,7 @@ const PedidoView = () => {
                                                 className="material-symbols-outlined"
                                                 style={{
                                                     fontSize: '1.7rem',
-                                                    color: isCompletado ? '#198754' : '#adb5bd',
+                                                    color: isCompletado ? '#166534' : '#78716C',
                                                     fontVariationSettings: isCompletado ? "'FILL' 1" : "'FILL' 0",
                                                     cursor: 'pointer'
                                                 }}
@@ -229,7 +231,7 @@ const PedidoView = () => {
                             ) : (
                                 <div
                                     key={grupo.key}
-                                    className={`d-flex align-items-center justify-content-between py-3 px-3 border-bottom ${isCompletado && isDeliver ? 'bg-light' : 'bg-white'}`}
+                                    className={`apple-line-item d-flex align-items-center justify-content-between py-3 px-3 border-bottom ${isCompletado && isDeliver ? 'bg-light' : 'bg-white'}`}
                                     style={{ gap: '12px' }}
                                 >
                                     <div className="d-flex align-items-center gap-3 flex-grow-1" style={{ minWidth: 0 }}>
@@ -300,153 +302,37 @@ const PedidoView = () => {
             <NotificationToast show={toast.show} message={toast.message} variant={toast.variant} onClose={hideToast} />
             <ConfirmModal show={confirm.show} message={confirm.message} onConfirm={confirm.onConfirm} confirmText={confirm.confirmText} confirmVariant={confirm.confirmVariant} />
 
-            {/* HEADER */}
-            <div className="pedido-view-header d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-                <div className="d-flex align-items-center gap-3">
-                    <button type="button" onClick={navigateBack} className="admin-back-btn" title="Volver a mesas">
-                        <span className="material-symbols-outlined">arrow_back</span>
-                    </button>
-                    <div>
-                        <h1 className="mb-0 d-flex align-items-center gap-2 flex-wrap">
-                            <span className="d-flex align-items-center gap-2">
-                                <span className="material-symbols-outlined text-primary" style={{ fontSize: '1.8rem' }}>receipt_long</span>
-                                <span>Pedido #{pedido.id}</span>
-                            </span>
-                            {isEdit && !isPedidoCompletado ? (
-                                <Dropdown className="d-inline-block ms-md-2 mt-2 mt-md-0">
-                                    <Dropdown.Toggle
-                                        variant="light"
-                                        size="sm"
-                                        disabled={saving}
-                                        className="fw-bold border shadow-sm rounded-2 px-3 py-1 bg-white text-dark d-flex align-items-center gap-2 custom-table-dropdown-toggle"
-                                        style={{ cursor: 'pointer', fontSize: '0.9rem' }}
-                                    >
-                                        <span className="material-symbols-outlined text-primary" style={{ fontSize: '1.3rem' }}>
-                                            {pedido.mesa?.numero === 0 || pedido.mesa?.descripcion?.toUpperCase() === 'PARA LLEVAR' || !pedido.mesa ? 'shopping_bag' : 'table_restaurant'}
-                                        </span>
-                                        <span>
-                                            {!pedido.mesa ? '-- Sin mesa asignada --' : pedido.mesa?.numero === 0 || pedido.mesa?.descripcion?.toUpperCase() === 'PARA LLEVAR' ? 'Mesa 0 — Para Llevar' : pedido.mesa?.es_juntada ? `Mesa Juntada (${pedido.mesa?.capacidad} pers.)` : `Mesa ${pedido.mesa?.numero} (${pedido.mesa?.capacidad} pers.)`}
-                                        </span>
-                                    </Dropdown.Toggle>
+            {isEdit && hasUnsavedChanges && <div className="apple-unsaved" role="status">
+                <strong>Tienes cambios sin guardar</strong>
+                <div className="apple-row"><Button variant="secondary" disabled={saving} onClick={handleCancelarCambios}>Descartar cambios</Button>
+                    <Button disabled={saving} onClick={() => handleGuardarCambios(false)}>Guardar cambios</Button></div>
+            </div>}
+            {isEdit && <footer className="apple-order-actions">
+                <strong>Total: Bs. {totalPedido.toFixed(2)}</strong>
+                <Button variant="secondary" disabled={saving} onClick={() => setShowAddCuentaModal(true)}>+ Cuenta</Button>
+                <Button variant="success" disabled={saving || !cuentas.some(c => c.estado?.id !== 3)} onClick={() => handleOpenPaymentModal('ALL')}>Cobrar Todo</Button>
+                <Button disabled={saving} onClick={handleTerminarPedido}>Terminar Pedido</Button>
+            </footer>}
 
-                                    <Dropdown.Menu className="shadow-lg border-0 rounded-3 p-2 custom-table-dropdown-menu" style={{ maxHeight: '380px', overflowY: 'auto', minWidth: '320px' }}>
-                                        <Dropdown.Header className="text-uppercase fw-bold text-muted px-2 py-1" style={{ fontSize: '0.75rem', letterSpacing: '0.5px' }}>
-                                            Seleccionar Ubicación / Mesa
-                                        </Dropdown.Header>
-
-                                        <Dropdown.Item
-                                            onClick={() => handleChangeMesa("")}
-                                            className={`d-flex align-items-center gap-3 p-2 rounded mb-1 custom-table-dropdown-item ${!pedido.mesa ? 'bg-primary bg-opacity-10 text-primary fw-bold' : ''}`}
-                                        >
-                                            <div className="p-2 rounded bg-light text-secondary d-flex align-items-center justify-content-center border">
-                                                <span className="material-symbols-outlined fs-5">remove_selection</span>
-                                            </div>
-                                            <div className="d-flex flex-column">
-                                                <span className="fw-semibold">-- Sin mesa asignada --</span>
-                                                <small className="text-muted" style={{ fontSize: '0.75rem' }}>Pedido en mostrador / sin ubicar</small>
-                                            </div>
-                                            {!pedido.mesa && <span className="material-symbols-outlined text-primary ms-auto fs-5">check_circle</span>}
-                                        </Dropdown.Item>
-
-                                        <Dropdown.Divider />
-
-                                        {mesas && mesas.map((m) => {
-                                            const isParaLlevarMesa = m.numero === 0 || m.descripcion?.toUpperCase() === 'PARA LLEVAR';
-                                            const isSelected = pedido.mesa?.id === m.id;
-                                            const isOccupiedByOther = !isParaLlevarMesa && !m.es_juntada && occupiedMesaIds?.has(m.id);
-                                            const estadoName = isSelected ? 'ACTUAL' : isOccupiedByOther ? 'OCUPADA' : 'DISPONIBLE';
-                                            const badgeBg = isSelected ? 'primary' : isOccupiedByOther ? 'danger' : 'success';
-
-                                            return (
-                                                <Dropdown.Item
-                                                    key={m.id}
-                                                    disabled={isOccupiedByOther}
-                                                    onClick={() => !isOccupiedByOther && handleChangeMesa(m.id)}
-                                                    className={`d-flex align-items-center gap-3 p-2 rounded mb-1 custom-table-dropdown-item ${isSelected ? 'bg-primary bg-opacity-10 text-primary fw-bold' : ''} ${isOccupiedByOther ? 'opacity-50' : ''}`}
-                                                >
-                                                    <div className={`p-2 rounded flex-shrink-0 d-flex align-items-center justify-content-center ${isParaLlevarMesa ? 'bg-primary text-white shadow-sm' : m.es_juntada ? 'bg-info text-white' : isOccupiedByOther ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25' : 'bg-light text-dark border'}`}>
-                                                        <span className="material-symbols-outlined fs-5">
-                                                            {isParaLlevarMesa ? 'takeout_dining' : m.es_juntada ? 'groups' : 'table_restaurant'}
-                                                        </span>
-                                                    </div>
-                                                    <div className="d-flex flex-column flex-grow-1" style={{ minWidth: 0 }}>
-                                                        <div className="d-flex align-items-center justify-content-between gap-2">
-                                                            <span className="fw-semibold text-truncate">
-                                                                {isParaLlevarMesa ? 'Mesa 0 — Para Llevar' : m.es_juntada ? `Mesa Juntada` : `Mesa ${m.numero}`}
-                                                            </span>
-                                                            <span className={`badge flex-shrink-0 bg-${isParaLlevarMesa ? 'primary' : badgeBg} bg-opacity-75`} style={{ fontSize: '0.7rem' }}>
-                                                                {isParaLlevarMesa ? 'Mostrador' : estadoName}
-                                                            </span>
-                                                        </div>
-                                                        <small className="text-muted" style={{ fontSize: '0.75rem' }}>
-                                                            {isParaLlevarMesa ? 'Para pedidos de retiro o delivery' : `Capacidad: ${m.capacidad} personas`}
-                                                        </small>
-                                                    </div>
-                                                    {isSelected && <span className="material-symbols-outlined text-primary ms-1 flex-shrink-0 fs-5">check_circle</span>}
-                                                </Dropdown.Item>
-                                            );
-                                        })}
-                                    </Dropdown.Menu>
-                                </Dropdown>
-                            ) : (
-                                <Badge bg={pedido.mesa?.numero === 0 || !pedido.mesa ? "primary" : "info"} className="ms-md-2 px-3 py-2 rounded-2 fs-6 d-inline-flex align-items-center gap-1 shadow-sm mt-2 mt-md-0">
-                                    <span className="material-symbols-outlined fs-6">
-                                        {pedido.mesa?.numero === 0 || !pedido.mesa ? 'shopping_bag' : 'table_restaurant'}
-                                    </span>
-                                    {pedido.mesa?.numero === 0 || !pedido.mesa ? 'Para Llevar / Retiro' : `Mesa ${pedido.mesa?.numero}`}
-                                </Badge>
-                            )}
-                        </h1>
-                        <small className="text-muted-custom mt-2 d-flex align-items-center flex-wrap gap-2">
-                            <span className="d-inline-flex align-items-center gap-1">
-                                <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>person</span>
-                                <span>{pedido.usuario?.persona?.nombre} {pedido.usuario?.persona?.apellido}</span>
-                            </span>
-                            <span>·</span>
-                            <span className="d-inline-flex align-items-center gap-1">
-                                <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>schedule</span>
-                                <span>{new Date(pedido.fecha_apertura).toLocaleString()}</span>
-                            </span>
-                            <Badge bg={modeBadge.bg} className="ms-2">
-                                Modo: {modeBadge.label}
-                            </Badge>
-                        </small>
-                    </div>
+            <header className="apple-pos-header">
+                <div className="apple-row">
+                    <button className="apple-icon-button" aria-label="Volver a mesas" onClick={navigateBack}>←</button>
+                    <h1>Pedido #{pedido.id}</h1>
+                    <span className="apple-badge">{modeBadge.label}</span>
                 </div>
-                
-                {(isEdit || isReadOnly) && (
-                    <div className="d-flex flex-wrap gap-2 align-items-center justify-content-start justify-content-md-end mt-3 mt-md-0">
-                        <Button variant="info" className="d-flex align-items-center justify-content-center gap-1 shadow-sm text-white fw-bold px-3 py-1 rounded" onClick={handleOpenWhatsappModal} disabled={saving} style={{ fontSize: "0.85rem" }}>
-                            <span className="material-symbols-outlined fs-6">share</span> Compartir
-                        </Button>
-                        {isEdit && !isPedidoCompletado && (
-                            <>
-                                {hasUnsavedChanges ? (
-                                    <>
-                                        <Button variant="warning" className="d-flex align-items-center justify-content-center gap-1 shadow-sm text-dark fw-bold px-3 py-1 rounded" onClick={handleCancelarCambios} disabled={saving} style={{ fontSize: "0.85rem" }}>
-                                            <span className="material-symbols-outlined fs-6">undo</span> Cancelar
-                                        </Button>
-                                        <Button variant="primary" className="d-flex align-items-center justify-content-center gap-1 shadow-sm fw-bold heartbeat-btn px-3 py-1 rounded" onClick={() => handleGuardarCambios(false)} disabled={saving} style={{ fontSize: "0.85rem" }}>
-                                            {saving ? <Spinner size="sm" animation="border" /> : <span className="material-symbols-outlined fs-6">save</span>} 
-                                            Guardar
-                                        </Button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Button variant="success" className="d-flex align-items-center justify-content-center gap-1 shadow-sm fw-bold px-3 py-1 rounded" onClick={handleTerminarPedido} disabled={saving} style={{ fontSize: "0.85rem" }}>
-                                            <span className="material-symbols-outlined fs-6">check_circle</span> Terminar
-                                        </Button>
-                                        <Button variant="danger" className="d-flex align-items-center justify-content-center gap-1 shadow-sm fw-bold px-3 py-1 rounded" onClick={handleCancelarPedido} disabled={saving} style={{ fontSize: "0.85rem" }}>
-                                            <span className="material-symbols-outlined fs-6">delete_forever</span> Eliminar
-                                        </Button>
-                                    </>
-                                )}
-                            </>
-                        )}
-                    </div>
-                )}
-            </div>
-
+                <div className="apple-pos-tools">
+                    {isEdit ? <label className="apple-mesa-selector">Mesa
+                        <select aria-label="Asignar mesa" value={pedido.mesa?.id || ''} disabled={saving} onChange={event => handleChangeMesa(event.target.value)}>
+                            <option value="">Sin Mesa</option>
+                            {mesas.map(mesa => <option key={mesa.id} value={mesa.id} disabled={mesa.id !== pedido.mesa?.id && !mesa.es_juntada && mesa.numero !== 0 && occupiedMesaIds?.has(mesa.id)}>
+                                {mesa.numero === 0 ? 'Para Llevar' : mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${mesa.numero}`}
+                            </option>)}
+                        </select>
+                    </label> : <span className="apple-badge">{pedido.mesa?.numero == null ? 'Sin Mesa' : pedido.mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${pedido.mesa.numero}`}</span>}
+                    {(isReadOnly || isEdit) && <Button variant="secondary" onClick={handleOpenWhatsappModal} disabled={saving}>Compartir por WhatsApp</Button>}
+                    {isEdit && <Button variant="outline-danger" onClick={handleCancelarPedido} disabled={saving}>Cancelar Pedido</Button>}
+                </div>
+            </header>
             {/* ENCABEZADO DE ESTADO CANCELADO */}
             {pedido.estado?.nombre === 'ELIMINADO' && (
                 <Alert variant="danger" className="mb-4 d-flex flex-column shadow-sm border-danger">
@@ -464,7 +350,7 @@ const PedidoView = () => {
             <div className="mb-4">
                 <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
                     <h4 className="mb-0 fw-bold fs-5">
-                        {isEdit || subViewType === 'cuentas' ? 'Cuentas del Pedido' : 'Totales por Productos'}
+                        {subViewType === 'cuentas' ? 'Cuentas del Pedido' : 'Totales por Productos'}
                     </h4>
                     <div className="d-flex gap-2 flex-wrap align-items-center">
                         {isEdit && !isPedidoCompletado && cuentas.filter(c => !c.estado || c.estado.id !== 3).length > 1 && (
@@ -481,28 +367,7 @@ const PedidoView = () => {
                     </div>
                 </div>
 
-                {!isEdit && cuentas.length > 0 && (
-                    <div className="d-flex flex-wrap gap-2 mb-3">
-                        <Button
-                            variant={subViewType === 'cuentas' ? 'primary' : 'outline-primary'}
-                            size="sm"
-                            className="d-flex align-items-center gap-2 px-3 py-2 fw-bold shadow-sm rounded-2"
-                            onClick={() => setSubViewType('cuentas')}
-                        >
-                            <span className="material-symbols-outlined fs-6">group</span>
-                            <span>Por Cuentas ({cuentas.length})</span>
-                        </Button>
-                        <Button
-                            variant={subViewType === 'totales' ? 'primary' : 'outline-primary'}
-                            size="sm"
-                            className="d-flex align-items-center gap-2 px-3 py-2 fw-bold shadow-sm rounded-2"
-                            onClick={() => setSubViewType('totales')}
-                        >
-                            <span className="material-symbols-outlined fs-6">inventory_2</span>
-                            <span>Por Totales</span>
-                        </Button>
-                    </div>
-                )}
+                <SegmentedControl value={subViewType} onChange={setSubViewType} options={[{ value: 'cuentas', label: 'Por Cuentas' }, { value: 'totales', label: 'Por Totales' }]} label="Agrupación del pedido" />
 
                 {cuentas.length === 0 ? (
                     <div className="py-5 text-center px-3 bg-white rounded border shadow-sm">
@@ -510,7 +375,7 @@ const PedidoView = () => {
                         <h5 className="text-muted">No hay cuentas activas</h5>
                         <p className="text-muted mb-0">Comienza creando una cuenta para agregar productos al pedido.</p>
                     </div>
-                ) : (isEdit || subViewType === 'cuentas') ? (
+                ) : (subViewType === 'cuentas') ? (
                     <Accordion defaultActiveKey={cuentas.map((_, i) => String(i))} alwaysOpen className="custom-accordion">
                         {cuentas.map((cuenta, index) => {
                             const detalles = detallesPorCuenta[cuenta.id] || [];
@@ -554,7 +419,7 @@ const PedidoView = () => {
                                                 )}
                                             </div>
                                         )}
-                                        
+
                                         {detalles.length === 0 ? (
                                             <div className="text-center py-4 rounded border border-dashed my-2">
                                                 <span className="material-symbols-outlined text-muted" style={{ fontSize: '2rem', opacity: 0.5 }}>restaurant_menu</span>
@@ -579,7 +444,7 @@ const PedidoView = () => {
                                                                 return isDeliver ? (
                                                                     <div
                                                                         key={det.id}
-                                                                        className={`d-flex align-items-center justify-content-between py-2 px-2 border-bottom ${isCompletado ? 'bg-light' : 'bg-white'}`}
+                                                                        className={`apple-line-item d-flex align-items-center justify-content-between py-2 px-2 border-bottom ${isCompletado ? 'bg-light' : 'bg-white'}`}
                                                                         style={{ gap: '8px' }}
                                                                     >
                                                                         <div className="d-flex align-items-center gap-2 flex-grow-1" style={{ minWidth: 0 }}>
@@ -593,7 +458,7 @@ const PedidoView = () => {
                                                                                     className="material-symbols-outlined"
                                                                                     style={{
                                                                                         fontSize: '1.5rem',
-                                                                                        color: isCompletado ? '#198754' : '#adb5bd',
+                                                                                        color: isCompletado ? '#166534' : '#78716C',
                                                                                         fontVariationSettings: isCompletado ? "'FILL' 1" : "'FILL' 0",
                                                                                         cursor: 'pointer'
                                                                                     }}
@@ -610,7 +475,7 @@ const PedidoView = () => {
                                                                                 </span>
                                                                                 {det.comentario && (
                                                                                     <span className="text-muted small mt-1 d-flex align-items-center gap-1">
-                                                                                        <span className="material-symbols-outlined" style={{ fontSize: '0.85rem' }}>notes</span>
+                                                                                        <strong>Nota:</strong>
                                                                                         {det.comentario}
                                                                                     </span>
                                                                                 )}
@@ -662,7 +527,7 @@ const PedidoView = () => {
                                                                 ) : (
                                                                     <div
                                                                         key={det.id}
-                                                                        className="d-flex align-items-center justify-content-between py-2 px-2 border-bottom bg-white"
+                                                                        className="apple-line-item d-flex align-items-center justify-content-between py-2 px-2 border-bottom bg-white"
                                                                         style={{ gap: '8px' }}
                                                                     >
                                                                         <div className="d-flex flex-column flex-grow-1" style={{ minWidth: 0 }}>
@@ -671,7 +536,7 @@ const PedidoView = () => {
                                                                             </span>
                                                                             {det.comentario && (
                                                                                 <span className="text-muted small mt-1 d-flex align-items-center gap-1">
-                                                                                    <span className="material-symbols-outlined" style={{ fontSize: '0.85rem' }}>notes</span>
+                                                                                    <strong>Nota:</strong>
                                                                                     {det.comentario}
                                                                                 </span>
                                                                             )}
@@ -724,7 +589,7 @@ const PedidoView = () => {
 
                                                                             {isEdit && cuenta.estado?.id !== 3 && (
                                                                                 <Button variant="outline-danger" size="sm" className="p-1 d-flex align-items-center justify-content-center border-0"
-                                                                                    onClick={() => handleDeleteDetalle(det.id)}>
+                                                                                    aria-label="Eliminar ítem" onClick={() => handleDeleteDetalle(det.id)}>
                                                                                     <span className="material-symbols-outlined" style={{ fontSize: '1.2rem' }}>delete</span>
                                                                                 </Button>
                                                                             )}
@@ -831,30 +696,11 @@ const PedidoView = () => {
                 </Modal.Header>
 
                 {/* BARRA DE PESTAÑAS SOLO EN MÓVIL (d-lg-none) PARA ALTERNAR CATÁLOGO Y SELECCIONADOS SIN AMONTONAR */}
-                <div className="d-flex d-lg-none border-bottom bg-white px-2 pt-2">
-                    <button
-                        type="button"
-                        className={`flex-fill py-2 px-3 fw-bold border-0 bg-transparent text-center d-flex align-items-center justify-content-center gap-2 border-bottom border-3 transition-colors ${mobileTab === 'menu' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}
-                        onClick={() => setMobileTab('menu')}
-                        style={{ fontSize: '0.95rem', color: mobileTab === 'menu' ? 'var(--cafe-primary)' : 'var(--text-muted)', borderColor: mobileTab === 'menu' ? 'var(--cafe-primary)' : 'transparent' }}
-                    >
-                        <span className="material-symbols-outlined fs-5">menu_book</span>
-                        Catálogo Menú
-                    </button>
-                    <button
-                        type="button"
-                        className={`flex-fill py-2 px-3 fw-bold border-0 bg-transparent text-center d-flex align-items-center justify-content-center gap-2 border-bottom border-3 transition-colors ${mobileTab === 'seleccionados' ? 'border-primary text-primary' : 'border-transparent text-muted'}`}
-                        onClick={() => setMobileTab('seleccionados')}
-                        style={{ fontSize: '0.95rem', color: mobileTab === 'seleccionados' ? 'var(--cafe-primary)' : 'var(--text-muted)', borderColor: mobileTab === 'seleccionados' ? 'var(--cafe-primary)' : 'transparent' }}
-                    >
-                        <span className="material-symbols-outlined fs-5">shopping_cart</span>
-                        Seleccionados ({listaSeleccionados.length})
-                    </button>
-                </div>
+                <SegmentedControl value={mobileTab} onChange={setMobileTab} options={[{ value: 'menu', label: 'Menú' }, { value: 'seleccionados', label: `Seleccionados (${listaSeleccionados.length})` }]} label="Añadir productos" />
 
                 <Modal.Body className="p-0 bg-light d-flex flex-column flex-lg-row modal-split-body">
                     {/* COLUMNA IZQUIERDA: CATÁLOGO DEL MENÚ (Visible en escritorio, en móvil solo si mobileTab === 'menu') */}
-                    <div className={`d-flex flex-column flex-grow-1 bg-white border-end panel-catalogo-modal ${mobileTab === 'seleccionados' ? 'd-none d-lg-flex' : 'd-flex'}`}>
+                    <div className={`d-flex flex-column flex-grow-1 bg-white border-end panel-catalogo-modal ${mobileTab === 'seleccionados' ? 'd-none' : 'd-flex'}`}>
                         {/* Fixed Header Area (Búsqueda y Categorías) */}
                         <div className="p-3 bg-white border-bottom flex-shrink-0">
                             <div className="mb-3">
@@ -928,71 +774,56 @@ const PedidoView = () => {
                                     {productosFiltrados.map((p) => {
                                         const seleccionado = productosSeleccionados[p.id];
                                         const isAgotado = !p.disponible;
-                                        
+
                                         return (
                                             <Col xs={12} sm={6} key={p.id}>
                                                 <div className={`p-3 border rounded d-flex flex-column h-100 transition-colors ${seleccionado ? 'border-primary bg-primary bg-opacity-10 shadow-sm' : 'bg-white shadow-sm'} ${isAgotado ? 'opacity-50 grayscale' : ''}`}>
-                                                    <div className="d-flex align-items-center cursor-pointer" 
+                                                    <div className="apple-catalog-product cursor-pointer" role="button" tabIndex={0} aria-label={`Seleccionar ${p.nombre}`} aria-pressed={!!seleccionado} onKeyDown={event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); if (!isAgotado) toggleProductoChecklist(p.id); } }}
                                                          onClick={() => !isAgotado && toggleProductoChecklist(p.id)}
                                                     >
-                                                        <div className="me-3">
-                                                            <Form.Check 
-                                                                type="checkbox"
-                                                                checked={!!seleccionado}
-                                                                onChange={() => {}} 
-                                                                className="scale-125 cursor-pointer"
-                                                                disabled={isAgotado}
-                                                            />
-                                                        </div>
-                                                        
-                                                        {p.imagePaths && p.imagePaths.length > 0 ? (
-                                                            <img src={p.imagePaths[0]} alt={p.nombre} className="rounded object-fit-cover me-3 border" style={{ width: '56px', height: '56px', minWidth: '56px' }} />
-                                                        ) : (
-                                                            <div className="bg-light border rounded d-flex align-items-center justify-content-center me-3" style={{ width: '56px', height: '56px', minWidth: '56px' }}>
-                                                                <span className="material-symbols-outlined text-muted">image</span>
-                                                            </div>
-                                                        )}
-                                                        
+
+                                                        <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="me-3" />
+
                                                         <div className="flex-grow-1" style={{ minWidth: 0 }}>
                                                             <h6 className="mb-0 fw-semibold text-truncate" style={{ fontSize: '1rem' }}>{p.nombre}</h6>
                                                             <small className="text-muted text-truncate d-block" style={{ fontSize: '0.85rem' }}>{p.categoria?.nombre}</small>
                                                             {isAgotado && <Badge bg="secondary" className="mt-1 fw-normal" style={{ fontSize: '0.7rem' }}>Agotado</Badge>}
                                                         </div>
-                                                        
+
                                                         <div className="fw-bold text-dark text-end ms-2 text-nowrap flex-shrink-0 fs-6">
                                                             Bs. {parseFloat(p.precio).toFixed(2)}
                                                         </div>
                                                     </div>
 
                                                     {/* Controles de cantidad y comentario dentro del catálogo */}
-                                                    {seleccionado && (
+                                                    {(
                                                         <div className="mt-auto pt-2 border-top mt-2 fade-in">
                                                             <Row className="g-2 align-items-center">
                                                                 <Col xs={12} sm="auto">
                                                                     <div className="d-flex align-items-center border bg-light rounded shadow-sm">
-                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-start fw-bold fs-6" aria-label="Reducir cantidad" onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
-                                                                        <Form.Control 
+                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-start fw-bold fs-6" aria-label="Reducir cantidad" disabled={!seleccionado} onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
+                                                                        <Form.Control
                                                                             type="number"
                                                                             className="border-0 text-center fw-bold p-1 hide-arrows rounded-0 bg-light pos-checklist-quantity"
                                                                             style={{ fontSize: '0.95rem' }}
-                                                                            value={seleccionado.cantidad}
-                                                                            onChange={(e) => setChecklistCount(p.id, e.target.value)}
+                                                                            value={seleccionado?.cantidad || 0} disabled={isAgotado}
+                                                                            onChange={(e) => { if (!seleccionado) toggleProductoChecklist(p.id); setChecklistCount(p.id, e.target.value); }}
                                                                             onBlur={(e) => {
                                                                                 if (e.target.value === '' || parseInt(e.target.value) < 1) {
                                                                                     setChecklistCount(p.id, '1');
                                                                                 }
                                                                             }}
                                                                         />
-                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-end fw-bold fs-6" aria-label="Aumentar cantidad" onClick={() => updateChecklistCount(p.id, 1)}>+</Button>
+                                                                        <Button variant="light" className="btn-qty border-0 px-2 rounded-end fw-bold fs-6" aria-label="Aumentar cantidad" disabled={isAgotado} onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}>+</Button>
                                                                     </div>
                                                                 </Col>
                                                                 <Col xs={12} sm>
-                                                                    <Form.Control 
-                                                                        type="text" 
+                                                                    <Form.Control
+                                                                        type="text"
                                                                         size="sm"
                                                                         className="py-2 px-3 shadow-sm border-secondary border-opacity-25"
-                                                                        placeholder="Nota: Ej. Sin hielo, poco azúcar..." 
-                                                                        value={seleccionado.comentario}
+                                                                        placeholder="+ Nota: sin hielo, poco azúcar..."
+                                                                        value={seleccionado?.comentario || ''} disabled={!seleccionado}
                                                                         onChange={(e) => updateChecklistComment(p.id, e.target.value)}
                                                                     />
                                                                 </Col>
@@ -1009,7 +840,7 @@ const PedidoView = () => {
                     </div>
 
                     {/* COLUMNA DERECHA: SECCIÓN DE PRODUCTOS SELECCIONADOS CON NOTAS (Visible en escritorio siempre, en móvil solo si mobileTab === 'seleccionados') */}
-                    <div className={`d-flex flex-column bg-white border-start shadow-sm panel-seleccionados-modal ${mobileTab === 'menu' ? 'd-none d-lg-flex' : 'd-flex flex-grow-1'}`}>
+                    <div className={`d-flex flex-column bg-white border-start shadow-sm panel-seleccionados-modal ${mobileTab === 'menu' ? 'd-none' : 'd-flex flex-grow-1'}`}>
                         {/* Header de la sección */}
                         <div className="p-3 bg-light border-bottom d-flex justify-content-between align-items-center flex-shrink-0">
                             <h6 className="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
@@ -1034,17 +865,13 @@ const PedidoView = () => {
                             ) : (
                                 listaSeleccionados.map((item) => {
                                     const p = item.producto;
+                                    const seleccionado = productosSeleccionados[p.id];
+                                    const isAgotado = !p.disponible;
                                     return (
                                         <div key={p.id} className="bg-white border rounded p-3 shadow-sm d-flex flex-column gap-3 fade-in">
                                             <div className="d-flex align-items-center justify-content-between">
                                                 <div className="d-flex align-items-center flex-grow-1" style={{ minWidth: 0 }}>
-                                                    {p.imagePaths && p.imagePaths.length > 0 ? (
-                                                        <img src={p.imagePaths[0]} alt={p.nombre} className="rounded object-fit-cover me-3 border" style={{ width: '50px', height: '50px', minWidth: '50px' }} />
-                                                    ) : (
-                                                        <div className="bg-light border rounded d-flex align-items-center justify-content-center me-3" style={{ width: '50px', height: '50px', minWidth: '50px' }}>
-                                                            <span className="material-symbols-outlined text-muted small">image</span>
-                                                        </div>
-                                                    )}
+                                                    <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="me-3" />
                                                     <div className="flex-grow-1" style={{ minWidth: 0 }}>
                                                         <h6 className="mb-0 fw-bold text-dark text-truncate" style={{ fontSize: '0.98rem' }}>{p.nombre}</h6>
                                                         <small className="text-muted d-block" style={{ fontSize: '0.82rem' }}>Bs. {parseFloat(p.precio).toFixed(2)} c/u</small>
@@ -1063,28 +890,28 @@ const PedidoView = () => {
                                                 <Row className="g-2 align-items-center">
                                                     <Col xs={12} sm="auto">
                                                         <div className="d-flex align-items-center border bg-light rounded shadow-sm">
-                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-start fw-bold fs-6" aria-label="Reducir cantidad" onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
-                                                            <Form.Control 
+                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-start fw-bold fs-6" aria-label="Reducir cantidad" disabled={!seleccionado} onClick={() => updateChecklistCount(p.id, -1)}>-</Button>
+                                                            <Form.Control
                                                                 type="number"
                                                                 className="border-0 text-center fw-bold p-1 hide-arrows rounded-0 bg-light pos-checklist-quantity"
                                                                 style={{ fontSize: '0.95rem' }}
                                                                 value={item.cantidad}
-                                                                onChange={(e) => setChecklistCount(p.id, e.target.value)}
+                                                                onChange={(e) => { if (!seleccionado) toggleProductoChecklist(p.id); setChecklistCount(p.id, e.target.value); }}
                                                                 onBlur={(e) => {
                                                                     if (e.target.value === '' || parseInt(e.target.value) < 1) {
                                                                         setChecklistCount(p.id, '1');
                                                                     }
                                                                 }}
                                                             />
-                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-end fw-bold fs-6" aria-label="Aumentar cantidad" onClick={() => updateChecklistCount(p.id, 1)}>+</Button>
+                                                            <Button variant="light" className="btn-qty border-0 px-2 rounded-end fw-bold fs-6" aria-label="Aumentar cantidad" disabled={isAgotado} onClick={() => seleccionado ? updateChecklistCount(p.id, 1) : toggleProductoChecklist(p.id)}>+</Button>
                                                         </div>
                                                     </Col>
                                                     <Col xs={12} sm>
-                                                        <Form.Control 
-                                                            type="text" 
+                                                        <Form.Control
+                                                            type="text"
                                                             size="sm"
                                                             className="py-2 px-3 shadow-sm border-secondary border-opacity-25"
-                                                            placeholder="Nota: Ej. Sin hielo, poco azúcar..." 
+                                                            placeholder="+ Nota: sin hielo, poco azúcar..."
                                                             value={item.comentario}
                                                             onChange={(e) => updateChecklistComment(p.id, e.target.value)}
                                                             style={{ fontSize: '0.88rem' }}
@@ -1114,7 +941,7 @@ const PedidoView = () => {
                             style={{ backgroundColor: 'var(--cafe-primary)', color: '#ffffff' }}
                         >
                             <span className="material-symbols-outlined fs-5">check</span>
-                            Confirmar {listaSeleccionados.length > 0 ? `(${listaSeleccionados.length})` : ''}
+                            Añadir ({listaSeleccionados.length}) · Bs. {totalSeleccionados.toFixed(2)}
                         </Button>
                     </div>
                 </Modal.Footer>
@@ -1141,29 +968,7 @@ const PedidoView = () => {
                     <Form>
                         <Form.Group className="mb-4">
                             <Form.Label className="fw-bold text-secondary">Método de Pago</Form.Label>
-                            <div className="d-flex gap-3">
-                                <div 
-                                    className={`payment-method-card flex-grow-1 p-3 border rounded text-center cursor-pointer transition-colors ${paymentData.tipo_pago === 'Efectivo' ? 'border-success bg-success bg-opacity-10' : 'bg-light'}`}
-                                    onClick={() => handlePaymentDataChange('tipo_pago', 'Efectivo')}
-                                >
-                                    <span className={`material-symbols-outlined fs-2 mb-2 ${paymentData.tipo_pago === 'Efectivo' ? 'text-success' : 'text-muted'}`}>payments</span>
-                                    <p className={`m-0 fw-bold ${paymentData.tipo_pago === 'Efectivo' ? 'text-success' : 'text-muted'}`}>Efectivo</p>
-                                </div>
-                                <div 
-                                    className={`payment-method-card flex-grow-1 p-3 border rounded text-center cursor-pointer transition-colors ${paymentData.tipo_pago === 'QR' ? 'border-success bg-success bg-opacity-10' : 'bg-light'}`}
-                                    onClick={() => handlePaymentDataChange('tipo_pago', 'QR')}
-                                >
-                                    <span className={`material-symbols-outlined fs-2 mb-2 ${paymentData.tipo_pago === 'QR' ? 'text-success' : 'text-muted'}`}>qr_code_2</span>
-                                    <p className={`m-0 fw-bold ${paymentData.tipo_pago === 'QR' ? 'text-success' : 'text-muted'}`}>Pago QR</p>
-                                </div>
-                                <div 
-                                    className={`payment-method-card flex-grow-1 p-3 border rounded text-center cursor-pointer transition-colors ${paymentData.tipo_pago === 'Mixto' ? 'border-success bg-success bg-opacity-10' : 'bg-light'}`}
-                                    onClick={() => handlePaymentDataChange('tipo_pago', 'Mixto')}
-                                >
-                                    <span className={`material-symbols-outlined fs-2 mb-2 ${paymentData.tipo_pago === 'Mixto' ? 'text-success' : 'text-muted'}`}>compare_arrows</span>
-                                    <p className={`m-0 fw-bold ${paymentData.tipo_pago === 'Mixto' ? 'text-success' : 'text-muted'}`}>Mixto</p>
-                                </div>
-                            </div>
+                            <SegmentedControl value={paymentData.tipo_pago} onChange={value => handlePaymentDataChange('tipo_pago', value)} options={['Efectivo', 'QR', 'Mixto']} label="Método de Pago" />
                         </Form.Group>
 
                         {/* CONTROLES PARA EFECTIVO */}
@@ -1173,8 +978,8 @@ const PedidoView = () => {
                                     <Form.Label className="fw-bold text-secondary">Monto Recibido</Form.Label>
                                     <InputGroup size="lg">
                                         <InputGroup.Text className="bg-light fw-bold text-muted">Bs.</InputGroup.Text>
-                                        <Form.Control 
-                                            type="number" 
+                                        <Form.Control
+                                            type="number"
                                             placeholder="0.00"
                                             className="fw-bold"
                                             value={paymentData.monto_pagado}
@@ -1183,7 +988,7 @@ const PedidoView = () => {
                                         />
                                     </InputGroup>
                                 </Form.Group>
-                                
+
                                 <div className="d-flex justify-content-between align-items-center p-3 rounded bg-light border">
                                     <span className="fw-bold text-muted">Cambio a devolver:</span>
                                     <span className={`fs-4 fw-bold ${paymentData.monto_cambio > 0 ? 'text-primary' : 'text-muted'}`}>
@@ -1197,23 +1002,23 @@ const PedidoView = () => {
                         {paymentData.tipo_pago === 'QR' && (
                             <div className="payment-details fade-in d-flex flex-column align-items-center">
                                 <div className="qr-box p-2 border rounded bg-white shadow-sm mb-3">
-                                    <img 
-                                        src={paymentData.qrUrl} 
-                                        alt="Código QR del Local" 
+                                    <img
+                                        src={paymentData.qrUrl}
+                                        alt="Código QR del Local"
                                         style={{ width: '200px', height: '200px', objectFit: 'contain' }}
                                         onError={(e) => { e.target.style.display = 'none'; }}
                                     />
                                 </div>
                                 <p className="text-center text-muted mb-3">Muestra este código al cliente para que realice la transferencia de <strong>Bs. {paymentData.totalCuenta?.toFixed(2)}</strong>.</p>
-                                
+
                                 <div className="w-100 mt-2">
                                     <Form.Label className="fw-bold text-secondary">Comprobantes (Opcional)</Form.Label>
                                     <div className="input-group">
-                                        <input 
-                                            type="file" 
-                                            className="form-control" 
-                                            id="comprobantes-upload" 
-                                            multiple 
+                                        <input
+                                            type="file"
+                                            className="form-control"
+                                            id="comprobantes-upload"
+                                            multiple
                                             accept="image/*"
                                             onChange={(e) => {
                                                 const files = Array.from(e.target.files).map(f => f.name);
@@ -1229,6 +1034,7 @@ const PedidoView = () => {
                         {/* CONTROLES PARA MIXTO */}
                         {paymentData.tipo_pago === 'Mixto' && (
                             <div className="payment-details fade-in">
+                                <img className="apple-payment-qr" src={paymentData.qrUrl} alt="Código QR del local" />
                                 <div className="alert alert-info py-2 px-3 mb-3 d-flex align-items-center gap-2">
                                     <span className="material-symbols-outlined">info</span>
                                     <small>El cliente pagará <strong>parte en efectivo</strong> y <strong>parte por QR</strong>. Ingresa cada monto por separado.</small>
@@ -1237,8 +1043,8 @@ const PedidoView = () => {
                                     <Form.Label className="fw-bold text-secondary">Monto Transferido por QR</Form.Label>
                                     <InputGroup size="lg">
                                         <InputGroup.Text className="bg-light fw-bold text-muted">Bs.</InputGroup.Text>
-                                        <Form.Control 
-                                            type="number" 
+                                        <Form.Control
+                                            type="number"
                                             placeholder="0.00"
                                             className="fw-bold"
                                             value={paymentData.monto_qr_transferido}
@@ -1251,8 +1057,8 @@ const PedidoView = () => {
                                     <Form.Label className="fw-bold text-secondary">Monto Recibido en Efectivo</Form.Label>
                                     <InputGroup size="lg">
                                         <InputGroup.Text className="bg-light fw-bold text-muted">Bs.</InputGroup.Text>
-                                        <Form.Control 
-                                            type="number" 
+                                        <Form.Control
+                                            type="number"
                                             placeholder="0.00"
                                             className="fw-bold"
                                             value={paymentData.monto_efectivo_recibido}
@@ -1272,14 +1078,14 @@ const PedidoView = () => {
                 </Modal.Body>
                 <Modal.Footer className="border-top-0 pt-0 px-4 pb-4 border-top">
                     <Button variant="light" onClick={handleClosePaymentModal} className="px-4 border">Cancelar</Button>
-                    <Button 
-                        variant="success" 
-                        onClick={handleProcessPayment} 
-                        disabled={saving} 
+                    <Button
+                        variant="success"
+                        onClick={handleProcessPayment}
+                        disabled={saving}
                         className="px-4 d-flex align-items-center gap-2 fw-bold text-white fs-6 py-2 w-100 mt-3"
                     >
                         {saving ? <Spinner size="sm" animation="border" /> : <span className="material-symbols-outlined">check_circle</span>}
-                        Confirmar Pago
+                        Confirmar Cobro
                     </Button>
                 </Modal.Footer>
             </Modal>
@@ -1303,8 +1109,8 @@ const PedidoView = () => {
                             <Form.Label className="fw-bold text-secondary">Número de WhatsApp</Form.Label>
                             <InputGroup size="lg">
                                 <InputGroup.Text className="bg-light fw-bold text-muted"><span className="material-symbols-outlined fs-5">call</span></InputGroup.Text>
-                                <Form.Control 
-                                    type="tel" 
+                                <Form.Control
+                                    type="tel"
                                     placeholder="+591 61234567"
                                     className="fw-bold"
                                     value={whatsappPhone}
@@ -1317,10 +1123,10 @@ const PedidoView = () => {
                 </Modal.Body>
                 <Modal.Footer className="border-top-0 pt-0 px-4 pb-4 border-top">
                     <Button variant="light" onClick={handleCloseWhatsappModal} className="px-4 border">Cancelar</Button>
-                    <Button 
-                        variant="info" 
-                        onClick={handleShareWhatsapp} 
-                        disabled={saving || !whatsappPhone} 
+                    <Button
+                        variant="info"
+                        onClick={handleShareWhatsapp}
+                        disabled={saving || !whatsappPhone}
                         className="px-4 d-flex align-items-center gap-2 fw-bold text-white fs-6 py-2"
                     >
                         {saving ? <Spinner size="sm" animation="border" /> : <span className="material-symbols-outlined">send</span>}
@@ -1340,7 +1146,7 @@ const PedidoView = () => {
                     <Form.Group>
                         <Form.Label>Motivo de la eliminación (obligatorio):</Form.Label>
                         <Form.Control
-                            as="textarea"
+                            as="textarea" required
                             rows={3}
                             placeholder="Ej. El cliente se retiró antes de ser atendido..."
                             value={justificativoText}

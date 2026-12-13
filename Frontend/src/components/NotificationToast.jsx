@@ -1,52 +1,15 @@
-import { Toast, ToastContainer } from 'react-bootstrap';
+import { useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 
 const NotificationToast = ({ show, message, variant, onClose }) => {
-    const icons = {
-        success: 'check_circle',
-        danger: 'error',
-        warning: 'warning',
-        info: 'info',
-    };
-
-    const iconColors = {
-        success: 'text-success',
-        danger: 'text-danger',
-        warning: 'text-warning',
-        info: 'text-info',
-    };
-
-    return (
-        <ToastContainer position="top-end" className="p-3 position-fixed" style={{ zIndex: 999999, top: '10px', right: '10px' }}>
-            <Toast
-                show={show}
-                onClose={onClose}
-                delay={4000}
-                autohide
-                className="shadow border-0"
-            >
-                <Toast.Header closeButton>
-                    <div className="d-flex align-items-center gap-2 me-auto">
-                        <span className={`material-symbols-outlined ${iconColors[variant] || 'text-dark'}`}>
-                            {icons[variant] || 'notifications'}
-                        </span>
-                        <strong className="text-dark">
-                            {variant === 'success' ? 'Éxito' : variant === 'danger' ? 'Error' : 'Aviso'}
-                        </strong>
-                    </div>
-                </Toast.Header>
-                <Toast.Body 
-                    className="fw-bold" 
-                    style={{ 
-                        fontSize: '1.1rem',
-                        color: variant === 'success' || variant === 'danger' ? '#ffffff' : '#000000',
-                        backgroundColor: variant === 'success' ? '#198754' : variant === 'danger' ? '#dc3545' : '#f8f9fa'
-                    }}
-                >
-                    {message}
-                </Toast.Body>
-            </Toast>
-        </ToastContainer>
-    );
+    const closeRef = useRef(onClose);
+    useEffect(() => { closeRef.current = onClose; }, [onClose]);
+    useEffect(() => {
+        if (!show || !message) return;
+        const type = variant === 'danger' ? 'error' : ['success', 'error', 'warning', 'info'].includes(variant) ? variant : 'info';
+        const id = toast[type](message, { duration: 4000, onDismiss: () => closeRef.current?.(), onAutoClose: () => closeRef.current?.() });
+        return () => toast.dismiss(id);
+    }, [show, message, variant]);
+    return null;
 };
-
 export default NotificationToast;

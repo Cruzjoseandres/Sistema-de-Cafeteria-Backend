@@ -1,3 +1,4 @@
+import BottomTabBar from './components/BottomTabBar';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { lazy, Suspense, useEffect } from 'react';
 import Header from './components/Header.jsx';
@@ -33,7 +34,8 @@ const PedidoView = lazy(() => import('./pages/Mesero/PedidoView/PedidoView.jsx')
 const PublicLayout = () => (
   <>
     <Header />
-    <Outlet />
+    <div className="apple-staff-content"><Outlet /></div>
+    <BottomTabBar />
   </>
 );
 
