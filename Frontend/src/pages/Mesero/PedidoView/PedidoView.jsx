@@ -1,5 +1,6 @@
 import SegmentedControl from '../../../components/ui/SegmentedControl';
 import ProductPhoto from '../../../components/ui/ProductPhoto';
+import CafeSelect from '../../../components/ui/CafeSelect';
 import { useState, useMemo } from 'react';
 import { Container, Badge, Spinner, Alert, Row, Col, Button, Modal, Form, Accordion, InputGroup } from '../../../components/ui/CafePrimitives';
 import { usePedidoView } from './usePedidoView';
@@ -321,14 +322,24 @@ const PedidoView = () => {
                     <span className="apple-badge">{modeBadge.label}</span>
                 </div>
                 <div className="apple-pos-tools">
-                    {isEdit ? <label className="apple-mesa-selector">Mesa
-                        <select aria-label="Asignar mesa" value={pedido.mesa?.id || ''} disabled={saving} onChange={event => handleChangeMesa(event.target.value)}>
-                            <option value="">Sin Mesa</option>
-                            {mesas.map(mesa => <option key={mesa.id} value={mesa.id} disabled={mesa.id !== pedido.mesa?.id && !mesa.es_juntada && mesa.numero !== 0 && occupiedMesaIds?.has(mesa.id)}>
-                                {mesa.numero === 0 ? 'Para Llevar' : mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${mesa.numero}`}
-                            </option>)}
-                        </select>
-                    </label> : <span className="apple-badge">{pedido.mesa?.numero == null ? 'Sin Mesa' : pedido.mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${pedido.mesa.numero}`}</span>}
+                    {isEdit ? <div className="apple-mesa-selector">
+                        <CafeSelect
+                            ariaLabel="Asignar mesa"
+                            compact
+                            placeholder="Sin Mesa"
+                            value={pedido.mesa?.id || ''}
+                            disabled={saving}
+                            onChange={val => handleChangeMesa(val)}
+                            options={[
+                                { value: '', label: 'Sin Mesa' },
+                                ...mesas.map(mesa => ({
+                                    value: mesa.id,
+                                    label: mesa.numero === 0 ? 'Para Llevar' : mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${mesa.numero}`,
+                                    disabled: mesa.id !== pedido.mesa?.id && !mesa.es_juntada && mesa.numero !== 0 && occupiedMesaIds?.has(mesa.id),
+                                })),
+                            ]}
+                        />
+                    </div> : <span className="apple-badge">{pedido.mesa?.numero == null ? 'Sin Mesa' : pedido.mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${pedido.mesa.numero}`}</span>}
                     {(isReadOnly || isEdit) && <Button variant="secondary" onClick={handleOpenWhatsappModal} disabled={saving}>Compartir por WhatsApp</Button>}
                     {isEdit && <Button variant="outline-danger" onClick={handleCancelarPedido} disabled={saving}>Cancelar Pedido</Button>}
                 </div>

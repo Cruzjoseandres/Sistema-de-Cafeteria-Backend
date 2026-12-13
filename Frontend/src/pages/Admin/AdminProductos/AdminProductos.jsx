@@ -1,6 +1,7 @@
 import { useAdminProductos } from './useAdminProductos';
 import PaginationBar from '../../../components/PaginationBar';
 import Switch from '../../../components/ui/Switch';
+import CafeSelect from '../../../components/ui/CafeSelect';
 import SegmentedControl from '../../../components/ui/SegmentedControl';
 import ProductPhoto from '../../../components/ui/ProductPhoto';
 import { Feedback, PageHeading, SearchField, EditDelete, LoadingError } from '../../../components/ui/AdminShared';
@@ -21,7 +22,15 @@ export default function AdminProductos() {
                     <label>Nombre *<input name="nombre" value={formData.nombre} onChange={handleChange} required /></label>
                     <label>Precio (Bs.) *<input type="number" step="0.01" name="precio" value={formData.precio} onChange={handleChange} required /></label>
                     <label className="apple-form-wide">Descripción<textarea rows={4} name="descripcion" value={formData.descripcion || ''} onChange={handleChange} /></label>
-                    <label>Categoría *<select name="id_categoria" value={formData.id_categoria} onChange={handleChange} required><option value="">Selecciona una categoría</option>{categorias.map(cat => <option key={cat.id} value={cat.id}>{cat.nombre}</option>)}</select></label>
+                    <CafeSelect
+                        label="Categoría *"
+                        name="id_categoria"
+                        required
+                        placeholder="Selecciona una categoría"
+                        value={formData.id_categoria}
+                        onChange={val => handleChange({ target: { name: 'id_categoria', value: val } })}
+                        options={[{ value: '', label: 'Selecciona una categoría' }, ...categorias.map(cat => ({ value: cat.id, label: cat.nombre }))]}
+                    />
                     <Switch id="producto-disponible" label={formData.disponible ? 'Disponible' : 'Agotado'} checked={formData.disponible} onChange={checked => handleChange({ target: { name: 'disponible', type: 'checkbox', checked } })} />
                 </div>
                 <label className="apple-upload-label">Imágenes del producto<input type="file" accept="image/*" multiple onChange={handleAddImages} /></label>

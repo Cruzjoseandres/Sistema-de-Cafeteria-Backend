@@ -4,6 +4,7 @@ import { QrCode, Plus, Package, ChartNoAxesCombined } from 'lucide-react';
 import ReporteService from '../../../../services/ReporteService';
 import { getUserInfo } from '../../../../utils/TokenUtilities';
 import { PageHeading, MetricStrip, ActivityCards, LoadingError } from '../../../components/ui/AdminShared';
+import CafeDatePicker from '../../../components/ui/CafeDatePicker';
 
 export default function AdminDashboard() {
     const navigate = useNavigate();
@@ -30,7 +31,17 @@ export default function AdminDashboard() {
     const user = getUserInfo();
     return <section className="apple-page" aria-busy={loading}>
         <PageHeading title={`¡Buenos días, ${user?.persona?.nombre || 'Admin'}!`} subtitle="Esto es lo que sucede en tu cafetería hoy." />
-        <div className="apple-date-range"><label>Desde<input type="date" value={startDate} max={endDate || undefined} onChange={e => setStartDate(e.target.value)} /></label><label>Hasta<input type="date" value={endDate} min={startDate || undefined} onChange={e => setEndDate(e.target.value)} /></label><button className="apple-button secondary" onClick={() => { setStartDate(''); setEndDate(''); }}>Limpiar</button></div>
+        <div className="apple-date-range">
+            <div className="apple-date-fields">
+                <CafeDatePicker label="Desde" value={startDate} max={endDate || undefined} onChange={setStartDate} />
+                <CafeDatePicker label="Hasta" value={endDate} min={startDate || undefined} onChange={setEndDate} />
+            </div>
+            {(startDate || endDate) && (
+                <div className="apple-date-actions">
+                    <button type="button" className="apple-button secondary" onClick={() => { setStartDate(''); setEndDate(''); }}>Limpiar</button>
+                </div>
+            )}
+        </div>
         <LoadingError loading={loading && !kpis} error={error} />
         <MetricStrip className="apple-kpi-grid" metrics={[{ label: 'Ventas Hoy', value: `Bs. ${Number(kpis?.total_sales_today || 0).toFixed(2)}` }, { label: 'Efectivo', value: `Bs. ${Number(kpis?.ventas_efectivo || 0).toFixed(2)}` }, { label: 'QR', value: `Bs. ${Number(kpis?.ventas_qr || 0).toFixed(2)}` }, { label: 'Pedidos', value: kpis?.orders_processed_today || 0 }]} />
         <div className="apple-section-heading"><h2>Acciones rápidas</h2></div>

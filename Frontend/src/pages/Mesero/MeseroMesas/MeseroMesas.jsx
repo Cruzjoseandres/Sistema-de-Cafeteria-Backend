@@ -4,6 +4,7 @@ import { Search, Plus, LayoutGrid, Clock, UserRound } from 'lucide-react';
 import { useMeseroMesas } from './useMeseroMesas';
 import NotificationToast from '../../../components/NotificationToast';
 import BottomSheet from '../../../components/ui/BottomSheet';
+import CafeSelect from '../../../components/ui/CafeSelect';
 import Switch from '../../../components/ui/Switch';
 
 const MeseroMesas = () => {
@@ -54,7 +55,19 @@ const MeseroMesas = () => {
             })}</div>
         </>}
         <BottomSheet open={showCrearPedidoModal} onOpenChange={setShowCrearPedidoModal} title="Crear Nuevo Pedido" footer={<><button className="apple-button secondary" onClick={() => setShowCrearPedidoModal(false)}>Cancelar</button><button className="apple-button" disabled={isSubmitting} onClick={handleCrearPedido}>Crear Pedido</button></>}>
-            <label>Asignar Mesa<select value={mesaSeleccionada} onChange={e => setMesaSeleccionada(e.target.value)}><option value="">Sin mesa asignada</option>{mesasDisponibles.map(mesa => <option key={mesa.id} value={mesa.id}>{mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${mesa.numero}`}</option>)}</select></label>
+            <CafeSelect
+                label="Asignar Mesa"
+                placeholder="Sin mesa asignada"
+                value={mesaSeleccionada}
+                onChange={val => setMesaSeleccionada(val)}
+                options={[
+                    { value: '', label: 'Sin mesa asignada' },
+                    ...mesasDisponibles.map(mesa => ({
+                        value: mesa.id,
+                        label: mesa.numero === 0 ? 'Para Llevar' : mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${mesa.numero}`,
+                    })),
+                ]}
+            />
         </BottomSheet>
     </main>;
 };

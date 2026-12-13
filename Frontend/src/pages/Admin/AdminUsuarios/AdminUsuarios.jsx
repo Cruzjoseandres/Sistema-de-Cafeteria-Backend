@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAdminUsuarios } from './useAdminUsuarios';
 import PaginationBar from '../../../components/PaginationBar';
 import BottomSheet from '../../../components/ui/BottomSheet';
+import CafeSelect from '../../../components/ui/CafeSelect';
 import { Feedback, PageHeading, EditDelete, LoadingError } from '../../../components/ui/AdminShared';
 
 export default function AdminUsuarios() {
@@ -22,7 +23,15 @@ export default function AdminUsuarios() {
                 <label>Apellido *<input name="apellido" value={formData.apellido} onChange={handleChange} required /></label>
                 <label>Correo Electrónico<input type="email" name="email" value={formData.email} onChange={handleChange} /></label>
                 <label>Teléfono<input type="tel" name="telefono" value={formData.telefono} onChange={handleChange} /></label>
-                <label>Rol *<select name="id_rol" value={formData.id_rol} onChange={handleChange} required><option value="">Selecciona un rol</option>{roles.map(rol => <option key={rol.id} value={rol.id}>{rol.nombre}</option>)}</select></label>
+                <CafeSelect
+                    label="Rol *"
+                    name="id_rol"
+                    required
+                    placeholder="Selecciona un rol"
+                    value={formData.id_rol}
+                    onChange={val => handleChange({ target: { name: 'id_rol', value: val } })}
+                    options={[{ value: '', label: 'Selecciona un rol' }, ...roles.map(rol => ({ value: rol.id, label: rol.nombre }))]}
+                />
                 <label className={usernameError ? 'apple-danger-text' : ''}>USUARIO *<input name="username" value={formData.username} onChange={handleChange} required autoComplete="off" aria-invalid={!!usernameError} aria-describedby={usernameError ? 'username-error' : undefined} />{usernameError && <span id="username-error" role="alert" className="apple-field-error">{usernameError}</span>}</label>
                 <label className="apple-form-wide">{modalType === 'editar' ? 'Nueva Contraseña (Opcional)' : 'Contraseña *'}<div className="apple-password-field"><input type={showPassword ? 'text' : 'password'} name="password" value={formData.password} onChange={handleChange} required={modalType === 'crear'} autoComplete="new-password" /><button type="button" className="apple-button secondary" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>{showPassword ? 'Ocultar' : 'Mostrar'}</button></div></label>
                 {validated && <p className="apple-danger-text apple-form-wide" role="status">Revisa los campos obligatorios.</p>}

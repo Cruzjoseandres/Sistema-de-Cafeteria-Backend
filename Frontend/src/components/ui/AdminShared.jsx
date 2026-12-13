@@ -1,6 +1,7 @@
 import { Search, Pencil, Trash2 } from 'lucide-react';
 import NotificationToast from '../NotificationToast';
 import ConfirmModal from '../ConfirmModal';
+import CafeDatePicker from './CafeDatePicker';
 
 export function Feedback({ toast, hideToast, confirm }) {
     return <><NotificationToast {...toast} onClose={hideToast} />{confirm && <ConfirmModal show={confirm.show} message={confirm.message} onConfirm={confirm.onConfirm} confirmText={confirm.confirmText} confirmVariant={confirm.confirmVariant} />}</>;
@@ -22,9 +23,14 @@ export function MetricStrip({ metrics, className = '' }) {
 }
 export function DateRange({ startDate, endDate, setStartDate, setEndDate, onFilter, onClear, loading }) {
     return <form className="apple-date-range" onSubmit={e => { e.preventDefault(); onFilter(); }}>
-        <label>Desde<input type="date" value={startDate} max={endDate || undefined} onChange={e => setStartDate(e.target.value)} /></label>
-        <label>Hasta<input type="date" value={endDate} min={startDate || undefined} onChange={e => setEndDate(e.target.value)} /></label>
-        <button type="submit" className="apple-button" disabled={loading}>Filtrar</button><button type="button" className="apple-button secondary" onClick={onClear} disabled={loading}>Limpiar</button>
+        <div className="apple-date-fields">
+            <CafeDatePicker label="Desde" value={startDate} max={endDate || undefined} onChange={setStartDate} disabled={loading} />
+            <CafeDatePicker label="Hasta" value={endDate} min={startDate || undefined} onChange={setEndDate} disabled={loading} />
+        </div>
+        <div className="apple-date-actions">
+            <button type="button" className="apple-button secondary" onClick={onClear} disabled={loading}>Limpiar</button>
+            <button type="submit" className="apple-button" disabled={loading}>Filtrar</button>
+        </div>
     </form>;
 }
 export function ActivityCards({ items }) {
