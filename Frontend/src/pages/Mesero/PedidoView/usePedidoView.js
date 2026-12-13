@@ -79,7 +79,7 @@ export const usePedidoView = () => {
 
     // WhatsApp State
     const [showWhatsappModal, setShowWhatsappModal] = useState(false);
-    const [whatsappPhone, setWhatsappPhone] = useState('+591 ');
+    const [whatsappPhone, setWhatsappPhone] = useState('');
 
     const { toast, confirm, showSuccess, showError, hideToast, showConfirm } = useNotification();
 
@@ -954,7 +954,7 @@ export const usePedidoView = () => {
     // ----- WHATSAPP SHARING -----
 
     const handleOpenWhatsappModal = () => {
-        setWhatsappPhone('+591 ');
+        setWhatsappPhone('');
         setShowWhatsappModal(true);
     };
 
@@ -963,8 +963,9 @@ export const usePedidoView = () => {
     };
 
     const handleShareWhatsapp = async () => {
-        if (!whatsappPhone || whatsappPhone.trim() === '') {
-            showError('Por favor ingresa un número de teléfono válido.');
+        const localDigits = String(whatsappPhone || '').replace(/\D/g, '').replace(/^591/, '');
+        if (localDigits.length < 7) {
+            showError('Por favor ingresa un número de celular válido.');
             return;
         }
 
@@ -972,8 +973,7 @@ export const usePedidoView = () => {
             setSaving(true);
             const pdfUrl = await generateWhatsAppPdf(id);
 
-            // Format phone number, stripping spaces/dashes (assuming bolivian code +591 if missing, or just passing as is)
-            const cleanPhone = whatsappPhone.replace(/\D/g, '');
+            const cleanPhone = `591${localDigits}`;
 
             const message = encodeURIComponent(`¡Hola! 👋 Aquí tienes el detalle de tu cuenta de la cafetería. Puedes revisarlo en el siguiente enlace:\n\n${pdfUrl}\n\n¡Gracias por tu visita!`);
             const waUrl = `https://wa.me/${cleanPhone}?text=${message}`;

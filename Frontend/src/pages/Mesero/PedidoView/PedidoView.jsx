@@ -1093,23 +1093,32 @@ const PedidoView = () => {
                 <Modal.Body className="px-4 py-4 pt-4 relative">
                     <div className="text-center mb-4">
                         <span className="material-symbols-outlined text-info" style={{ fontSize: '4rem' }}>forum</span>
-                        <p className="text-muted mt-3">Ingresa el número de teléfono del cliente con el código de país (ej. +591 xxxxxxxx) para enviarle el PDF del pedido.</p>
+                        <p className="text-muted mt-3">Ingresa el número de celular del cliente para enviarle el PDF del pedido por WhatsApp.</p>
                     </div>
 
-                    <Form>
+                    <Form onSubmit={(e) => { e.preventDefault(); handleShareWhatsapp(); }}>
                         <Form.Group className="mb-4">
                             <Form.Label className="font-bold text-secondary">Número de WhatsApp</Form.Label>
-                            <InputGroup size="lg">
-                                <InputGroup.Text className="bg-light font-bold text-muted"><span className="material-symbols-outlined text-lg">call</span></InputGroup.Text>
-                                <Form.Control
+                            <div className="apple-phone-field">
+                                <span className="apple-phone-prefix" aria-hidden="true">
+                                    <span className="material-symbols-outlined text-base">call</span>
+                                    +591
+                                </span>
+                                <input
                                     type="tel"
-                                    placeholder="+591 61234567"
-                                    className="font-bold"
+                                    inputMode="numeric"
+                                    autoComplete="tel-national"
+                                    placeholder="61234567"
+                                    maxLength={12}
+                                    className="apple-tnum"
                                     value={whatsappPhone}
-                                    onChange={(e) => setWhatsappPhone(e.target.value)}
+                                    onChange={(e) => {
+                                        const cleaned = e.target.value.replace(/\D/g, '').replace(/^591/, '');
+                                        setWhatsappPhone(cleaned);
+                                    }}
                                     autoFocus
                                 />
-                            </InputGroup>
+                            </div>
                         </Form.Group>
                     </Form>
                 </Modal.Body>
@@ -1118,7 +1127,7 @@ const PedidoView = () => {
                     <Button
                         variant="info"
                         onClick={handleShareWhatsapp}
-                        disabled={saving || !whatsappPhone}
+                        disabled={saving || String(whatsappPhone || '').replace(/\D/g, '').length < 7}
                         className="px-4 flex items-center gap-2 font-bold text-white text-base py-2"
                     >
                         {saving ? <Spinner size="sm" animation="border" /> : <span className="material-symbols-outlined">send</span>}
