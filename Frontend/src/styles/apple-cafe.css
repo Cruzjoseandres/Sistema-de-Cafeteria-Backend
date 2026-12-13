@@ -84,10 +84,18 @@ html,body,#root { min-height: 100%; }
 .apple-brand { display: inline-flex; gap: 9px; align-items: center; font-weight: 750; font-size: .95rem; color: #292524 !important; letter-spacing: -.025em; }
 .apple-brand svg { color: #B4420A; flex-shrink: 0; }
 .apple-session { position: relative; }
-.apple-session summary { min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; padding: 8px; border-radius: 12px; }
-.apple-session-menu { position: absolute; top: 100%; right: 0; width: 260px; padding: 12px; border-radius: 16px; background: white; border: 1px solid #EAE2DC; box-shadow: var(--shadow-sheet); display: flex; flex-direction: column; }
-.apple-session-menu strong { padding: 10px; color: #78716C; font-size: .7rem; letter-spacing: .04em; }
-.apple-session-menu button { text-align: left; padding: 12px; border: 0; background: transparent; min-height: 44px; }
+.apple-session summary { min-height: 40px; display: inline-flex; align-items: center; gap: 7px; list-style: none; padding: 0 12px; border-radius: 999px; background: #F5EFEA; color: #292524; font-size: .84rem; font-weight: 600; cursor: pointer; transition: background-color 140ms ease, transform 100ms ease-out; }
+.apple-session summary:active { transform: scale(.97); }
+.apple-session summary::-webkit-details-marker { display: none; }
+.apple-session-menu { position: absolute; top: calc(100% + 8px); right: 0; min-width: 190px; padding: 6px; border-radius: 16px; background: rgba(255,255,255,.96); backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(120,53,15,.12); box-shadow: var(--shadow-sheet); display: flex; flex-direction: column; }
+.apple-session-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border: 0; border-radius: 11px; background: transparent; min-height: 42px; font-size: .88rem; font-weight: 600; }
+.apple-session-menu button:hover { background: #FEF2F2; }
+.apple-install-pill { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(120,53,15,.14); background: #F5EFEA; color: #78350F; font-size: .82rem; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; touch-action: manipulation; transition: background-color 140ms ease, transform 100ms ease-out; }
+.apple-install-pill:hover { background: #EFE5DC; }
+.apple-install-pill:active { transform: scale(.97); }
+.apple-login-pill { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(120,53,15,.14); background: #FFFFFF; color: #292524; font-size: .84rem; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 1px 3px rgba(41,37,36,.06); touch-action: manipulation; transition: background-color 140ms ease, transform 100ms ease-out; }
+.apple-login-pill:hover { background: #F5EFEA; }
+.apple-login-pill:active { transform: scale(.97); }
 .apple-danger-text { color: #991B1B; }
 .apple-desktop-nav { display: none; }
 .apple-bottom-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); padding: 6px 8px max(8px,env(safe-area-inset-bottom)); background: rgba(252,250,248,.94); backdrop-filter: blur(22px) saturate(180%); border-top: 1px solid rgba(120,53,15,.10); }
@@ -99,9 +107,12 @@ body:has(.apple-bottom-tabs) .apple-staff-content { padding-bottom: calc(80px + 
 .apple-menu-tools { position: sticky; top: 65px; z-index: 20; margin: 0 -8px 24px; padding: 12px 8px; background: rgba(252,250,248,.94); backdrop-filter: blur(22px) saturate(180%); }
 .apple-search { display: flex; align-items: center; gap: 8px; background: #F3EBE4; border-radius: 12px; padding-left: 14px; color: #78716C; }
 .apple-search input { background: transparent !important; border: 0 !important; margin: 0 !important; }
-.apple-chips { display: flex; gap: 8px; overflow-x: auto; padding-top: 12px; scrollbar-width: none; }
-.apple-chips button { white-space: nowrap; min-height: 44px; border: 1px solid #EAE2DC; border-radius: 999px; padding: 8px 17px; background: white; color: #78716C; font-weight: 650; }
-.apple-chips button[aria-pressed="true"] { color: #B4420A; background: rgba(180,66,10,.1); border-color: transparent; }
+.apple-chips { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 12px 2px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.apple-chips::-webkit-scrollbar { display: none; }
+.apple-chips button { flex: 0 0 auto; white-space: nowrap; height: 38px; min-height: 38px; border: 1px solid rgba(120,53,15,.12); border-radius: 999px; padding: 0 16px; background: #FFFFFF; color: #57534E; font-size: .85rem; font-weight: 600; letter-spacing: -.01em; box-shadow: 0 1px 2px rgba(41,37,36,.04); touch-action: manipulation; transition: background-color 160ms cubic-bezier(.23,1,.32,1), color 160ms ease, border-color 160ms ease, transform 100ms ease-out; }
+.apple-chips button:hover { background: #F5EFEA; color: #292524; }
+.apple-chips button:active { transform: scale(.97); }
+.apple-chips button[aria-pressed="true"] { color: #FFFFFF; background: #B4420A; border-color: #B4420A; box-shadow: 0 2px 10px rgba(180,66,10,.22); }
 .apple-menu-section { margin-bottom: 30px; }
 .apple-menu-section h2 { margin-bottom: 14px; }
 .apple-product-grid { display: grid; gap: 12px; }
