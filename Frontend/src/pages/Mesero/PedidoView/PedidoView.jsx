@@ -61,13 +61,13 @@ const PedidoView = () => {
     const receivedAmount = paymentData.tipo_pago === 'Mixto'
         ? (Number(paymentData.monto_efectivo_recibido) || 0) + (Number(paymentData.monto_qr_transferido) || 0)
         : Number(paymentData.monto_pagado) || 0;
-    const missingAmount = Math.max(0, Number(paymentData.totalCuenta || 0) - receivedAmount);
+    const balanceCents = Math.round(Number(paymentData.totalCuenta || 0) * 100) - Math.round(receivedAmount * 100);
     const cashPills = (field, exactAmount) => <div className="apple-cash-pills" role="group" aria-label="Montos rápidos en efectivo">
         {['Exacto', 20, 50, 100, 200].map(amount => <button type="button" key={amount} onClick={() => handlePaymentDataChange(field, String(amount === 'Exacto' ? Number(exactAmount).toFixed(2) : amount))}>{amount === 'Exacto' ? amount : `Bs. ${amount}`}</button>)}
     </div>;
-    const changeCard = <div className={`apple-payment-change ${missingAmount > 0 ? 'is-insufficient' : ''}`} role="status" aria-live="polite">
-        <span>{missingAmount > 0 ? 'Monto pendiente' : 'Cambio / Vuelto'}</span>
-        <strong>Bs. {(missingAmount > 0 ? missingAmount : Number(paymentData.monto_cambio || 0)).toFixed(2)}</strong>
+    const changeCard = <div className={`apple-payment-change ${balanceCents > 0 ? 'is-insufficient' : ''}`} role="status" aria-live="polite">
+        <span>{balanceCents > 0 ? 'Monto pendiente' : 'Cambio / Vuelto'}</span>
+        <strong>Bs. {(Math.abs(balanceCents) / 100).toFixed(2)}</strong>
     </div>;
 
     const isPedidoCompletado = pedido?.estado?.id === 3 || pedido?.estado?.nombre === 'INACTIVO' || pedido?.estado?.nombre === 'COMPLETADO' || pedido?.estado?.nombre === 'PAGADO';
