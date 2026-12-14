@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react';
 import { getMenuPublico } from '../../../../../services/PublicService';
 import { ProductDetailSkeleton } from '../../../../components/ui/Skeleton';
@@ -47,7 +47,7 @@ function RelatedProducts({ producto }) {
     return <section className="apple-related-products" aria-labelledby="related-products-title"><h2 id="related-products-title">Más en {producto.categoria?.nombre || 'General'}</h2><div className="apple-related-grid">{products.map(item => <Link className="apple-related-card" to={`${basePath}/producto/${item.id}`} key={item.id} onClick={() => window.scrollTo({ top: 0, behavior: 'instant' })}><ProductPhoto src={item.imagePaths?.[0]} name={item.nombre} /><div><h3>{item.nombre}</h3><span className="apple-price">Bs. {Number(item.precio).toFixed(2)}</span></div><ChevronRight size={18} aria-hidden="true" /></Link>)}</div></section>;
 }
 
-const ProductoDetalle = () => {
+function ProductDetailView() {
     const { producto, loading, error, handleBack } = useProductoDetalle();
     if (loading) return <main className="apple-ui apple-page"><ProductDetailSkeleton /></main>;
     if (error || !producto) return <main className="apple-ui apple-page"><div className="apple-alert danger" role="alert"><h1>No pudimos encontrar el producto</h1><p>{error || 'El producto solicitado no está disponible.'}</p><button className="apple-button apple-back-pill" onClick={handleBack}><ChevronLeft size={18} strokeWidth={2.2} />Volver al menú</button></div></main>;
@@ -60,5 +60,10 @@ const ProductoDetalle = () => {
         </article>
         <RelatedProducts key={producto.id} producto={producto} />
     </main>;
+}
+
+const ProductoDetalle = () => {
+    const { id } = useParams();
+    return <ProductDetailView key={id} />;
 };
 export default ProductoDetalle;

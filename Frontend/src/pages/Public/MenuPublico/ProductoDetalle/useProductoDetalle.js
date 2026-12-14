@@ -10,23 +10,27 @@ export const useProductoDetalle = () => {
     const [error, setError] = useState(null);
 
     useEffect(() => {
+        let active = true;
         const fetchProducto = async () => {
             try {
                 setLoading(true);
                 const data = await getProductoPublicoById(id);
+                if (!active) return;
                 setProducto(data);
                 setError(null);
             } catch (err) {
+                if (!active) return;
                 console.error('Error al cargar producto:', err);
                 setError('No se pudo cargar la información del producto.');
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         };
 
         if (id) {
             fetchProducto();
         }
+        return () => { active = false; };
     }, [id]);
 
     const handleBack = () => {
