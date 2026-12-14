@@ -1,0 +1,112 @@
+name: CD — Migrate DB & Trigger Render Deploy
+
+on:
+  push:
+    branches: [desarrollo, main]
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: Entorno destino (development o production)
+        required: true
+        default: development
+        type: choice
+        options:
+          - development
+          - production
+
+concurrency:
+  group: cd-${{ github.event.inputs.target_environment || (github.ref == 'refs/heads/main' && 'production' || 'development') }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify Backend & Frontend before Migration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify Backend
+        working-directory: backend
+        run: |
+          yarn install --frozen-lockfile
+          npx tsc --noEmit
+          yarn lint --quiet
+          yarn build
+          yarn test --runInBand
+
+      - name: Verify Frontend
+        working-directory: Frontend
+        env:
+          VITE_API_URL: https://example.invalid
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+  migrate_and_deploy:
+    name: Run TypeORM Migrations & Trigger Render
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.target_environment || (github.ref == 'refs/heads/main' && 'production' || 'development') }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: backend/yarn.lock
+
+      - name: Check required database secrets
+        id: check_secrets
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+        run: |
+          if [ -z "$DB_HOST" ] || [ -z "$DB_USERNAME" ] || [ -z "$DB_PASSWORD" ] || [ -z "$DB_NAME" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Database secrets are not configured yet for this GitHub Environment. Skipping automatic migration/deploy."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install & Build Backend
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          yarn install --frozen-lockfile
+          yarn build
+
+      - name: Run TypeORM Migrations (Production Safe)
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          NODE_ENV: production
+          TYPEORM_SYNCHRONIZE: 'false'
+          DB_SSL: 'true'
+          DB_SSL_REJECT_UNAUTHORIZED: ${{ secrets.DB_SSL_REJECT_UNAUTHORIZED || 'false' }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT || '5432' }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+        run: yarn migration:run:prod
+
+      - name: Trigger Render Deploy Hook
+        if: steps.check_secrets.outputs.configured == 'true' && secrets.RENDER_DEPLOY_HOOK_URL != ''
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Render deploy triggered successfully."
