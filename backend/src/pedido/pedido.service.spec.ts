@@ -21,16 +21,33 @@ describe('PedidoService', () => {
   let service: PedidoService;
   let transactionMock: jest.Mock;
   let pedidoRepository: { createQueryBuilder: jest.Mock };
+  let detalleRepository: { createQueryBuilder: jest.Mock };
+  let summaryQuery: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     transactionMock = jest.fn();
     pedidoRepository = { createQueryBuilder: jest.fn() };
+    summaryQuery = {
+      innerJoin: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      getRawMany: jest.fn().mockResolvedValue([]),
+    };
+    detalleRepository = {
+      createQueryBuilder: jest.fn().mockReturnValue(summaryQuery),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PedidoService,
         { provide: getRepositoryToken(Pedido), useValue: pedidoRepository },
         { provide: getRepositoryToken(Cuenta), useValue: {} },
-        { provide: getRepositoryToken(DetallePedido), useValue: {} },
+        {
+          provide: getRepositoryToken(DetallePedido),
+          useValue: detalleRepository,
+        },
         { provide: getRepositoryToken(Mesa), useValue: {} },
         { provide: CloudinaryService, useValue: {} },
         { provide: DataSource, useValue: { transaction: transactionMock } },
@@ -43,6 +60,97 @@ describe('PedidoService', () => {
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
+
+  describe.each(['findAll', 'findMisPedidos'] as const)(
+    '%s delivery summary',
+    (method) => {
+      const list = (service: PedidoService) =>
+        method === 'findAll'
+          ? service.findAll(true)
+          : service.findMisPedidos(7);
+
+      const mockOrders = (pedidos: unknown[]) => {
+        pedidoRepository.createQueryBuilder.mockReturnValue({
+          leftJoinAndSelect: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          andWhere: jest.fn().mockReturnThis(),
+          orderBy: jest.fn().mockReturnThis(),
+          getMany: jest.fn().mockResolvedValue(pedidos),
+        });
+      };
+
+      it('skips the aggregation for an empty listing', async () => {
+        mockOrders([]);
+        expect(await list(service)).toEqual([]);
+        expect(detalleRepository.createQueryBuilder).not.toHaveBeenCalled();
+      });
+
+      it('attaches numeric counts for partial, fully delivered and empty orders in one batch', async () => {
+        const pedidos = [
+          { id: 10, cuentas: [{ id: 1 }], estado: { id: 1 } },
+          { id: 11, cuentas: [{ id: 2 }] },
+          { id: 12, cuentas: [] },
+        ];
+        mockOrders(pedidos);
+        summaryQuery.getRawMany.mockResolvedValue([
+          { pedido_id: '10', total_items: '8', items_pendientes_entrega: '3' },
+          { pedido_id: '11', total_items: '4', items_pendientes_entrega: '0' },
+        ]);
+
+        const result = await list(service);
+        expect(result).toBe(pedidos);
+        expect(result).toEqual([
+          {
+            id: 10,
+            cuentas: [{ id: 1 }],
+            estado: { id: 1 },
+            total_items: 8,
+            items_pendientes_entrega: 3,
+            tiene_entrega_pendiente: true,
+          },
+          {
+            id: 11,
+            cuentas: [{ id: 2 }],
+            total_items: 4,
+            items_pendientes_entrega: 0,
+            tiene_entrega_pendiente: false,
+          },
+          {
+            id: 12,
+            cuentas: [],
+            total_items: 0,
+            items_pendientes_entrega: 0,
+            tiene_entrega_pendiente: false,
+          },
+        ]);
+        expect(detalleRepository.createQueryBuilder).toHaveBeenCalledTimes(1);
+        expect(summaryQuery.getRawMany).toHaveBeenCalledTimes(1);
+        expect(summaryQuery.innerJoin).toHaveBeenCalledWith(
+          'detalle.cuenta',
+          'cuenta',
+        );
+        expect(summaryQuery.where).toHaveBeenCalledWith(
+          'cuenta.id_pedido IN (:...pedidoIds)',
+          { pedidoIds: [10, 11, 12] },
+        );
+        expect(summaryQuery.andWhere).toHaveBeenCalledWith(
+          'cuenta.D_E_L_E_T_E_D = false',
+        );
+        expect(summaryQuery.andWhere).toHaveBeenCalledWith(
+          'detalle.D_E_L_E_T_E_D = false',
+        );
+        expect(summaryQuery.groupBy).toHaveBeenCalledWith('cuenta.id_pedido');
+        expect(summaryQuery.addSelect).toHaveBeenCalledWith(
+          'COALESCE(SUM(detalle.cantidad), 0)',
+          'total_items',
+        );
+        expect(summaryQuery.addSelect).toHaveBeenCalledWith(
+          'COALESCE(SUM(GREATEST(detalle.cantidad - COALESCE(detalle.cantidad_entregada, 0), 0)), 0)',
+          'items_pendientes_entrega',
+        );
+      });
+    },
+  );
 
   it('limits the opt-in listing to active orders', async () => {
     const query = {

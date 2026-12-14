@@ -11,6 +11,7 @@ export const useMeseroMesas = () => {
     const [pedidosActivos, setPedidosActivos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [filtroEntrega, setFiltroEntrega] = useState('todos');
 
     // Modales
     const [showCrearPedidoModal, setShowCrearPedidoModal] = useState(false);
@@ -34,10 +35,10 @@ export const useMeseroMesas = () => {
             setLoading(true);
             const [mesasData, pedidosData] = await Promise.all([
                 getAllMesas(),
-                getAllPedidos()
+                getAllPedidos({ soloActivos: true })
             ]);
             setMesas(mesasData);
-            setPedidosActivos(pedidosData.filter(p => p.estado?.nombre === 'ACTIVO'));
+            setPedidosActivos(pedidosData.filter(p => [1, 2].includes(p.estado?.id) || p.estado?.nombre === 'ACTIVO'));
             setError(null);
         } catch (err) {
             console.error('Error al cargar datos:', err);
@@ -89,8 +90,14 @@ export const useMeseroMesas = () => {
         return !pedidosActivos.some(p => p.mesa?.id === m.id);
     });
 
+    const tieneEntregaPendiente = p => Number(p.items_pendientes_entrega) > 0 || p.tiene_entrega_pendiente === true;
+    const pendientesEntregaCount = pedidosActivos.filter(p =>
+        (!filtroMisPedidos || p.usuario?.id === currentUserId) && tieneEntregaPendiente(p)
+    ).length;
+
     const pedidosActivosFiltrados = pedidosActivos.filter(p => {
         if (filtroMisPedidos && p.usuario?.id !== currentUserId) return false;
+        if (filtroEntrega === 'pendientes' && !tieneEntregaPendiente(p)) return false;
         
         if (filtroBusqueda.trim() !== '') {
             const query = filtroBusqueda.toLowerCase();
@@ -107,6 +114,9 @@ export const useMeseroMesas = () => {
         }
         return true;
     });
+    if (filtroEntrega === 'pendientes') {
+        pedidosActivosFiltrados.sort((a, b) => new Date(a.fecha_apertura) - new Date(b.fecha_apertura));
+    }
 
     return {
         toast, hideToast,
@@ -115,6 +125,7 @@ export const useMeseroMesas = () => {
         mesaSeleccionada, setMesaSeleccionada, mesasDisponibles,
         filtroMisPedidos, setFiltroMisPedidos: setFiltroMisPedidosPersistent,
         filtroBusqueda, setFiltroBusqueda,
+        filtroEntrega, setFiltroEntrega, pendientesEntregaCount,
         handleCrearPedido, handleAbrirPedido
     };
 };

@@ -46,6 +46,12 @@ const StaffRoute = ({ sessionReady, ...props }) => sessionReady
   ? <ProtectedRoute {...props} />
   : <PageSkeleton />;
 
+const DefaultHomeRedirect = () => {
+  const role = getUserInfo()?.rol;
+  const home = role === 'MESERO' ? '/mesero/mesas' : role === 'ADMINISTRADOR' ? '/admin' : '/menu';
+  return <Navigate to={home} replace />;
+};
+
 const App = () => {
   const [sessionReady, setSessionReady] = useState(false);
   // Aplica la clase desktop-forced si el usuario la tenía guardada
@@ -103,7 +109,8 @@ const App = () => {
             <Route path="/producto/:id" element={<ProductoDetalle />} />
 
             {/* Redirect raíz al menú público */}
-            <Route path="/" element={<Navigate to="/menu" replace />} />
+            <Route path="/" element={<DefaultHomeRedirect />} />
+            <Route path="/mesero" element={<StaffRoute sessionReady={sessionReady} allowedRoles={['MESERO']}><Navigate to="/mesero/mesas" replace /></StaffRoute>} />
 
             {/* Rutas de Mesero */}
             <Route
@@ -153,7 +160,7 @@ const App = () => {
             <Route path="menu" element={<MenuPublico />} />
             <Route path="producto/:id" element={<ProductoDetalle />} />
           </Route>
-          <Route path="*" element={<Navigate to="/menu" replace />} />
+          <Route path="*" element={<DefaultHomeRedirect />} />
         </Routes>
       </Suspense>
     </Router>

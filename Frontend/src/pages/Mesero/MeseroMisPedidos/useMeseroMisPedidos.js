@@ -29,7 +29,7 @@ export const useMeseroMisPedidos = () => {
     }, []);
 
     const handleViewPedido = (idPedido) => {
-        navigate(`/mesero/pedido/${idPedido}?mode=view`, { state: { from: '/mesero/mis-pedidos' } });
+        navigate(`/mesero/pedido/${idPedido}?mode=${filterStatus === 'Por entregar' ? 'deliver' : 'view'}`, { state: { from: '/mesero/mis-pedidos' } });
     };
 
     const filteredPedidos = pedidos.filter(pedido => {
@@ -47,6 +47,7 @@ export const useMeseroMisPedidos = () => {
         
         let matchesStatus = true;
         if (filterStatus === 'Activos') matchesStatus = !isCompletado;
+        if (filterStatus === 'Por entregar') matchesStatus = !isCompletado && (Number(pedido.items_pendientes_entrega) > 0 || pedido.tiene_entrega_pendiente === true);
         if (filterStatus === 'Completados') matchesStatus = isCompletado;
 
         return matchesSearch && matchesStatus;

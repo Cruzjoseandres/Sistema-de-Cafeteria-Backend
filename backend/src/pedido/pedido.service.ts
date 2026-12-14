@@ -99,11 +99,12 @@ export class PedidoService {
         activeStateIds: [1, 2],
       });
     }
-    return query.orderBy('pedido.created_at', 'DESC').getMany();
+    const pedidos = await query.orderBy('pedido.created_at', 'DESC').getMany();
+    return this.attachDeliverySummary(pedidos);
   }
 
   async findMisPedidos(userId: number) {
-    return await this.pedidoRepository
+    const pedidos = await this.pedidoRepository
       .createQueryBuilder('pedido')
       .leftJoinAndSelect('pedido.mesa', 'mesa')
       .leftJoinAndSelect('pedido.usuario', 'usuario')
@@ -118,6 +119,45 @@ export class PedidoService {
       .andWhere('usuario.id = :userId', { userId })
       .orderBy('pedido.created_at', 'DESC')
       .getMany();
+    return this.attachDeliverySummary(pedidos);
+  }
+
+  private async attachDeliverySummary(pedidos: Pedido[]) {
+    if (!pedidos.length) return pedidos;
+
+    const summaries = await this.detallePedidoRepository
+      .createQueryBuilder('detalle')
+      .innerJoin('detalle.cuenta', 'cuenta')
+      .select('cuenta.id_pedido', 'pedido_id')
+      .addSelect('COALESCE(SUM(detalle.cantidad), 0)', 'total_items')
+      .addSelect(
+        'COALESCE(SUM(GREATEST(detalle.cantidad - COALESCE(detalle.cantidad_entregada, 0), 0)), 0)',
+        'items_pendientes_entrega',
+      )
+      .where('cuenta.id_pedido IN (:...pedidoIds)', {
+        pedidoIds: pedidos.map((pedido) => pedido.id),
+      })
+      .andWhere('cuenta.D_E_L_E_T_E_D = false')
+      .andWhere('detalle.D_E_L_E_T_E_D = false')
+      .groupBy('cuenta.id_pedido')
+      .getRawMany<{
+        pedido_id: number | string;
+        total_items: number | string;
+        items_pendientes_entrega: number | string;
+      }>();
+    const byPedido = new Map(
+      summaries.map((row) => [Number(row.pedido_id), row]),
+    );
+    for (const pedido of pedidos) {
+      const summary = byPedido.get(pedido.id);
+      const pending = Number(summary?.items_pendientes_entrega ?? 0);
+      Object.assign(pedido, {
+        total_items: Number(summary?.total_items ?? 0),
+        items_pendientes_entrega: pending,
+        tiene_entrega_pendiente: pending > 0,
+      });
+    }
+    return pedidos;
   }
 
   async findByMesa(idMesa: number) {
