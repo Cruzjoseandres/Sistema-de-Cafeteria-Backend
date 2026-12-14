@@ -14,7 +14,8 @@ export class CloudinaryService {
 
   /**
    * Sube una imagen desde un Buffer a Cloudinary.
-   * Aplica recorte inteligente 800x800 y transformaciones f_auto/q_auto.
+   * Recorta fotos a 800x800; conserva proporciones y bordes de QR.
+   * Entrega con transformaciones f_auto/q_auto.
    * @param buffer Buffer de la imagen
    * @param folder Carpeta dentro de Cloudinary (ej. "cafeteria_menu")
    * @returns URL pública optimizada (secure_url con f_auto,q_auto)
@@ -25,9 +26,11 @@ export class CloudinaryService {
         .upload_stream(
           {
             folder,
-            // Recorte inteligente centrado en el sujeto, 800x800
+            // Preserve QR corners and quiet zones; crop only product photos.
             transformation: [
-              { width: 800, height: 800, crop: 'fill', gravity: 'auto' },
+              folder === 'cafeteria_qr'
+                ? { width: 800, height: 800, crop: 'limit' }
+                : { width: 800, height: 800, crop: 'fill', gravity: 'auto' },
             ],
           },
           (error, result: UploadApiResponse) => {

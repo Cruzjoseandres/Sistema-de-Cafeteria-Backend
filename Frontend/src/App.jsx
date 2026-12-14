@@ -1,10 +1,10 @@
 import BottomTabBar from './components/BottomTabBar';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AdminLayout from './components/AdminLayout/AdminLayout.jsx';
-import { getCsrfToken, getUserInfo, removeAccessToken, saveCsrfToken, saveUserInfo } from '../utils/TokenUtilities.js';
+import { getUserInfo, removeAccessToken, saveCsrfToken, saveUserInfo } from '../utils/TokenUtilities.js';
 import { getProfile } from '../services/AuthService.js';
 import { useViewMode } from './hooks/useViewMode.js';
 
@@ -42,6 +42,7 @@ const PublicLayout = () => {
 };
 
 const App = () => {
+  const [sessionReady, setSessionReady] = useState(false);
   // Aplica la clase desktop-forced si el usuario la tenía guardada
   useViewMode();
 
@@ -49,7 +50,10 @@ const App = () => {
     let active = true;
     const verifySession = async () => {
       const currentUser = getUserInfo();
-      if (!currentUser && !getCsrfToken()) return;
+      if (window.location.pathname === '/login') {
+        if (active) setSessionReady(true);
+        return;
+      }
       try {
         const profile = await getProfile();
         if (!active) return;
@@ -62,12 +66,16 @@ const App = () => {
             persona: currentUser?.persona,
           });
         }
-      } catch {
+      } catch (error) {
         if (!active) return;
-        removeAccessToken();
-        if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/mesero')) {
-          window.location.href = '/login';
+        if (error?.response?.status === 401) {
+          removeAccessToken();
+          if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/mesero')) {
+            window.location.href = '/login';
+          }
         }
+      } finally {
+        if (active) setSessionReady(true);
       }
     };
 
@@ -78,6 +86,8 @@ const App = () => {
       clearInterval(intervalId);
     };
   }, []);
+
+  if (!sessionReady) return <div className="apple-ui apple-page" role="status">Cargando...</div>;
 
   return (
     <Router>

@@ -321,7 +321,7 @@ const PedidoView = () => {
                     <h1>Pedido #{pedido.id}</h1>
                     <span className="apple-badge">{modeBadge.label}</span>
                 </div>
-                <div className="apple-pos-tools">
+                <div className={`apple-pos-tools ${isEdit ? 'is-edit' : 'is-view'}`}>
                     {isEdit ? <div className="apple-mesa-selector">
                         <CafeSelect
                             ariaLabel="Asignar mesa"
@@ -340,8 +340,8 @@ const PedidoView = () => {
                             ]}
                         />
                     </div> : <span className="apple-badge">{pedido.mesa?.numero == null ? 'Sin Mesa' : pedido.mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${pedido.mesa.numero}`}</span>}
-                    {(isReadOnly || isEdit) && <Button variant="secondary" onClick={handleOpenWhatsappModal} disabled={saving}>Compartir por WhatsApp</Button>}
-                    {isEdit && <Button variant="outline-danger" onClick={handleCancelarPedido} disabled={saving}>Cancelar Pedido</Button>}
+                    {(isReadOnly || isEdit) && <Button className="apple-pos-whatsapp" aria-label="Compartir por WhatsApp" variant="secondary" onClick={handleOpenWhatsappModal} disabled={saving}><span className="material-symbols-outlined" aria-hidden="true">chat</span>WhatsApp</Button>}
+                    {isEdit && <Button className="apple-pos-cancel" aria-label="Cancelar Pedido" variant="outline-danger" onClick={handleCancelarPedido} disabled={saving}><span className="material-symbols-outlined" aria-hidden="true">cancel</span>Cancelar</Button>}
                 </div>
             </header>
             {/* ENCABEZADO DE ESTADO CANCELADO */}

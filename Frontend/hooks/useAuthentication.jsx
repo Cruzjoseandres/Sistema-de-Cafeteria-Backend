@@ -33,7 +33,7 @@ const useAuthentication = () => {
       setUserInfo(userObj);
       return userObj;
     } catch (error) {
-      console.error("Error fetching user info:", error);
+      console.error("Error fetching user info:", error?.response?.status, error?.message);
       removeAccessToken();
       setUserInfo(null);
       return null;
@@ -69,7 +69,7 @@ const useAuthentication = () => {
       }
       return true;
     } catch (error) {
-      console.error("Error al iniciar sesión:", error);
+      console.error("Error al iniciar sesión:", error?.response?.status, error?.message);
       return false;
     }
   };

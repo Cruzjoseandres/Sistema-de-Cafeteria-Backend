@@ -564,12 +564,13 @@ export class PedidoService {
     const allDetalles = cuentaIds.length
       ? await this.detallePedidoRepository.find({
           where: { cuenta: { id: In(cuentaIds) }, D_E_L_E_T_E_D: false },
-          relations: ['producto'],
+          relations: ['producto', 'cuenta'],
         })
       : [];
     const detallesPorCuenta = new Map<number, DetallePedido[]>();
     for (const detalle of allDetalles) {
-      const key = detalle.cuenta.id;
+      const key = detalle.cuenta?.id;
+      if (key == null) continue;
       detallesPorCuenta.set(key, [
         ...(detallesPorCuenta.get(key) || []),
         detalle,
