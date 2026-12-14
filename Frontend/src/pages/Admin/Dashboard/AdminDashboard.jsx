@@ -5,6 +5,7 @@ import ReporteService from '../../../../services/ReporteService';
 import { getUserInfo } from '../../../../utils/TokenUtilities';
 import { PageHeading, MetricStrip, ActivityCards, LoadingError } from '../../../components/ui/AdminShared';
 import CafeDatePicker from '../../../components/ui/CafeDatePicker';
+import { DashboardSkeleton } from '../../../components/ui/Skeleton';
 
 export default function AdminDashboard() {
     const navigate = useNavigate();
@@ -42,11 +43,13 @@ export default function AdminDashboard() {
                 </div>
             )}
         </div>
-        <LoadingError loading={loading && !kpis} error={error} />
+        <LoadingError loading={loading && !kpis} error={error} skeleton={<DashboardSkeleton />} />
+        {!(loading && !kpis) && <>
         <MetricStrip className="apple-kpi-grid" metrics={[{ label: 'Ventas Hoy', value: `Bs. ${Number(kpis?.total_sales_today || 0).toFixed(2)}` }, { label: 'Efectivo', value: `Bs. ${Number(kpis?.ventas_efectivo || 0).toFixed(2)}` }, { label: 'QR', value: `Bs. ${Number(kpis?.ventas_qr || 0).toFixed(2)}` }, { label: 'Pedidos', value: kpis?.orders_processed_today || 0 }]} />
         <div className="apple-section-heading"><h2>Acciones rápidas</h2></div>
         <div className="apple-quick-actions"><button onClick={() => navigate('/admin/ventas')}><Plus size={23} />Nueva Venta</button><button onClick={openQr}><QrCode size={23} />Código QR de Cobro</button><button onClick={() => navigate('/admin/productos')}><Package size={23} />Productos</button><button onClick={() => navigate('/admin/reportes')}><ChartNoAxesCombined size={23} />Reportes</button></div>
         <div className="apple-section-heading"><h2>Actividad Reciente</h2><Link to="/admin/actividad-reciente">Ver todo →</Link></div>
         <ActivityCards items={[...(kpis?.recent_orders || [])].reverse()} />
+        </>}
     </section>;
 }

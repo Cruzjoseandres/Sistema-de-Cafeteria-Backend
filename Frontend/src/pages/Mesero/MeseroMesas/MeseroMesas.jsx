@@ -6,6 +6,7 @@ import NotificationToast from '../../../components/NotificationToast';
 import BottomSheet from '../../../components/ui/BottomSheet';
 import CafeSelect from '../../../components/ui/CafeSelect';
 import Switch from '../../../components/ui/Switch';
+import { PosOrdersSkeleton } from '../../../components/ui/Skeleton';
 
 const MeseroMesas = () => {
     const {
@@ -28,7 +29,7 @@ const MeseroMesas = () => {
         <NotificationToast {...toast} onClose={hideToast} />
         <div className="apple-screen-heading"><div><p className="apple-eyebrow">TU TURNO, EN ORDEN</p><h1>Mesas y Pedidos</h1></div>
             <button className="apple-button" disabled={isSubmitting || loading} onClick={handleCrearPedido}><Plus size={18} />{isSubmitting ? 'Abriendo…' : 'Nuevo Pedido'}</button></div>
-        {error ? <p className="apple-alert danger" role="alert">{error}</p> : loading ? <p className="apple-empty" role="status">Cargando mesas…</p> : <>
+        {error ? <p className="apple-alert danger" role="alert">{error}</p> : loading ? <PosOrdersSkeleton /> : <>
             <div className="apple-order-filters"><label className="apple-search"><Search size={20} /><input type="search" aria-label="Buscar mesa, cliente o pedido" placeholder="Mesa, Cliente, Pedido..." value={filtroBusqueda} onChange={e => setFiltroBusqueda(e.target.value)} /></label>
                 <Switch id="mis-pedidos-switch" checked={filtroMisPedidos} onChange={setFiltroMisPedidos} label="Solo Mis Pedidos" /></div>
             <div className="apple-section-heading"><h2>Pedidos activos</h2><span className="apple-badge">{pedidosActivosFiltrados.length}</span></div>

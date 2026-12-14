@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
+import { ProductDetailSkeleton } from '../../../../components/ui/Skeleton';
 import { useProductoDetalle } from './useProductoDetalle';
 import ProductPhoto from '../../../../components/ui/ProductPhoto';
 
 const ProductoDetalle = () => {
     const { producto, loading, error, handleBack } = useProductoDetalle();
     const [photo, setPhoto] = useState(0);
-    if (loading) return <main className="apple-ui apple-page apple-empty" role="status">Cargando producto…</main>;
-    if (error || !producto) return <main className="apple-ui apple-page"><div className="apple-alert danger" role="alert"><h1>No pudimos encontrar el producto</h1><p>{error || 'El producto solicitado no está disponible.'}</p><button className="apple-button" onClick={handleBack}>Volver al menú</button></div></main>;
+    if (loading) return <main className="apple-ui apple-page"><ProductDetailSkeleton /></main>;
+    if (error || !producto) return <main className="apple-ui apple-page"><div className="apple-alert danger" role="alert"><h1>No pudimos encontrar el producto</h1><p>{error || 'El producto solicitado no está disponible.'}</p><button className="apple-button apple-back-pill" onClick={handleBack}><ChevronLeft size={18} strokeWidth={2.2} />Volver al menú</button></div></main>;
     const photos = producto.imagePaths || [];
     return <main className="apple-ui apple-page">
-        <button className="apple-button secondary" onClick={handleBack}><ArrowLeft size={18} /> Volver al menú</button>
+        <button className="apple-button secondary apple-back-pill" onClick={handleBack}><ChevronLeft size={18} strokeWidth={2.2} />Volver al menú</button>
         <article className="apple-detail apple-card">
             <div><ProductPhoto src={photos[photo]} name={producto.nombre} className="apple-hero-photo" />
                 {photos.length > 1 && <div className="apple-photo-thumbnails" aria-label="Fotos del producto">{photos.map((src, index) => <button key={src} className={photo === index ? 'is-active' : ''} aria-label={`Ver foto ${index + 1}`} aria-pressed={photo === index} onClick={() => setPhoto(index)}><ProductPhoto src={src} name={producto.nombre} /></button>)}</div>}

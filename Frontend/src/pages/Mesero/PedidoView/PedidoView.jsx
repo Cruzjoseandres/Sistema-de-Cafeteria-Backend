@@ -1,4 +1,6 @@
 import SegmentedControl from '../../../components/ui/SegmentedControl';
+import { ChevronLeft } from 'lucide-react';
+import { PedidoViewSkeleton } from '../../../components/ui/Skeleton';
 import ProductPhoto from '../../../components/ui/ProductPhoto';
 import CafeSelect from '../../../components/ui/CafeSelect';
 import { useState, useMemo } from 'react';
@@ -283,8 +285,8 @@ const PedidoView = () => {
 
     if (loading) {
         return (
-            <Container className="mt-5 text-center">
-                <Spinner animation="border" />
+            <Container className="apple-ui apple-page">
+                <PedidoViewSkeleton />
             </Container>
         );
     }
@@ -293,7 +295,7 @@ const PedidoView = () => {
         return (
             <Container className="mt-5">
                 <Alert variant="danger">{error || 'Pedido no encontrado'}</Alert>
-                <Button variant="secondary" onClick={navigateBack}>Volver a Mesas</Button>
+                <Button variant="secondary" className="apple-back-pill" onClick={navigateBack}><ChevronLeft size={18} strokeWidth={2.2} />Volver a Mesas</Button>
             </Container>
         );
     }
@@ -317,7 +319,7 @@ const PedidoView = () => {
 
             <header className="apple-pos-header">
                 <div className="apple-row">
-                    <button className="apple-icon-button" aria-label="Volver a mesas" onClick={navigateBack}>←</button>
+                    <button className="apple-back-button" aria-label="Volver a mesas" onClick={navigateBack}><ChevronLeft size={20} strokeWidth={2.25} /></button>
                     <h1>Pedido #{pedido.id}</h1>
                     <span className="apple-badge">{modeBadge.label}</span>
                 </div>

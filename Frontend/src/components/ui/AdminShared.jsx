@@ -2,6 +2,7 @@ import { Search, Pencil, Trash2 } from 'lucide-react';
 import NotificationToast from '../NotificationToast';
 import ConfirmModal from '../ConfirmModal';
 import CafeDatePicker from './CafeDatePicker';
+import { ListCardsSkeleton } from './Skeleton';
 
 export function Feedback({ toast, hideToast, confirm }) {
     return <><NotificationToast {...toast} onClose={hideToast} />{confirm && <ConfirmModal show={confirm.show} message={confirm.message} onConfirm={confirm.onConfirm} confirmText={confirm.confirmText} confirmVariant={confirm.confirmVariant} />}</>;
@@ -15,8 +16,8 @@ export function SearchField({ value, onChange, placeholder = 'Buscar…' }) {
 export function EditDelete({ onEdit, onDelete, label }) {
     return <div className="apple-row"><button className="apple-button secondary" aria-label={`Editar ${label}`} onClick={onEdit}><Pencil size={16} />Editar</button><button className="apple-button danger-soft" aria-label={`Eliminar ${label}`} onClick={onDelete}><Trash2 size={16} />Eliminar</button></div>;
 }
-export function LoadingError({ loading, error }) {
-    return loading ? <p className="apple-empty" role="status">Cargando…</p> : error ? <p className="apple-alert danger" role="alert">{error}</p> : null;
+export function LoadingError({ loading, error, skeleton = <ListCardsSkeleton /> }) {
+    return loading ? skeleton : error ? <p className="apple-alert danger" role="alert">{error}</p> : null;
 }
 export function MetricStrip({ metrics, className = '' }) {
     return <div className={`apple-metric-strip ${className}`}>{metrics.map(({ label, value }) => <div className="apple-card apple-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>;

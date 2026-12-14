@@ -21,7 +21,7 @@ root.render(
   <StrictMode>
     <ErrorBoundary>
       <App />
-      <Toaster position="top-center" richColors closeButton offset={80} />
+      <Toaster position="top-center" expand={false} visibleToasts={3} offset={14} mobileOffset={14} richColors closeButton />
     </ErrorBoundary>
   </StrictMode>
 );

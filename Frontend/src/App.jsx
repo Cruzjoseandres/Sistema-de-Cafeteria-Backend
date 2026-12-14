@@ -1,4 +1,5 @@
 import BottomTabBar from './components/BottomTabBar';
+import { PageSkeleton } from './components/ui/Skeleton';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
@@ -43,7 +44,7 @@ const PublicLayout = () => {
 
 const StaffRoute = ({ sessionReady, ...props }) => sessionReady
   ? <ProtectedRoute {...props} />
-  : <div className="apple-ui apple-page" role="status">Cargando...</div>;
+  : <PageSkeleton />;
 
 const App = () => {
   const [sessionReady, setSessionReady] = useState(false);
@@ -93,7 +94,7 @@ const App = () => {
 
   return (
     <Router>
-      <Suspense fallback={<div className="apple-ui apple-page" role="status">Cargando...</div>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Routes>
           {/* Rutas con Header normal */}
           <Route element={<PublicLayout />}>

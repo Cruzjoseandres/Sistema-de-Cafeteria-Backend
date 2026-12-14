@@ -1,4 +1,6 @@
 import { useAdminProductos } from './useAdminProductos';
+import { ChevronLeft } from 'lucide-react';
+import { ListCardsSkeleton } from '../../../components/ui/Skeleton';
 import PaginationBar from '../../../components/PaginationBar';
 import Switch from '../../../components/ui/Switch';
 import CafeSelect from '../../../components/ui/CafeSelect';
@@ -15,7 +17,7 @@ export default function AdminProductos() {
     return <section className="apple-page">
         <Feedback toast={toast} confirm={confirm} hideToast={hideToast} />
         {showModal ? <>
-            <button className="apple-button secondary" onClick={handleCloseModal}>← Volver a productos</button>
+            <button className="apple-button secondary apple-back-pill" onClick={handleCloseModal}><ChevronLeft size={18} strokeWidth={2.2} />Volver a productos</button>
             <PageHeading title={modalType === 'editar' ? 'Editar Producto' : 'Nuevo Producto'} subtitle="Los detalles hacen la diferencia." />
             <form noValidate onSubmit={handleSubmit} className={`apple-card apple-editor ${validated ? 'apple-validated' : ''}`}>
                 <div className="apple-form-grid">
@@ -45,7 +47,7 @@ export default function AdminProductos() {
             <PageHeading title="Productos" subtitle="Tu menú, siempre al día." action={() => handleOpenModal('crear')} actionLabel="Nuevo" />
             <div className="apple-order-filters"><SearchField value={busqueda} onChange={setBusqueda} placeholder="Buscar productos…" /><SegmentedControl value={filtroDisponible} onChange={setFiltroDisponible} label="Disponibilidad" options={[{ value: '', label: 'Todos' }, { value: 'true', label: 'Disponibles' }, { value: 'false', label: 'Agotados' }]} /></div>
             <div className="apple-chips"><button aria-pressed={!filtroCategoria} onClick={() => setFiltroCategoria('')}>Todos</button>{categorias.map(cat => <button key={cat.id} aria-pressed={filtroCategoria === String(cat.id)} onClick={() => setFiltroCategoria(String(cat.id))}>{cat.nombre}</button>)}</div>
-            <LoadingError loading={loading} error={error} />
+            <LoadingError loading={loading} error={error} skeleton={<ListCardsSkeleton withThumb />} />
             {!loading && !error && <><div className="apple-admin-grid">{pagination.paginatedData.map(producto => <article className="apple-card apple-admin-product" key={producto.id}>
                 <div className="apple-row"><ProductPhoto src={producto.imagePaths?.[0]} name={producto.nombre} /><div className="apple-grow"><h2>{producto.nombre}</h2><p className="apple-muted">{producto.categoria?.nombre || 'Sin categoría'}</p><strong className="apple-price">Bs. {Number(producto.precio).toFixed(2)}</strong></div></div>
                 <Switch id={`disponible-${producto.id}`} label={producto.disponible ? 'Disponible' : 'Agotado'} checked={producto.disponible} onChange={() => handleToggleDisponible(producto)} />
