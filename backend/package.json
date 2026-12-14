@@ -55,6 +55,7 @@
     "uuid": "^13.0.0"
   },
   "resolutions": {
+    "body-parser": "^2.4.0",
     "multer": "^2.5.0"
   },
   "devDependencies": {
