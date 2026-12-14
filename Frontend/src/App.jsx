@@ -41,6 +41,10 @@ const PublicLayout = () => {
   );
 };
 
+const StaffRoute = ({ sessionReady, ...props }) => sessionReady
+  ? <ProtectedRoute {...props} />
+  : <div className="apple-ui apple-page" role="status">Cargando...</div>;
+
 const App = () => {
   const [sessionReady, setSessionReady] = useState(false);
   // Aplica la clase desktop-forced si el usuario la tenía guardada
@@ -87,8 +91,6 @@ const App = () => {
     };
   }, []);
 
-  if (!sessionReady) return <div className="apple-ui apple-page" role="status">Cargando...</div>;
-
   return (
     <Router>
       <Suspense fallback={<div className="apple-ui apple-page" role="status">Cargando...</div>}>
@@ -106,25 +108,25 @@ const App = () => {
             <Route
               path="/mesero/mesas"
               element={
-                <ProtectedRoute allowedRoles={['MESERO']}>
+                <StaffRoute sessionReady={sessionReady} allowedRoles={['MESERO']}>
                   <MeseroMesas />
-                </ProtectedRoute>
+                </StaffRoute>
               }
             />
             <Route
               path="/mesero/mis-pedidos"
               element={
-                <ProtectedRoute allowedRoles={['MESERO']}>
+                <StaffRoute sessionReady={sessionReady} allowedRoles={['MESERO']}>
                   <MeseroMisPedidos />
-                </ProtectedRoute>
+                </StaffRoute>
               }
             />
             <Route
               path="/mesero/pedido/:id"
               element={
-                <ProtectedRoute allowedRoles={['MESERO']}>
+                <StaffRoute sessionReady={sessionReady} allowedRoles={['MESERO']}>
                   <PedidoView />
-                </ProtectedRoute>
+                </StaffRoute>
               }
             />
           </Route>
@@ -133,9 +135,9 @@ const App = () => {
           <Route
             path="/admin"
             element={
-              <ProtectedRoute allowedRoles={['ADMINISTRADOR']}>
+              <StaffRoute sessionReady={sessionReady} allowedRoles={['ADMINISTRADOR']}>
                 <AdminLayout />
-              </ProtectedRoute>
+              </StaffRoute>
             }
           >
             <Route index element={<AdminDashboard />} />

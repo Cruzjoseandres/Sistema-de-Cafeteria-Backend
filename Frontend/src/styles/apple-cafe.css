@@ -260,7 +260,7 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
 .apple-ui .apple-mesa-selector select { width: auto; min-height: 44px; padding: 8px 12px; }
 .apple-ui .apple-pos-tools .apple-button { min-height: 44px; white-space: nowrap; font-size: .75rem; padding: 8px; gap: 4px; }
 .apple-pos-tools .material-symbols-outlined { font-size: 18px; }
-.apple-ui .apple-pos-tools .apple-pos-whatsapp { background: #ECFDF3; color: #166534; border: 1px solid rgba(22,101,52,.22); }
+.apple-ui .apple-pos-tools .apple-pos-whatsapp { background: #ECFDF3; color: #166534 !important; border: 1px solid rgba(22,101,52,.22); }
 .apple-ui .apple-pos-tools .apple-pos-cancel { background: #FEF2F2; color: #991B1B; border: 1px solid rgba(153,27,27,.22); }
 .apple-pos-tools .apple-button:active,.apple-mesa-selector .apple-picker-trigger:active { transform: scale(0.97); }
 .apple-ui .apple-line-item { flex-wrap: wrap; padding: 14px !important; gap: 12px !important; }
