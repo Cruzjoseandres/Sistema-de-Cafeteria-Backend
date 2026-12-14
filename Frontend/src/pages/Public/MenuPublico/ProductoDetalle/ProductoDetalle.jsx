@@ -10,7 +10,7 @@ const ProductoDetalle = () => {
     if (loading) return <main className="apple-ui apple-page"><ProductDetailSkeleton /></main>;
     if (error || !producto) return <main className="apple-ui apple-page"><div className="apple-alert danger" role="alert"><h1>No pudimos encontrar el producto</h1><p>{error || 'El producto solicitado no está disponible.'}</p><button className="apple-button apple-back-pill" onClick={handleBack}><ChevronLeft size={18} strokeWidth={2.2} />Volver al menú</button></div></main>;
     const photos = producto.imagePaths || [];
-    return <main className="apple-ui apple-page">
+    return <main className="apple-ui apple-page apple-product-detail-page">
         <button className="apple-button secondary apple-back-pill" onClick={handleBack}><ChevronLeft size={18} strokeWidth={2.2} />Volver al menú</button>
         <article className="apple-detail apple-card">
             <div><ProductPhoto src={photos[photo]} name={producto.nombre} className="apple-hero-photo" />

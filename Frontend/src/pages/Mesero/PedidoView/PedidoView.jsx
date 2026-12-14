@@ -9,6 +9,18 @@ import { usePedidoView } from './usePedidoView';
 import NotificationToast from '../../../components/NotificationToast';
 import ConfirmModal from '../../../components/ConfirmModal';
 
+function PaymentQr({ src }) {
+    const [status, setStatus] = useState('loading');
+    const [attempt, setAttempt] = useState(0);
+    return <figure className="apple-payment-qr-card">
+        <div className="apple-payment-qr-frame" aria-busy={!!src && status === 'loading'}>
+            {src && status !== 'error' && <img key={attempt} src={src} alt="Código QR del local" onLoad={() => setStatus('ready')} onError={() => setStatus('error')} style={{ opacity: status === 'ready' ? 1 : 0 }} />}
+            {src && status === 'loading' && <span className="apple-qr-placeholder" role="status"><Spinner />Cargando código QR…</span>}
+            {(!src || status === 'error') && <div className="apple-qr-placeholder" role="status"><span>No se pudo cargar el código QR.</span>{src && <button type="button" className="apple-button secondary" onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>Reintentar</button>}</div>}
+        </div>
+        <figcaption>Escanea para transferir al local</figcaption>
+    </figure>;
+}
 
 const PedidoView = () => {
     const {
@@ -44,6 +56,19 @@ const PedidoView = () => {
         handleCloseWhatsappModal,
         handleShareWhatsapp
     } = usePedidoView();
+
+    const cashRemaining = Math.max(0, Number(paymentData.totalCuenta || 0) - (Number(paymentData.monto_qr_transferido) || 0));
+    const receivedAmount = paymentData.tipo_pago === 'Mixto'
+        ? (Number(paymentData.monto_efectivo_recibido) || 0) + (Number(paymentData.monto_qr_transferido) || 0)
+        : Number(paymentData.monto_pagado) || 0;
+    const missingAmount = Math.max(0, Number(paymentData.totalCuenta || 0) - receivedAmount);
+    const cashPills = (field, exactAmount) => <div className="apple-cash-pills" role="group" aria-label="Montos rápidos en efectivo">
+        {['Exacto', 20, 50, 100, 200].map(amount => <button type="button" key={amount} onClick={() => handlePaymentDataChange(field, String(amount === 'Exacto' ? Number(exactAmount).toFixed(2) : amount))}>{amount === 'Exacto' ? amount : `Bs. ${amount}`}</button>)}
+    </div>;
+    const changeCard = <div className={`apple-payment-change ${missingAmount > 0 ? 'is-insufficient' : ''}`} role="status" aria-live="polite">
+        <span>{missingAmount > 0 ? 'Monto pendiente' : 'Cambio / Vuelto'}</span>
+        <strong>Bs. {(missingAmount > 0 ? missingAmount : Number(paymentData.monto_cambio || 0)).toFixed(2)}</strong>
+    </div>;
 
     const isPedidoCompletado = pedido?.estado?.id === 3 || pedido?.estado?.nombre === 'INACTIVO' || pedido?.estado?.nombre === 'COMPLETADO' || pedido?.estado?.nombre === 'PAGADO';
     const isReadOnly = viewMode === 'view' || isPedidoCompletado;
@@ -891,7 +916,7 @@ const PedidoView = () => {
             </Modal>
 
             {/* MODAL PAGO DE CUENTA */}
-            <Modal show={showPaymentModal} onHide={handleClosePaymentModal} backdrop="static" size="md" contentClassName="pos-numbers">
+            <Modal show={showPaymentModal} onHide={handleClosePaymentModal} backdrop="static" size="md" contentClassName="pos-numbers apple-payment-sheet">
                 <Modal.Header closeButton className="bg-success text-white border-b-0 pb-4">
                     <Modal.Title className="flex items-center gap-2 m-0 text-xl font-bold">
                         <span className="material-symbols-outlined">point_of_sale</span>
@@ -899,13 +924,9 @@ const PedidoView = () => {
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body className="px-4 py-4 pt-1 relative">
-                    <div className="bg-white rounded-full absolute left-1/2 -translate-x-1/2 shadow-sm flex items-center justify-center" style={{ top: '-30px', width: '60px', height: '60px' }}>
-                        <span className="material-symbols-outlined text-success" style={{ fontSize: '2rem' }}>receipt_long</span>
-                    </div>
-
-                    <div className="text-center mt-4 mb-4">
-                        <h6 className="text-muted uppercase mb-1" style={{ letterSpacing: '1px', fontSize: '0.8rem' }}>Total a Pagar</h6>
-                        <h1 className="display-4 font-bold text-dark m-0">Bs. {paymentData.totalCuenta?.toFixed(2)}</h1>
+                    <div className="apple-payment-hero">
+                        <div><span>Total a cobrar</span><strong>Bs. {Number(paymentData.totalCuenta || 0).toFixed(2)}</strong></div>
+                        <span className="apple-badge">{paymentData.cuentaId === 'ALL' ? `Pedido #${pedido?.id}` : `Cuenta #${paymentData.cuentaId}`}</span>
                     </div>
 
                     <Form>
@@ -932,26 +953,15 @@ const PedidoView = () => {
                                     </InputGroup>
                                 </Form.Group>
 
-                                <div className="flex justify-between items-center p-3 rounded bg-light border">
-                                    <span className="font-bold text-muted">Cambio a devolver:</span>
-                                    <span className={`text-xl font-bold ${paymentData.monto_cambio > 0 ? 'text-primary' : 'text-muted'}`}>
-                                        Bs. {paymentData.monto_cambio?.toFixed(2)}
-                                    </span>
-                                </div>
+                                {cashPills('monto_pagado', paymentData.totalCuenta || 0)}
+                                {changeCard}
                             </div>
                         )}
 
                         {/* CONTROLES PARA QR */}
                         {paymentData.tipo_pago === 'QR' && (
                             <div className="payment-details fade-in flex flex-col items-center">
-                                <div className="qr-box p-2 border rounded bg-white shadow-sm mb-3">
-                                    <img
-                                        src={paymentData.qrUrl}
-                                        alt="Código QR del Local"
-                                        style={{ width: '200px', height: '200px', objectFit: 'contain' }}
-                                        onError={(e) => { e.target.style.display = 'none'; }}
-                                    />
-                                </div>
+                                <PaymentQr key={paymentData.qrUrl} src={paymentData.qrUrl} />
                                 <p className="text-center text-muted mb-3">Muestra este código al cliente para que realice la transferencia de <strong>Bs. {paymentData.totalCuenta?.toFixed(2)}</strong>.</p>
 
                                 <div className="w-full mt-2">
@@ -977,7 +987,7 @@ const PedidoView = () => {
                         {/* CONTROLES PARA MIXTO */}
                         {paymentData.tipo_pago === 'Mixto' && (
                             <div className="payment-details fade-in">
-                                <img className="apple-payment-qr" src={paymentData.qrUrl} alt="Código QR del local" />
+                                <PaymentQr key={paymentData.qrUrl} src={paymentData.qrUrl} />
                                 <div className="alert alert-info py-2 px-3 mb-3 flex items-center gap-2">
                                     <span className="material-symbols-outlined">info</span>
                                     <small>El cliente pagará <strong>parte en efectivo</strong> y <strong>parte por QR</strong>. Ingresa cada monto por separado.</small>
@@ -1009,12 +1019,8 @@ const PedidoView = () => {
                                         />
                                     </InputGroup>
                                 </Form.Group>
-                                <div className="flex justify-between items-center p-3 rounded bg-light border">
-                                    <span className="font-bold text-muted">Cambio a devolver:</span>
-                                    <span className={`text-xl font-bold ${paymentData.monto_cambio > 0 ? 'text-primary' : 'text-muted'}`}>
-                                        Bs. {Number(paymentData.monto_cambio || 0).toFixed(2)}
-                                    </span>
-                                </div>
+                                {cashPills('monto_efectivo_recibido', cashRemaining)}
+                                {changeCard}
                             </div>
                         )}
                     </Form>
@@ -1028,7 +1034,7 @@ const PedidoView = () => {
                         className="px-4 flex items-center gap-2 font-bold text-white text-base py-2 w-full mt-3"
                     >
                         {saving ? <Spinner size="sm" animation="border" /> : <span className="material-symbols-outlined">check_circle</span>}
-                        Confirmar Cobro
+                        Confirmar Cobro · Bs. {Number(paymentData.totalCuenta || 0).toFixed(2)}
                     </Button>
                 </Modal.Footer>
             </Modal>

@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { createElement, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Plus, LayoutGrid, Clock, UserRound } from 'lucide-react';
+import { Search, Plus, LayoutGrid, Clock, UserRound, Eye, Pencil, CheckCheck, ShoppingBag } from 'lucide-react';
 import { useMeseroMesas } from './useMeseroMesas';
 import NotificationToast from '../../../components/NotificationToast';
 import BottomSheet from '../../../components/ui/BottomSheet';
@@ -34,24 +34,22 @@ const MeseroMesas = () => {
                 <Switch id="mis-pedidos-switch" checked={filtroMisPedidos} onChange={setFiltroMisPedidos} label="Solo Mis Pedidos" /></div>
             <div className="apple-section-heading"><h2>Pedidos activos</h2><span className="apple-badge">{pedidosActivosFiltrados.length}</span></div>
             {!pedidosActivosFiltrados.length ? <p className="apple-empty apple-card">No hay pedidos activos disponibles.</p> : <div className="apple-orders-grid">{pedidosActivosFiltrados.map(pedido => <article className="apple-card apple-order-card" key={pedido.id}>
-                <div className="apple-screen-heading"><h3>Pedido #{pedido.id}</h3><span className="apple-badge">{pedido.mesa?.numero == null ? 'Sin Mesa' : pedido.mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${pedido.mesa.numero}`}</span></div>
-                <p className="apple-order-meta"><UserRound size={15} />{pedido.usuario?.persona?.nombre} {pedido.usuario?.persona?.apellido}</p>
-                <p className="apple-order-client">{pedido.cuentas?.map(c => c.nombre_cliente).filter(Boolean).join(' · ') || 'Sin Cliente'}</p>
-                <div className="apple-order-summary"><span className="apple-order-meta"><Clock size={15} />{new Date(pedido.fecha_apertura).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span><strong className="apple-price">Bs. {(pedido.cuentas || []).reduce((sum, c) => sum + Number(c.total || 0), 0).toFixed(2)}</strong></div>
-                <div className="apple-mode-actions">{[{ mode: 'view', label: 'Ver' }, { mode: 'edit', label: 'Editar' }, { mode: 'deliver', label: 'Entregar' }].map(({ mode, label }) => <button key={mode} className={`apple-button ${mode === 'edit' ? '' : 'secondary'}`} onClick={() => handleAbrirPedido(pedido, mode)}>{label}</button>)}</div>
+                <div className="apple-order-top"><div className="apple-order-identifiers"><h3 className="apple-badge">#{pedido.id}</h3><span className="apple-badge">{pedido.mesa?.numero == null ? 'Sin Mesa' : pedido.mesa.numero === 0 || pedido.mesa.descripcion?.toUpperCase() === 'PARA LLEVAR' ? 'Para Llevar' : pedido.mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${pedido.mesa.numero}`}</span></div><strong className="apple-price">Bs. {(pedido.cuentas || []).reduce((sum, c) => sum + Number(c.total || 0), 0).toFixed(2)}</strong></div>
+                <div className="apple-order-metadata"><span><UserRound size={14} aria-hidden="true" />{pedido.usuario?.persona?.nombre} {pedido.usuario?.persona?.apellido}</span><span>{pedido.cuentas?.map(c => c.nombre_cliente).filter(Boolean).join(' · ') || 'Sin Cliente'}</span><span><Clock size={14} aria-hidden="true" />{new Date(pedido.fecha_apertura).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
+                <div className="apple-mode-actions">{[{ mode: 'view', label: 'Ver', icon: Eye }, { mode: 'edit', label: 'Editar', icon: Pencil }, { mode: 'deliver', label: 'Entregar', icon: CheckCheck }].map(({ mode, label, icon }) => <button key={mode} className={`apple-button apple-order-action-${mode} ${mode === 'edit' ? '' : 'secondary'}`} onClick={() => handleAbrirPedido(pedido, mode)}>{createElement(icon, { size: 16, 'aria-hidden': true })}{label}</button>)}</div>
             </article>)}</div>}
             <div className="apple-section-heading"><h2>Estado de Mesas</h2><LayoutGrid size={20} /></div>
             <div className="apple-tables-grid">{mesas.map(mesa => {
                 const orders = pedidosActivos.filter(p => p.mesa?.id === mesa.id);
                 const takeaway = mesa.numero === 0 || mesa.descripcion?.toUpperCase() === 'PARA LLEVAR';
                 const status = mesa.estado?.nombre || 'DISPONIBLE';
-                return <button key={mesa.id} className={`apple-table-tile status-${status.toLowerCase()}`} onClick={() => {
+                return <button key={mesa.id} className={`apple-table-tile status-${status.toLowerCase()}${takeaway ? ' is-takeaway' : ''}`} onClick={() => {
                     if (orders.length === 1 || (!mesa.es_juntada && orders.length)) handleAbrirPedido(orders[0]);
                     else if (orders.length > 1) setFiltroBusqueda(takeaway ? 'llevar' : String(mesa.numero));
                 }} aria-label={`${takeaway ? 'Para Llevar' : `Mesa ${mesa.numero}`}, ${status}`}>
-                    <LayoutGrid size={26} /><strong>{takeaway ? 'Para Llevar' : mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${mesa.numero}`}</strong>
-                    <span>{takeaway ? 'Retiros' : { DISPONIBLE: 'Disponible', OCUPADA: 'Ocupada', RESERVADA: 'Reservada' }[status] || status}</span>
-                    {orders.length > 0 && <small>{orders.length > 1 ? `${orders.length} pedidos` : `Pedido #${orders[0].id}`}</small>}
+                    <span className="apple-table-icon" aria-hidden="true">{takeaway ? <ShoppingBag size={23} /> : <LayoutGrid size={23} />}</span><strong>{takeaway ? 'Para Llevar' : mesa.es_juntada ? 'Mesa Juntada' : `Mesa ${mesa.numero}`}</strong>
+                    <span className="apple-table-status"><i aria-hidden="true" />{takeaway ? 'Retiros' : { DISPONIBLE: 'Disponible', OCUPADA: 'Ocupada', RESERVADA: 'Reservada' }[status] || status}</span>
+                    {orders.length > 0 && <small>#{orders[0].id}{orders.length > 1 ? ` · ${orders.length} pedidos` : ' · 1 pedido'}</small>}
                 </button>;
             })}</div>
         </>}
