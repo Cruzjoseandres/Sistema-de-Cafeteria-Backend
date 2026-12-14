@@ -53,7 +53,6 @@ jobs:
     name: Run TypeORM Migrations & Trigger Render
     needs: verify
     runs-on: ubuntu-latest
-    environment: ${{ github.event.inputs.target_environment || (github.ref == 'refs/heads/main' && 'production' || 'development') }}
     defaults:
       run:
         working-directory: backend
@@ -68,45 +67,77 @@ jobs:
           cache: yarn
           cache-dependency-path: backend/yarn.lock
 
-      - name: Check required database secrets
-        id: check_secrets
+      - name: Resolve target environment secrets
+        id: env_cfg
         env:
-          DB_HOST: ${{ secrets.DB_HOST }}
-          DB_USERNAME: ${{ secrets.DB_USERNAME }}
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          DB_NAME: ${{ secrets.DB_NAME }}
+          TARGET: ${{ github.event.inputs.target_environment || (github.ref == 'refs/heads/main' && 'production' || 'development') }}
+          DEV_DB_HOST: ${{ secrets.DEV_DB_HOST }}
+          DEV_DB_PORT: ${{ secrets.DEV_DB_PORT }}
+          DEV_DB_USERNAME: ${{ secrets.DEV_DB_USERNAME }}
+          DEV_DB_PASSWORD: ${{ secrets.DEV_DB_PASSWORD }}
+          DEV_DB_NAME: ${{ secrets.DEV_DB_NAME }}
+          DEV_DB_SSL_REJECT_UNAUTHORIZED: ${{ secrets.DEV_DB_SSL_REJECT_UNAUTHORIZED }}
+          DEV_RENDER_DEPLOY_HOOK_URL: ${{ secrets.DEV_RENDER_DEPLOY_HOOK_URL }}
+          PROD_DB_HOST: ${{ secrets.PROD_DB_HOST }}
+          PROD_DB_PORT: ${{ secrets.PROD_DB_PORT }}
+          PROD_DB_USERNAME: ${{ secrets.PROD_DB_USERNAME }}
+          PROD_DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+          PROD_DB_NAME: ${{ secrets.PROD_DB_NAME }}
+          PROD_DB_SSL_REJECT_UNAUTHORIZED: ${{ secrets.PROD_DB_SSL_REJECT_UNAUTHORIZED }}
+          PROD_RENDER_DEPLOY_HOOK_URL: ${{ secrets.PROD_RENDER_DEPLOY_HOOK_URL }}
         run: |
-          if [ -z "$DB_HOST" ] || [ -z "$DB_USERNAME" ] || [ -z "$DB_PASSWORD" ] || [ -z "$DB_NAME" ]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Database secrets are not configured yet for this GitHub Environment. Skipping automatic migration/deploy."
+          if [ "$TARGET" = "production" ]; then
+            DB_HOST="$PROD_DB_HOST"
+            DB_PORT="${PROD_DB_PORT:-5432}"
+            DB_USERNAME="$PROD_DB_USERNAME"
+            DB_PASSWORD="$PROD_DB_PASSWORD"
+            DB_NAME="$PROD_DB_NAME"
+            DB_SSL_REJECT_UNAUTHORIZED="${PROD_DB_SSL_REJECT_UNAUTHORIZED:-false}"
+            RENDER_HOOK="$PROD_RENDER_DEPLOY_HOOK_URL"
           else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+            DB_HOST="$DEV_DB_HOST"
+            DB_PORT="${DEV_DB_PORT:-5432}"
+            DB_USERNAME="$DEV_DB_USERNAME"
+            DB_PASSWORD="$DEV_DB_PASSWORD"
+            DB_NAME="$DEV_DB_NAME"
+            DB_SSL_REJECT_UNAUTHORIZED="${DEV_DB_SSL_REJECT_UNAUTHORIZED:-false}"
+            RENDER_HOOK="$DEV_RENDER_DEPLOY_HOOK_URL"
           fi
 
+          if [ -z "$DB_HOST" ] || [ -z "$DB_USERNAME" ] || [ -z "$DB_PASSWORD" ] || [ -z "$DB_NAME" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Secrets for $TARGET are not configured yet in Settings -> Secrets and variables -> Actions. Skipping automatic migration/deploy."
+            exit 0
+          fi
+
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+          echo "has_hook=$([ -n "$RENDER_HOOK" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          {
+            echo "DB_HOST=$DB_HOST"
+            echo "DB_PORT=$DB_PORT"
+            echo "DB_USERNAME=$DB_USERNAME"
+            echo "DB_PASSWORD=$DB_PASSWORD"
+            echo "DB_NAME=$DB_NAME"
+            echo "DB_SSL_REJECT_UNAUTHORIZED=$DB_SSL_REJECT_UNAUTHORIZED"
+            echo "RENDER_HOOK=$RENDER_HOOK"
+          } >> "$GITHUB_ENV"
+
       - name: Install & Build Backend
-        if: steps.check_secrets.outputs.configured == 'true'
+        if: steps.env_cfg.outputs.configured == 'true'
         run: |
           yarn install --frozen-lockfile
           yarn build
 
       - name: Run TypeORM Migrations (Production Safe)
-        if: steps.check_secrets.outputs.configured == 'true'
+        if: steps.env_cfg.outputs.configured == 'true'
         env:
           NODE_ENV: production
           TYPEORM_SYNCHRONIZE: 'false'
           DB_SSL: 'true'
-          DB_SSL_REJECT_UNAUTHORIZED: ${{ secrets.DB_SSL_REJECT_UNAUTHORIZED || 'false' }}
-          DB_HOST: ${{ secrets.DB_HOST }}
-          DB_PORT: ${{ secrets.DB_PORT || '5432' }}
-          DB_USERNAME: ${{ secrets.DB_USERNAME }}
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          DB_NAME: ${{ secrets.DB_NAME }}
         run: yarn migration:run:prod
 
       - name: Trigger Render Deploy Hook
-        if: steps.check_secrets.outputs.configured == 'true' && secrets.RENDER_DEPLOY_HOOK_URL != ''
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        if: steps.env_cfg.outputs.configured == 'true' && steps.env_cfg.outputs.has_hook == 'true'
         run: |
-          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
+          curl --fail --silent --show-error -X POST "$RENDER_HOOK"
           echo "Render deploy triggered successfully."
