@@ -34,7 +34,7 @@ const MeseroMesas = () => {
     const [selectedId, setSelectedId] = useState(null);
     const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
     const [now, setNow] = useState(() => Date.now());
-    const selected = pedidosActivos.find(pedido => pedido.id === selectedId) || pedidosActivosFiltrados[0];
+    const selected = pedidosActivosFiltrados.find(pedido => pedido.id === selectedId) || pedidosActivosFiltrados[0];
     useEffect(() => {
         const interval = setInterval(() => setNow(Date.now()), 60000);
         const media = window.matchMedia('(min-width: 1024px)');

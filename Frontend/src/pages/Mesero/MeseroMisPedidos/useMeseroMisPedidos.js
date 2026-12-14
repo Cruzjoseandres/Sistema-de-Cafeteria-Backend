@@ -53,6 +53,14 @@ export const useMeseroMisPedidos = () => {
         return matchesSearch && matchesStatus;
     });
 
+    if (filterStatus === 'Por entregar') {
+        filteredPedidos.sort((a, b) =>
+            new Date(a.fecha_apertura || a.created_at).getTime() - new Date(b.fecha_apertura || b.created_at).getTime()
+            || new Date(a.created_at || a.fecha_apertura).getTime() - new Date(b.created_at || b.fecha_apertura).getTime()
+            || Number(a.id) - Number(b.id)
+        );
+    }
+
     const pagination = usePagination(filteredPedidos, 10, 'mis-pedidos');
 
     return {
