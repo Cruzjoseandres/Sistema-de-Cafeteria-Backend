@@ -419,6 +419,8 @@ const PedidoView = () => {
                     <Accordion defaultActiveKey={cuentas.map((_, i) => String(i))} alwaysOpen className="custom-accordion">
                         {cuentas.map((cuenta, index) => {
                             const detalles = detallesPorCuenta[cuenta.id] || [];
+                            const totalUnits = detalles.reduce((sum, d) => sum + Number(d.cantidad || 0), 0);
+                            const pendingUnits = detalles.reduce((sum, d) => sum + Math.max(0, Number(d.cantidad || 0) - Number(d.cantidad_entregada || 0)), 0);
                             return (
                                 <Accordion.Item eventKey={String(index)} key={cuenta.id} className="mb-3 border rounded shadow-sm overflow-hidden">
                                     <Accordion.Header>
@@ -426,6 +428,7 @@ const PedidoView = () => {
                                             <span className="material-symbols-outlined apple-cuenta-icon" aria-hidden="true">person</span>
                                             <span className="apple-cuenta-identity">
                                                 <strong>{cuenta.nombre_cliente || `Cuenta ${index + 1}`}</strong>
+                                                {pendingUnits > 0 ? <span className="apple-badge tone-warning apple-account-delivery">Faltan {pendingUnits} por entregar</span> : totalUnits > 0 ? <span className="apple-badge tone-success apple-account-delivery">Todo entregado</span> : null}
                                                 {cuenta.estado?.id === 3 ? <span className="apple-cuenta-paid">Pagada{cuenta.tipo_pago ? ` · ${cuenta.tipo_pago}` : ''}</span> :
                                                     <span className="apple-cuenta-count">{detalles.length} {detalles.length === 1 ? 'producto' : 'productos'} · {detalles.reduce((sum, det) => sum + Number(det.cantidad || 0), 0)} ud.</span>}
                                             </span>

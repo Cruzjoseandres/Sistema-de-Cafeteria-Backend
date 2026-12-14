@@ -8,6 +8,7 @@ import AdminLayout from './components/AdminLayout/AdminLayout.jsx';
 import { getUserInfo, removeAccessToken, saveCsrfToken, saveUserInfo } from '../utils/TokenUtilities.js';
 import { getProfile } from '../services/AuthService.js';
 import { useViewMode } from './hooks/useViewMode.js';
+import { useTheme } from './hooks/useTheme.js';
 
 // Páginas públicas
 import FormLogin from './pages/auth/Login/FormLogin.jsx';
@@ -53,6 +54,7 @@ const DefaultHomeRedirect = () => {
 };
 
 const App = () => {
+  useTheme();
   const [sessionReady, setSessionReady] = useState(false);
   // Aplica la clase desktop-forced si el usuario la tenía guardada
   useViewMode();

@@ -182,16 +182,16 @@ export function SalesTrendChart({ data = [] }) {
                 >
                     <defs>
                         <linearGradient id="cafeAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#B4420A" stopOpacity="0.26" />
-                            <stop offset="100%" stopColor="#B4420A" stopOpacity="0.01" />
+                            <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.26" />
+                            <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0.01" />
                         </linearGradient>
                     </defs>
 
                     {/* Subtle horizontal gridlines + right Y-axis labels */}
                     {yTicks.map((tick, i) => (
                         <g key={i}>
-                            <line x1={padLeft} y1={tick.y} x2={vbWidth - padRight} y2={tick.y} stroke="rgba(120,53,15,0.09)" strokeWidth="1" />
-                            <text x={vbWidth - padRight + 8} y={tick.y + 4} fill="#78716C" fontSize="11" fontWeight="600" className="apple-tnum">
+                            <line x1={padLeft} y1={tick.y} x2={vbWidth - padRight} y2={tick.y} stroke="rgba(var(--cafe-border-rgb),0.09)" strokeWidth="1" />
+                            <text x={vbWidth - padRight + 8} y={tick.y + 4} fill="var(--color-muted)" fontSize="11" fontWeight="600" className="apple-tnum">
                                 {tick.label}
                             </text>
                         </g>
@@ -205,12 +205,12 @@ export function SalesTrendChart({ data = [] }) {
                                 y1={avgY}
                                 x2={vbWidth - padRight}
                                 y2={avgY}
-                                stroke="rgba(120,53,15,0.35)"
+                                stroke="rgba(var(--cafe-border-rgb),0.35)"
                                 strokeWidth="1.2"
                                 strokeDasharray="4 4"
                             />
-                            <rect x={padLeft} y={Math.max(4, avgY - 18)} width="92" height="17" rx="8" fill="#F5EFEA" />
-                            <text x={padLeft + 7} y={Math.max(16, avgY - 6)} fill="#78350F" fontSize="10" fontWeight="700" className="apple-tnum">
+                            <rect x={padLeft} y={Math.max(4, avgY - 18)} width="92" height="17" rx="8" fill="var(--color-warm)" />
+                            <text x={padLeft + 7} y={Math.max(16, avgY - 6)} fill="var(--color-coffee)" fontSize="10" fontWeight="700" className="apple-tnum">
                                 Prom. Bs {formatCompactBs(avgPerUnit)}
                             </text>
                         </g>
@@ -220,7 +220,7 @@ export function SalesTrendChart({ data = [] }) {
                     {chartType === 'area' && (
                         <g>
                             <path d={areaPath} fill="url(#cafeAreaGrad)" />
-                            <path d={linePath} fill="none" stroke="#B4420A" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d={linePath} fill="none" stroke="var(--color-accent)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
                             {points.map(pt => {
                                 const isSel = pt.idx === effectiveIdx;
                                 return (
@@ -233,7 +233,7 @@ export function SalesTrendChart({ data = [] }) {
                                             x={pt.x}
                                             y={Math.max(14, pt.y - 12)}
                                             textAnchor="middle"
-                                            fill={isSel ? '#B4420A' : '#78716C'}
+                                            fill={isSel ? 'var(--color-accent)' : 'var(--color-muted)'}
                                             fontSize={isSel ? '11.5' : '10.5'}
                                             fontWeight={isSel ? '750' : '600'}
                                             className="apple-tnum"
@@ -244,15 +244,15 @@ export function SalesTrendChart({ data = [] }) {
                                             cx={pt.x}
                                             cy={pt.y}
                                             r={isSel ? 6.5 : 4.2}
-                                            fill={isSel ? '#B4420A' : '#FFFFFF'}
-                                            stroke="#B4420A"
+                                            fill={isSel ? 'var(--color-accent)' : 'var(--color-card)'}
+                                            stroke="var(--color-accent)"
                                             strokeWidth={isSel ? 2.5 : 2}
                                         />
                                         <text
                                             x={pt.x}
                                             y={vbHeight - 10}
                                             textAnchor="middle"
-                                            fill={isSel ? '#B4420A' : '#78716C'}
+                                            fill={isSel ? 'var(--color-accent)' : 'var(--color-muted)'}
                                             fontSize="11.5"
                                             fontWeight={isSel ? '750' : '600'}
                                         >
@@ -294,13 +294,13 @@ export function SalesTrendChart({ data = [] }) {
                                         )}
                                         <g clipPath={`url(#${clipId})`}>
                                             {qrH > 0 && <rect x={xLeft} y={topY} width={barW} height={qrH + 1} fill="#D97706" />}
-                                            {efH > 0 && <rect x={xLeft} y={topY + qrH} width={barW} height={efH} fill="#B4420A" />}
+                                            {efH > 0 && <rect x={xLeft} y={topY + qrH} width={barW} height={efH} fill="var(--color-accent)" />}
                                         </g>
                                         <text
                                             x={pt.x}
                                             y={Math.max(14, topY - 8)}
                                             textAnchor="middle"
-                                            fill={isSel ? '#B4420A' : '#57534E'}
+                                            fill={isSel ? 'var(--color-accent)' : 'var(--cafe-chart-ink)'}
                                             fontSize={isSel ? '11.5' : '10.5'}
                                             fontWeight={isSel ? '750' : '600'}
                                             className="apple-tnum"
@@ -311,7 +311,7 @@ export function SalesTrendChart({ data = [] }) {
                                             x={pt.x}
                                             y={vbHeight - 10}
                                             textAnchor="middle"
-                                            fill={isSel ? '#B4420A' : '#78716C'}
+                                            fill={isSel ? 'var(--color-accent)' : 'var(--color-muted)'}
                                             fontSize="11.5"
                                             fontWeight={isSel ? '750' : '600'}
                                         >

@@ -5,6 +5,7 @@ import { getUserInfo, isAuthenticated } from '../../utils/TokenUtilities';
 import useAuthentication from '../../hooks/useAuthentication';
 import { usePWA } from '../hooks/usePWA';
 import { staffLinks } from './staffLinks';
+import ThemeToggle from './ui/ThemeToggle';
 
 export default function Header() {
     const { doLogout } = useAuthentication();
@@ -27,6 +28,7 @@ export default function Header() {
                 {primaryAction && <Link className="apple-desktop-nav-primary" to={primaryAction.to}><primaryAction.icon size={16} aria-hidden="true" />Nuevo</Link>}
             </nav>}
             <div className="apple-row">
+                <ThemeToggle />
                 {isInstallable && <button className="apple-install-pill" onClick={installPWA} aria-label="Instalar aplicación"><Download size={15} /><span>Instalar</span></button>}
                 {authenticated ? <details className="apple-session"><summary aria-label="Menú de sesión"><UserRound size={18} /><span>{user?.persona?.nombre || user?.username || 'Usuario'}</span></summary>
                     <div className="apple-session-menu"><button className="apple-danger-text" onClick={doLogout}><LogOut size={16} />Cerrar sesión</button></div>
