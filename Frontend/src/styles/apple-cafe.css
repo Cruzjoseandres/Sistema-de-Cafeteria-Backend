@@ -201,6 +201,56 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
 .apple-pagination .apple-row { margin-left: auto; flex-wrap: wrap; }
 .apple-account { background: white; border: 1px solid #EAE2DC !important; border-radius: 18px !important; box-shadow: var(--shadow-cafe) !important; }
 .apple-account-heading { display: flex; align-items: center; min-height: 64px; padding: 16px; background: #F5EFEA; list-style: none; }
+.apple-cuenta-heading { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+.apple-cuenta-icon { color: #78350F; font-size: 22px; }
+.apple-cuenta-identity { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.apple-cuenta-identity strong { color: #292524; font-size: 1rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.apple-cuenta-count,.apple-cuenta-paid { color: #78716C; font-size: .75rem; line-height: 1.4; }
+.apple-cuenta-paid { color: #166534; font-weight: 650; }
+.apple-cuenta-total { color: #292524; font-size: 1.05rem; font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.apple-cuenta-body { padding: 12px 14px 4px; background: #FFFFFF; }
+.apple-cuenta-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; margin-bottom: 8px; }
+.apple-ui .apple-cuenta-actions .apple-button { min-width: 0; min-height: 44px; padding: 8px 4px; border: 0; border-radius: 12px; font-size: .78rem; gap: 4px; }
+.apple-ui .apple-cuenta-actions .tone-outline-danger { background: #FEF2F2; color: #991B1B; }
+.apple-ui .apple-cuenta-actions .tone-success { background: #166534; color: #FFFFFF; }
+.apple-cuenta-actions button:active { transform: scale(.97); }
+.apple-order-section { margin: 0; background: #FFFFFF; }
+.apple-order-section-heading { display: flex; align-items: center; gap: 6px; padding: 16px 0 10px; border-bottom: 1px solid rgba(120,53,15,.08); color: #78716C; font-size: .7rem; font-weight: 650; letter-spacing: .065em; text-transform: uppercase; }
+.apple-order-section-heading .material-symbols-outlined { color: #78350F; font-size: 17px !important; }
+.apple-section-count { margin-left: auto; background: #F5EFEA; color: #78350F; border-radius: 99px; padding: 3px 8px; font-size: .68rem; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.apple-order-line { padding: 14px 0; border-bottom: 1px solid rgba(120,53,15,.08); }
+.apple-order-section:last-child .apple-order-line:last-child { border-bottom: 0; }
+.apple-item-topline { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.apple-item-description { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1; min-width: 0; }
+.apple-item-name { font-size: .94rem; font-weight: 650; color: #292524; line-height: 1.35; overflow-wrap: anywhere; }
+.apple-item-unit-price { color: #78716C; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.apple-item-note { background: #FEF3C7; color: #92400E; font-size: .75rem; line-height: 1.45; padding: 3px 7px; border-radius: 6px; overflow-wrap: anywhere; max-width: 100%; }
+.apple-item-subtotal { color: #292524; font-size: .94rem; font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.apple-item-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
+.apple-item-quantity { padding: 3px 7px; color: #78350F; background: #F5EFEA; border-radius: 7px; font-size: .8rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.apple-ui .apple-item-delete { display: flex; align-items: center; justify-content: center; min-width: 38px; width: 38px; height: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 12px; background: #FEF2F2; color: #991B1B; }
+.apple-order-line-deliver { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 8px; align-items: center; }
+.apple-ui .apple-delivery-toggle { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 0; color: #78716C; background: transparent; }
+.apple-delivery-toggle .material-symbols-outlined { font-size: 27px; }
+.is-delivered .apple-delivery-toggle { color: #166534; font-variation-settings: 'FILL' 1; }
+.is-delivered .apple-item-name { color: #78716C; }
+.apple-stepper-value { display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; gap: 2px; }
+.apple-ui .apple-order-line .apple-qty-stepper button { min-width: 36px; width: 36px; min-height: 36px; height: 36px; padding: 0; }
+.apple-ui .apple-order-line .apple-qty-stepper .is-plus { color: #FFFFFF !important; }
+.apple-ui .apple-order-line .apple-qty-stepper input { width: 34px !important; min-height: 36px !important; height: 36px; border-radius: 0; appearance: textfield; font-variant-numeric: tabular-nums; }
+.apple-order-line input::-webkit-inner-spin-button,.apple-order-line input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.apple-delivered-stepper .apple-stepper-value { font-size: .75rem; color: #78716C; }
+.apple-ui .apple-delivered-stepper input { width: 25px !important; }
+.apple-totals-section { padding: 0 14px; border-radius: 14px; margin-top: 12px; }
+.apple-ui .apple-totals-section .apple-line-item { padding: 14px 0 !important; }
+.apple-ui .apple-totals-section .apple-order-section-heading > span:first-child { color: #78716C !important; }
+.apple-ui .apple-totals-section .apple-line-item .apple-item-name { font-size: .94rem !important; }
+.apple-ui .apple-totals-section .apple-section-count { background: #F5EFEA; color: #78350F; box-shadow: none; }
+.apple-ui .apple-order-line input:focus-visible { outline: 2px solid #B4420A; outline-offset: 1px; }
+.apple-ui .apple-order-line .apple-qty-stepper button:active:not(:disabled),.apple-item-delete:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .apple-cuenta-actions button:active,.apple-order-line button:active { transform: none !important; }
+}
 .apple-dropdown { position: relative; }
 .apple-dropdown-menu { position: absolute; top: 100%; left: 0; width: min(370px,80vw); max-height: 55dvh; overflow-y: auto; padding: 10px; z-index: 40; background: white; border: 1px solid #EAE2DC; border-radius: 16px; box-shadow: var(--shadow-sheet); }
 .apple-dropdown-item { width: 100%; text-align: left; background: white; border: 0; min-height: 48px; }
@@ -298,9 +348,8 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
 .apple-ui .apple-pos-tools .apple-pos-whatsapp { background: #ECFDF3; color: #166534 !important; border: 1px solid rgba(22,101,52,.22); }
 .apple-ui .apple-pos-tools .apple-pos-cancel { background: #FEF2F2; color: #991B1B; border: 1px solid rgba(153,27,27,.22); }
 .apple-pos-tools .apple-button:active,.apple-mesa-selector .apple-picker-trigger:active { transform: scale(0.97); }
-.apple-ui .apple-line-item { flex-wrap: wrap; padding: 14px !important; gap: 12px !important; }
-.apple-ui .apple-line-item > div:first-child { min-width: 120px !important; }
-.apple-ui .apple-line-item > div:last-child { flex-wrap: wrap; }
+.apple-ui .apple-line-item { padding: 14px !important; gap: 12px !important; border-bottom: 1px solid rgba(120,53,15,.08); }
+.apple-ui .apple-line-item > div:first-child { min-width: 0; }
 .apple-ui .apple-line-item [title="Entregar todo"],.apple-ui .apple-line-item [title="Marcar como pendiente"] { border-radius: 50%; min-width: 44px; width: 44px; height: 44px; justify-content: center; }
 .apple-catalog-product { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 12px; min-height: 56px; }
 .apple-catalog-product > .apple-product-photo { margin: 0 !important; grid-row: span 2; }

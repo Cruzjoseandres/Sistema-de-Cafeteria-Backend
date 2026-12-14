@@ -1,5 +1,5 @@
 import SegmentedControl from '../../../components/ui/SegmentedControl';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Trash2 } from 'lucide-react';
 import { PedidoViewSkeleton } from '../../../components/ui/Skeleton';
 import ProductPhoto from '../../../components/ui/ProductPhoto';
 import CafeSelect from '../../../components/ui/CafeSelect';
@@ -140,15 +140,15 @@ const PedidoView = () => {
                 { titulo: 'Pedido Inicial', grupos: agruparDetallesPorProducto(inicialesTotales) },
                 { titulo: 'Extras', grupos: agruparDetallesPorProducto(extrasTotales) }
             ].map((seccion, sIdx) => seccion.grupos.length > 0 && (
-                <div key={sIdx} className="mb-4 border rounded shadow-sm overflow-hidden bg-white">
-                    <div className="bg-light border-b px-3 py-2 font-bold text-secondary flex items-center justify-between" style={{ fontSize: '0.95rem' }}>
+                <div key={sIdx} className="apple-order-section apple-totals-section">
+                    <div className="apple-order-section-heading">
                         <span className="flex items-center gap-2 text-dark">
                             <span className="material-symbols-outlined text-primary" style={{ fontSize: '1.3rem' }}>
                                 {seccion.titulo === 'Extras' ? 'extension' : 'receipt'}
                             </span>
                             {seccion.titulo}
                         </span>
-                        <Badge bg="secondary" className="px-2 py-1 text-base">
+                        <Badge bg="secondary" className="apple-section-count">
                             {seccion.grupos.reduce((sum, g) => sum + g.cantidadTotal, 0)} unidades
                         </Badge>
                     </div>
@@ -183,7 +183,7 @@ const PedidoView = () => {
                                         </button>
                                         <div className="flex flex-col" style={{ minWidth: 0 }}>
                                             <span
-                                                className={`font-bold ${isCompletado ? 'line-through text-muted' : 'text-dark'}`}
+                                                className="apple-item-name"
                                                 style={{ fontSize: '1.05rem', wordBreak: 'normal', lineHeight: '1.25' }}
                                             >
                                                 {grupo.producto?.nombre}
@@ -195,7 +195,7 @@ const PedidoView = () => {
                                             {comentariosGrupo.length > 0 && (
                                                 <div className="mt-1 flex flex-wrap gap-1">
                                                     {comentariosGrupo.map((c, idx) => (
-                                                        <Badge key={idx} bg="warning" text="dark" className="border border-warning bg-opacity-25 font-normal px-2 py-1" style={{ fontSize: '0.78rem' }}>
+                                                        <Badge key={idx} bg="warning" text="dark" className="apple-item-note" style={{ fontSize: '0.78rem' }}>
                                                             <span className="font-semibold">Nota:</span> {c}
                                                         </Badge>
                                                     ))}
@@ -203,19 +203,19 @@ const PedidoView = () => {
                                             )}
                                         </div>
                                     </div>
-                                    <div className="flex items-center shrink-0">
+                                    <div className="apple-qty-stepper apple-delivered-stepper">
                                         <Button
                                             variant="outline-secondary"
                                             size="sm"
-                                            className="btn-qty px-2 rounded-l-xl flex items-center justify-center" aria-label="Reducir cantidad entregada"
+                                             aria-label="Reducir cantidad entregada"
                                             disabled={grupo.cantidadEntregada <= 0}
                                             onClick={() => handleEntregarGrupoDelta(grupo, -1)}
                                         >
                                             -
                                         </Button>
                                         <div
-                                            className="px-2 border-t border-b font-bold bg-light flex items-center justify-center"
-                                            style={{ minWidth: '54px', height: '44px', fontSize: '1rem', userSelect: 'none' }}
+                                            className="apple-stepper-value"
+                                            style={{ fontVariantNumeric: 'tabular-nums', userSelect: 'none' }}
                                         >
                                             <span className={`${isCompletado ? 'text-success' : 'text-primary'}`}>{grupo.cantidadEntregada}</span>
                                             <span className="text-muted ml-1 text-base">/ {grupo.cantidadTotal}</span>
@@ -223,7 +223,7 @@ const PedidoView = () => {
                                         <Button
                                             variant="outline-primary"
                                             size="sm"
-                                            className="btn-qty px-2 rounded-r-xl flex items-center justify-center" aria-label="Aumentar cantidad entregada"
+                                             aria-label="Aumentar cantidad entregada"
                                             disabled={grupo.cantidadEntregada >= grupo.cantidadTotal}
                                             onClick={() => handleEntregarGrupoDelta(grupo, 1)}
                                         >
@@ -240,7 +240,7 @@ const PedidoView = () => {
                                     <div className="flex items-center gap-3 grow" style={{ minWidth: 0 }}>
                                         <div className="flex flex-col" style={{ minWidth: 0 }}>
                                             <span
-                                                className="font-bold text-dark"
+                                                className="apple-item-name"
                                                 style={{ fontSize: '1.05rem', wordBreak: 'normal', lineHeight: '1.25' }}
                                             >
                                                 {grupo.producto?.nombre}
@@ -252,7 +252,7 @@ const PedidoView = () => {
                                             {comentariosGrupo.length > 0 && (
                                                 <div className="mt-1 flex flex-wrap gap-1">
                                                     {comentariosGrupo.map((c, idx) => (
-                                                        <Badge key={idx} bg="warning" text="dark" className="border border-warning bg-opacity-25 font-normal px-2 py-1" style={{ fontSize: '0.78rem' }}>
+                                                        <Badge key={idx} bg="warning" text="dark" className="apple-item-note" style={{ fontSize: '0.78rem' }}>
                                                             <span className="font-semibold">Nota:</span> {c}
                                                         </Badge>
                                                     ))}
@@ -261,10 +261,10 @@ const PedidoView = () => {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3 shrink-0">
-                                        <Badge bg="primary" className="text-base px-3 py-2 rounded-xl">
-                                            {grupo.cantidadTotal} {grupo.cantidadTotal === 1 ? 'u.' : 'u.'}
+                                        <Badge bg="primary" className="apple-item-quantity">
+                                            {grupo.cantidadTotal}×
                                         </Badge>
-                                        <span className="font-bold text-dark text-base hidden sm:inline">
+                                        <span className="apple-item-subtotal">
                                             Bs. {grupo.totalPrecio.toFixed(2)}
                                         </span>
                                     </div>
@@ -395,25 +395,25 @@ const PedidoView = () => {
                             return (
                                 <Accordion.Item eventKey={String(index)} key={cuenta.id} className="mb-3 border rounded shadow-sm overflow-hidden">
                                     <Accordion.Header>
-                                        <div className="cuenta-heading flex justify-between gap-2 w-full mr-2 items-center">
-                                            <span className="cuenta-heading flex items-center gap-2 text-lg">
-                                                <span className="material-symbols-outlined text-primary" style={{ fontSize: '1.4rem' }}>person</span>
-                                                <strong className="cuenta-heading truncate">{cuenta.nombre_cliente}</strong>
+                                        <div className="apple-cuenta-heading">
+                                            <span className="material-symbols-outlined apple-cuenta-icon" aria-hidden="true">person</span>
+                                            <span className="apple-cuenta-identity">
+                                                <strong>{cuenta.nombre_cliente || `Cuenta ${index + 1}`}</strong>
+                                                {cuenta.estado?.id === 3 ? <span className="apple-cuenta-paid">Pagada{cuenta.tipo_pago ? ` · ${cuenta.tipo_pago}` : ''}</span> :
+                                                    <span className="apple-cuenta-count">{detalles.length} {detalles.length === 1 ? 'producto' : 'productos'} · {detalles.reduce((sum, det) => sum + Number(det.cantidad || 0), 0)} ud.</span>}
                                             </span>
-                                            <Badge bg="primary" className="text-base py-2 px-3 shrink-0">
-                                                Bs. {Number(cuenta.total || 0).toFixed(2)}
-                                            </Badge>
+                                            <span className="apple-cuenta-total">Bs. {Number(cuenta.total || 0).toFixed(2)}</span>
                                         </div>
                                     </Accordion.Header>
-                                    <Accordion.Body className="p-1 sm:p-3 bg-white">
+                                    <Accordion.Body className="apple-cuenta-body">
                                         {isEdit && (
-                                            <div className="flex flex-row flex-nowrap justify-end gap-2 p-2 mb-2 bg-light rounded border" style={{ overflowX: 'auto' }}>
+                                            <div className="apple-cuenta-actions">
                                                 {cuenta.estado?.id !== 3 ? (
                                                     <>
                                                         {canDeleteCuenta(cuenta) && (
                                                             <Button variant="outline-danger" size="sm" className="flex items-center justify-center gap-1 px-3 py-1 rounded whitespace-nowrap"
                                                                 onClick={() => handleDeleteCuenta(cuenta.id)}>
-                                                                <span className="material-symbols-outlined text-base">delete</span> {cuenta.isNew || cuenta.id < 0 ? 'Descartar' : 'Eliminar'}
+                                                                <span className="material-symbols-outlined text-base">delete</span> Descartar
                                                             </Button>
                                                         )}
                                                         <Button variant="primary" size="sm" className="flex items-center justify-center gap-1 px-3 py-1 rounded font-bold whitespace-nowrap"
@@ -444,72 +444,48 @@ const PedidoView = () => {
                                                     { titulo: 'Pedido Inicial', items: detalles.filter(d => getClasificacionDetalle(d) === 'Pedido Inicial') },
                                                     { titulo: 'Extras', items: detalles.filter(d => getClasificacionDetalle(d) === 'Extras') }
                                                 ].map((grupo, gIdx) => grupo.items.length > 0 && (
-                                                    <div key={gIdx} className="mb-2 border rounded overflow-hidden">
-                                                        <div className="bg-light border-b px-2 py-1 font-bold text-secondary flex items-center gap-1" style={{ fontSize: '0.9rem' }}>
+                                                    <div key={gIdx} className="apple-order-section">
+                                                        <div className="apple-order-section-heading">
                                                             <span className="material-symbols-outlined" style={{ fontSize: '1.1rem' }}>
                                                                 {grupo.titulo === 'Extras' ? 'extension' : 'receipt'}
                                                             </span>
                                                             {grupo.titulo}
+                                                            <span className="apple-section-count">{grupo.items.length}</span>
                                                         </div>
                                                         <div className="flex flex-col">
                                                             {grupo.items.map((det) => {
                                                                 const isCompletado = det.cantidad_entregada === det.cantidad;
+                                                                const editable = isEdit && cuenta.estado?.id !== 3;
+                                                                const description = <div className="apple-item-description">
+                                                                    <span className="apple-item-name">{det.producto?.nombre}</span>
+                                                                    {Number(det.cantidad) > 1 && <span className="apple-item-unit-price">{det.cantidad} × Bs. {Number(det.precio_unitario ?? det.producto?.precio ?? 0).toFixed(2)}</span>}
+                                                                    {det.comentario && <span className="apple-item-note"><strong>Nota:</strong> {det.comentario}</span>}
+                                                                </div>;
                                                                 return isDeliver ? (
-                                                                    <div
-                                                                        key={det.id}
-                                                                        className={`apple-line-item flex items-center justify-between py-2 px-2 border-b ${isCompletado ? 'bg-light' : 'bg-white'}`}
-                                                                        style={{ gap: '8px' }}
-                                                                    >
-                                                                        <div className="flex items-center gap-2 grow" style={{ minWidth: 0 }}>
-                                                                            <button
-                                                                                type="button"
-                                                                                className="btn btn-link p-0 border-0 no-underline flex items-center shrink-0"
-                                                                                onClick={() => handleEntregarItem(det.id, isCompletado ? 0 : det.cantidad)}
-                                                                                title={isCompletado ? 'Marcar como pendiente' : 'Entregar todo'}
-                                                                            >
-                                                                                <span
-                                                                                    className="material-symbols-outlined"
-                                                                                    style={{
-                                                                                        fontSize: '1.5rem',
-                                                                                        color: isCompletado ? '#166534' : '#78716C',
-                                                                                        fontVariationSettings: isCompletado ? "'FILL' 1" : "'FILL' 0",
-                                                                                        cursor: 'pointer'
-                                                                                    }}
-                                                                                >
-                                                                                    {isCompletado ? 'check_circle' : 'radio_button_unchecked'}
-                                                                                </span>
-                                                                            </button>
-                                                                            <div className="flex flex-col" style={{ minWidth: 0 }}>
-                                                                                <span
-                                                                                    className={`font-bold ${isCompletado ? 'line-through text-muted' : 'text-dark'}`}
-                                                                                    style={{ fontSize: '0.95rem', wordBreak: 'normal', lineHeight: '1.25' }}
-                                                                                >
-                                                                                    {det.producto?.nombre}
-                                                                                </span>
-                                                                                {det.comentario && (
-                                                                                    <span className="text-muted text-sm mt-1 flex items-center gap-1">
-                                                                                        <strong>Nota:</strong>
-                                                                                        {det.comentario}
-                                                                                    </span>
-                                                                                )}
-                                                                            </div>
-                                                                        </div>
-                                                                        <div className="flex items-center shrink-0">
+                                                                    <div key={det.id} className={`apple-order-line apple-order-line-deliver ${isCompletado ? 'is-delivered' : ''}`}>
+                                                                        <button type="button" className="apple-delivery-toggle"
+                                                                            onClick={() => handleEntregarItem(det.id, isCompletado ? 0 : det.cantidad)}
+                                                                            title={isCompletado ? 'Marcar como pendiente' : 'Entregar todo'}
+                                                                            aria-label={isCompletado ? 'Marcar como pendiente' : 'Entregar todo'} aria-pressed={isCompletado}>
+                                                                            <span className="material-symbols-outlined" aria-hidden="true">{isCompletado ? 'check_circle' : 'radio_button_unchecked'}</span>
+                                                                        </button>
+                                                                        {description}
+                                                                        <div className="apple-qty-stepper apple-delivered-stepper">
                                                                             <Button
                                                                                 variant="outline-secondary"
                                                                                 size="sm"
-                                                                                className="btn-qty px-2 rounded-l-xl flex items-center justify-center" aria-label="Reducir cantidad entregada"
+                                                                                aria-label="Reducir cantidad entregada"
                                                                                 disabled={det.cantidad_entregada <= 0}
                                                                                 onClick={() => handleEntregarItem(det.id, det.cantidad_entregada - 1)}
                                                                             >
                                                                                 -
                                                                             </Button>
                                                                             <div
-                                                                                className="px-1 border-t border-b font-bold bg-light flex items-center justify-center"
-                                                                                style={{ height: '44px', minWidth: '45px' }}
+                                                                                className="apple-stepper-value"
                                                                             >
                                                                                 <Form.Control
                                                                                     type="number"
+                                                                                    aria-label="Cantidad entregada"
                                                                                     className={`p-0 text-center font-bold border-0 bg-transparent ${isCompletado ? 'text-success' : 'text-primary'}`}
                                                                                     style={{ width: '32px', boxShadow: 'none' }}
                                                                                     value={det.cantidad_entregada ?? 0}
@@ -529,7 +505,7 @@ const PedidoView = () => {
                                                                             <Button
                                                                                 variant="outline-secondary"
                                                                                 size="sm"
-                                                                                className="btn-qty px-2 rounded-r-xl flex items-center justify-center" aria-label="Aumentar cantidad entregada"
+                                                                                aria-label="Aumentar cantidad entregada"
                                                                                 disabled={det.cantidad_entregada >= det.cantidad}
                                                                                 onClick={() => handleEntregarItem(det.id, det.cantidad_entregada + 1)}
                                                                             >
@@ -538,34 +514,22 @@ const PedidoView = () => {
                                                                         </div>
                                                                     </div>
                                                                 ) : (
-                                                                    <div
-                                                                        key={det.id}
-                                                                        className="apple-line-item flex items-center justify-between py-2 px-2 border-b bg-white"
-                                                                        style={{ gap: '8px' }}
-                                                                    >
-                                                                        <div className="flex flex-col grow" style={{ minWidth: 0 }}>
-                                                                            <span className="font-bold text-dark" style={{ fontSize: '0.95rem', wordBreak: 'normal', lineHeight: '1.25' }}>
-                                                                                {det.producto?.nombre}
-                                                                            </span>
-                                                                            {det.comentario && (
-                                                                                <span className="text-muted text-sm mt-1 flex items-center gap-1">
-                                                                                    <strong>Nota:</strong>
-                                                                                    {det.comentario}
-                                                                                </span>
-                                                                            )}
+                                                                    <div key={det.id} className="apple-order-line">
+                                                                        <div className="apple-item-topline">
+                                                                            {!editable && <span className="apple-item-quantity">{det.cantidad}×</span>}
+                                                                            {description}
+                                                                            <span className="apple-item-subtotal">Bs. {Number(det.subtotal).toFixed(2)}</span>
                                                                         </div>
-
-                                                                        <div className="flex items-center gap-2 shrink-0 ml-auto">
-                                                                            {(isEdit && cuenta.estado?.id !== 3) ? (
-                                                                                <div className="flex items-center">
-                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-l-xl" aria-label="Reducir cantidad"
+                                                                        {editable && <div className="apple-item-controls">
+                                                                            <div className="apple-qty-stepper">
+                                                                                    <Button variant="outline-secondary" size="sm" aria-label="Reducir cantidad"
                                                                                         onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad - 1)}>
                                                                                         -
                                                                                     </Button>
-                                                                                    <div className="px-1 border-t border-b font-bold bg-light flex items-center justify-center"
-                                                                                        style={{ height: '44px', minWidth: '38px' }}>
+                                                                                    <div className="apple-stepper-value">
                                                                                         <Form.Control
                                                                                             type="number"
+                                                                                            aria-label="Cantidad del producto"
                                                                                             className="p-0 text-center font-bold border-0 bg-transparent"
                                                                                             style={{ width: '34px', boxShadow: 'none' }}
                                                                                             defaultValue={det.cantidad}
@@ -583,30 +547,14 @@ const PedidoView = () => {
                                                                                             }}
                                                                                         />
                                                                                     </div>
-                                                                                    <Button variant="outline-secondary" size="sm" className="btn-qty px-2 rounded-r-xl" aria-label="Aumentar cantidad"
+                                                                                    <Button variant="outline-secondary" size="sm" className="is-plus" aria-label="Aumentar cantidad"
                                                                                         onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad + 1)}>
                                                                                         +
                                                                                     </Button>
                                                                                 </div>
-                                                                            ) : (
-                                                                                <div className="text-center font-bold bg-light px-2 py-1 rounded border text-sm">
-                                                                                    <span className={`${det.cantidad_entregada === det.cantidad ? 'text-success' : 'text-primary'}`}>{det.cantidad_entregada}</span>
-                                                                                    <span className="text-muted mx-1">/</span>
-                                                                                    <span className="text-muted">{det.cantidad}</span>
-                                                                                </div>
-                                                                            )}
-
-                                                                            <span className="font-bold text-success text-end" style={{ minWidth: '70px', fontSize: '0.95rem' }}>
-                                                                                Bs. {Number(det.subtotal).toFixed(2)}
-                                                                            </span>
-
-                                                                            {isEdit && cuenta.estado?.id !== 3 && (
-                                                                                <Button variant="outline-danger" size="sm" className="p-1 flex items-center justify-center border-0"
-                                                                                    aria-label="Eliminar ítem" onClick={() => handleDeleteDetalle(det.id)}>
-                                                                                    <span className="material-symbols-outlined" style={{ fontSize: '1.2rem' }}>delete</span>
-                                                                                </Button>
-                                                                            )}
-                                                                        </div>
+                                                                            <Button variant="outline-danger" size="sm" className="apple-item-delete"
+                                                                                aria-label="Eliminar ítem" onClick={() => handleDeleteDetalle(det.id)}><Trash2 size={18} aria-hidden="true" /></Button>
+                                                                        </div>}
                                                                     </div>
                                                                 );
                                                             })}
