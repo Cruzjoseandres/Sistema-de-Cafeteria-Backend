@@ -1,7 +1,7 @@
-import { Mesa } from 'src/mesa/entities/mesa.entity';
-import { Usuario } from 'src/usuario/entities/usuario.entity';
-import { Estado } from 'src/estado/entities/estado.entity';
-import { Cuenta } from 'src/cuenta/entities/cuenta.entity';
+import { Mesa } from '../../mesa/entities/mesa.entity';
+import { Usuario } from '../../usuario/entities/usuario.entity';
+import { Estado } from '../../estado/entities/estado.entity';
+import { Cuenta } from '../../cuenta/entities/cuenta.entity';
 import {
   Column,
   Entity,
@@ -51,6 +51,10 @@ export class Pedido {
   @ManyToOne(() => Usuario, (usuario) => usuario.pedidos)
   @JoinColumn({ name: 'id_usuario' })
   usuario: Usuario;
+
+  @ManyToOne(() => Usuario, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'eliminado_por_id' })
+  eliminado_por: Usuario | null;
 
   @ManyToOne(() => Mesa, (mesa) => mesa.pedidos, { nullable: true })
   @JoinColumn({ name: 'id_mesa' })

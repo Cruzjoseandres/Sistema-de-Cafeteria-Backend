@@ -12,9 +12,9 @@ const createPedido = async (data) => {
     }
 };
 
-const getAllPedidos = async () => {
+const getAllPedidos = async (params = {}) => {
     try {
-        const response = await apiClient.get(`/pedido`);
+        const response = await apiClient.get(`/pedido`, { params });
         return response.data;
     } catch (error) {
         console.error(error);

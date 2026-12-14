@@ -10,10 +10,13 @@ import {
   Req,
   Headers,
   ParseIntPipe,
+  Query,
+  ParseBoolPipe,
 } from '@nestjs/common';
 import { PedidoService } from './pedido.service';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 import { UpdatePedidoDto } from './dto/update-pedido.dto';
+import { DeletePedidoDto } from './dto/delete-pedido.dto';
 import { SyncDraftDto } from './dto/sync-draft.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -38,8 +41,11 @@ export class PedidoController {
 
   @Get()
   @Roles('ADMINISTRADOR', 'MESERO')
-  async findAll() {
-    return await this.pedidoService.findAll();
+  async findAll(
+    @Query('soloActivos', new ParseBoolPipe({ optional: true }))
+    soloActivos?: boolean,
+  ) {
+    return await this.pedidoService.findAll(soloActivos);
   }
 
   @Get('mis-pedidos')
@@ -103,8 +109,13 @@ export class PedidoController {
   @Roles('ADMINISTRADOR', 'MESERO')
   async remove(
     @Param('id', ParseIntPipe) id: number,
-    @Body('justificativo') justificativo: string,
+    @Body() deletePedidoDto: DeletePedidoDto,
+    @Req() req: { user: { userId: number } },
   ) {
-    return await this.pedidoService.remove(id, justificativo);
+    return await this.pedidoService.remove(
+      id,
+      deletePedidoDto.justificativo,
+      req.user.userId,
+    );
   }
 }

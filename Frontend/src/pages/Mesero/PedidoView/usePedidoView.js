@@ -105,7 +105,7 @@ export const usePedidoView = () => {
                 getAllProductos(),
                 getAllCategorias(),
                 getAllMesas(),
-                getAllPedidos()
+                getAllPedidos({ soloActivos: true })
             ]);
             setPedido(pedidoData);
             setProductos(productosData);
@@ -160,7 +160,7 @@ export const usePedidoView = () => {
             const updated = await updatePedido(pedido.id, { id_mesa: targetMesaId });
             setPedido(updated);
             try {
-                const pedidosData = await getAllPedidos();
+                const pedidosData = await getAllPedidos({ soloActivos: true });
                 setOccupiedMesaIds(computeOccupiedMesas(pedidosData, updated.id));
             } catch {
                 // Ignorar error secundario al refrescar ocupación
@@ -169,7 +169,7 @@ export const usePedidoView = () => {
         } catch (err) {
             console.error(err);
             try {
-                const pedidosData = await getAllPedidos();
+                const pedidosData = await getAllPedidos({ soloActivos: true });
                 setOccupiedMesaIds(computeOccupiedMesas(pedidosData, pedido.id));
             } catch {
                 // Ignorar error secundario

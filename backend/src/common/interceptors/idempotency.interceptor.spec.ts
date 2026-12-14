@@ -10,7 +10,7 @@ describe('IdempotencyInterceptor', () => {
     (IdempotencyInterceptor as any).store.clear();
   });
 
-  const makeContext = (body: any, key: string): ExecutionContext =>
+  const makeContext = (body: any, key?: string): ExecutionContext =>
     ({
       switchToHttp: () => ({
         getRequest: () => ({
@@ -62,5 +62,13 @@ describe('IdempotencyInterceptor', () => {
         },
       ),
     ).toThrow(ConflictException);
+  });
+
+  it('executes identical consecutive POSTs without an explicit key', async () => {
+    const handler = { handle: jest.fn(() => of({ ok: true })) };
+    const context = makeContext({ id_producto: 1, cantidad: 1 });
+    await lastValueFrom(interceptor.intercept(context, handler));
+    await lastValueFrom(interceptor.intercept(context, handler));
+    expect(handler.handle).toHaveBeenCalledTimes(2);
   });
 });

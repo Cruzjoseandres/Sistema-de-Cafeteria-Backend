@@ -59,21 +59,15 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const explicitKey =
-      req.headers['x-idempotency-key'] || req.headers['idempotency-key'];
+      req.headers?.['x-idempotency-key'] || req.headers?.['idempotency-key'];
+    if (!explicitKey) {
+      return next.handle();
+    }
     const bodyString = req.body ? JSON.stringify(req.body) : '';
     const requestHash = createHash('sha256').update(bodyString).digest('hex');
 
-    let idempotencyKey: string;
-    if (explicitKey) {
-      const userId = req.user?.userId || req.ip || 'anon';
-      idempotencyKey = `${method}:${req.originalUrl || req.url}:${userId}:${String(explicitKey)}`;
-    } else {
-      // Si el cliente no pasa encabezado explícito, generamos un fingerprint determinista
-      // basado en Método + URL + Usuario (o IP) + Cuerpo
-      const userId = req.user?.userId || req.ip || 'anon';
-      const rawString = `${method}:${req.originalUrl || req.url}:${userId}:${bodyString}`;
-      idempotencyKey = createHash('sha256').update(rawString).digest('hex');
-    }
+    const userId = req.user?.userId || req.ip || 'anon';
+    const idempotencyKey = `${method}:${req.originalUrl || req.url}:${userId}:${String(explicitKey)}`;
 
     const now = Date.now();
     for (const [key, record] of IdempotencyInterceptor.store.entries()) {

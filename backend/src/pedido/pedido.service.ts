@@ -81,8 +81,8 @@ export class PedidoService {
     });
   }
 
-  async findAll() {
-    return await this.pedidoRepository
+  async findAll(soloActivos = false) {
+    const query = this.pedidoRepository
       .createQueryBuilder('pedido')
       .leftJoinAndSelect('pedido.mesa', 'mesa')
       .leftJoinAndSelect('pedido.usuario', 'usuario')
@@ -93,9 +93,13 @@ export class PedidoService {
         'cuentas',
         'cuentas.D_E_L_E_T_E_D = false',
       )
-      .where('pedido.D_E_L_E_T_E_D = false')
-      .orderBy('pedido.created_at', 'DESC')
-      .getMany();
+      .where('pedido.D_E_L_E_T_E_D = false');
+    if (soloActivos) {
+      query.andWhere('pedido.id_estado IN (:...activeStateIds)', {
+        activeStateIds: [1, 2],
+      });
+    }
+    return query.orderBy('pedido.created_at', 'DESC').getMany();
   }
 
   async findMisPedidos(userId: number) {
@@ -248,7 +252,16 @@ export class PedidoService {
     });
   }
 
-  async remove(id: number, justificativo: string) {
+  async remove(id: number, justificativo: string, userId: number) {
+    if (
+      typeof justificativo !== 'string' ||
+      justificativo.trim().length < 3 ||
+      justificativo.trim().length > 500
+    ) {
+      throw new BadRequestException(
+        'El justificativo debe tener entre 3 y 500 caracteres',
+      );
+    }
     return this.dataSource.transaction(async (manager) => {
       const pedido = await manager
         .createQueryBuilder(Pedido, 'pedido')
@@ -289,7 +302,8 @@ export class PedidoService {
         { D_E_L_E_T_E_D: true },
       );
       pedido.D_E_L_E_T_E_D = true;
-      pedido.justificativo_eliminacion = justificativo;
+      pedido.justificativo_eliminacion = justificativo.trim();
+      pedido.eliminado_por = { id: userId } as Pedido['usuario'];
       return manager.save(pedido);
     });
   }

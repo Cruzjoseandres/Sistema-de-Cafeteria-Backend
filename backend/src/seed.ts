@@ -1,5 +1,5 @@
+import 'dotenv/config';
 import 'reflect-metadata';
-import 'tsconfig-paths/register';
 import * as bcrypt from 'bcrypt';
 import dataSource from './data-source';
 

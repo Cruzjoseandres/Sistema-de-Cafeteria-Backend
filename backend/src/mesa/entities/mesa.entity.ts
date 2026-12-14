@@ -1,5 +1,5 @@
-import { Pedido } from 'src/pedido/entities/pedido.entity';
-import { Estado } from 'src/estado/entities/estado.entity';
+import { Pedido } from '../../pedido/entities/pedido.entity';
+import { Estado } from '../../estado/entities/estado.entity';
 import {
   Column,
   Entity,

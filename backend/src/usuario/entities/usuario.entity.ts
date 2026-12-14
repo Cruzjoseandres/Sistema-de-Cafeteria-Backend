@@ -1,7 +1,7 @@
-import { Pedido } from 'src/pedido/entities/pedido.entity';
-import { Persona } from 'src/persona/entities/persona.entity';
-import { Rol } from 'src/rol/entities/rol.entity';
-import { Estado } from 'src/estado/entities/estado.entity';
+import { Pedido } from '../../pedido/entities/pedido.entity';
+import { Persona } from '../../persona/entities/persona.entity';
+import { Rol } from '../../rol/entities/rol.entity';
+import { Estado } from '../../estado/entities/estado.entity';
 import {
   Column,
   Entity,

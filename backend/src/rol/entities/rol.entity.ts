@@ -1,5 +1,5 @@
-import { Usuario } from 'src/usuario/entities/usuario.entity';
-import { Estado } from 'src/estado/entities/estado.entity';
+import { Usuario } from '../../usuario/entities/usuario.entity';
+import { Estado } from '../../estado/entities/estado.entity';
 import {
   Column,
   Entity,

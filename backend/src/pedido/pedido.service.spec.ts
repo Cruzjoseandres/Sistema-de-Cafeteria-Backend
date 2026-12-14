@@ -44,6 +44,53 @@ describe('PedidoService', () => {
     expect(service).toBeDefined();
   });
 
+  it('limits the opt-in listing to active orders', async () => {
+    const query = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      getMany: jest.fn().mockResolvedValue([]),
+    };
+    pedidoRepository.createQueryBuilder.mockReturnValue(query);
+    await service.findAll(true);
+    expect(query.andWhere).toHaveBeenCalledWith(
+      'pedido.id_estado IN (:...activeStateIds)',
+      { activeStateIds: [1, 2] },
+    );
+  });
+
+  it('records a deleter different from the creator in the deletion transaction', async () => {
+    const pedido = { id: 42, usuario: { id: 1 } };
+    const query = {
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      setLock: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      getOne: jest.fn().mockResolvedValue(pedido),
+      getRawMany: jest.fn().mockResolvedValue([{ id: 5, estadoId: 1 }]),
+    };
+    const manager = {
+      createQueryBuilder: jest.fn().mockReturnValue(query),
+      update: jest.fn(),
+      save: jest.fn((entity) => entity),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(manager));
+    const result = await service.remove(42, '  Duplicado  ', 7);
+    expect(result).toEqual(
+      expect.objectContaining({
+        usuario: { id: 1 },
+        eliminado_por: { id: 7 },
+        D_E_L_E_T_E_D: true,
+        justificativo_eliminacion: 'Duplicado',
+      }),
+    );
+    expect(manager.save).toHaveBeenCalledWith(pedido);
+    expect(manager.update).toHaveBeenCalledTimes(2);
+  });
+
   it.each(['findAll', 'findMisPedidos'] as const)(
     '%s excludes deleted cuentas in the left join while preserving pedido filters and relations',
     async (method) => {
@@ -57,7 +104,9 @@ describe('PedidoService', () => {
       };
       pedidoRepository.createQueryBuilder.mockReturnValue(queryBuilder);
 
-      const result = await service[method](7);
+      const result = await (method === 'findAll'
+        ? service.findAll()
+        : service.findMisPedidos(7));
 
       expect(pedidoRepository.createQueryBuilder).toHaveBeenCalledWith(
         'pedido',
@@ -128,7 +177,7 @@ describe('PedidoService', () => {
     };
     transactionMock.mockImplementation(async (cb) => cb(mockManager));
 
-    await expect(service.remove(42, 'error de prueba')).rejects.toThrow(
+    await expect(service.remove(42, 'error de prueba', 7)).rejects.toThrow(
       BadRequestException,
     );
     expect(mockManager.update).not.toHaveBeenCalled();
