@@ -454,6 +454,7 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { width: min(356px,calc(100vw
 .apple-catalog-copy span { font-size: .78rem; color: #78716C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apple-catalog-price-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 .apple-catalog-price-row em { font-style: normal; font-size: .9rem; font-weight: 750; color: #B4420A; }
+.apple-catalog-copy .apple-catalog-category-inline { display: none; }
 .apple-qty-stepper { display: inline-flex; align-items: center; background: #F5EFEA; border: 1px solid rgba(120,53,15,.12); border-radius: 12px; padding: 2px; gap: 2px; flex-shrink: 0; }
 .apple-qty-stepper button { width: 38px; height: 38px; border: 0; border-radius: 10px; background: #FFFFFF; color: #292524; font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; justify-content: center; touch-action: manipulation; transition: transform 100ms ease-out, background-color 120ms ease; }
 .apple-qty-stepper button:active:not(:disabled) { transform: scale(.93); }
@@ -530,6 +531,37 @@ body.desktop-forced .apple-form-wide { grid-column: 1/-1; }
   .apple-sheet-handle { display: none; }
   .apple-sheet::after { display: none !important; }
   .apple-order-actions { padding-left: max(24px,calc((100vw - 1120px)/2)); padding-right: max(24px,calc((100vw - 1120px)/2)); }
+}
+@media (max-width: 959px) {
+  .apple-sheet-wide { bottom: 0; height: 94dvh; max-height: 94dvh; }
+  .apple-sheet-wide .apple-sheet-header { padding: 8px 14px; }
+  .apple-sheet-wide .apple-modal-tabs-wrap { padding: 6px 12px; }
+  .apple-sheet-wide .apple-modal-tabs-wrap .apple-segmented button { min-height: 36px; padding: 6px 10px; }
+  .apple-sheet-wide .apple-modal-catalog-head { padding: 8px 12px; }
+  .apple-sheet-wide .apple-modal-catalog-head .apple-search { height: 38px; }
+  .apple-sheet-wide .apple-modal-catalog-head .apple-search input { height: 38px; min-height: 38px; padding-block: 6px; }
+  .apple-sheet-wide .apple-modal-catalog-head .apple-chips { padding-top: 8px; }
+  .apple-sheet-wide .apple-modal-catalog-head .apple-chips button { height: 32px; min-height: 32px; padding: 0 12px; }
+  .apple-sheet-wide .apple-modal-catalog-list { padding: 8px 12px; }
+  .apple-sheet-wide .apple-catalog-grid { gap: 6px; }
+  .apple-sheet-wide .apple-catalog-card { min-height: 64px; padding: 8px 10px; gap: 6px; }
+  .apple-sheet-wide .apple-catalog-top { gap: 8px; }
+  .apple-sheet-wide .apple-catalog-info { gap: 8px; }
+  .apple-sheet-wide .apple-catalog-thumb { width: 44px !important; height: 44px !important; border-radius: 10px !important; }
+  .apple-sheet-wide .apple-catalog-copy strong { font-size: .85rem; }
+  .apple-sheet-wide .apple-catalog-copy .apple-catalog-category { display: none; }
+  .apple-sheet-wide .apple-catalog-copy .apple-catalog-category-inline { display: block; min-width: 0; }
+  .apple-sheet-wide .apple-catalog-price-row { gap: 4px; margin-top: 0; }
+  .apple-sheet-wide .apple-catalog-price-row em { flex-shrink: 0; white-space: nowrap; font-size: .78rem; }
+  .apple-sheet-wide .apple-qty-stepper button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+  .apple-sheet-wide .apple-sheet-footer { flex-wrap: nowrap; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .apple-sheet-wide .apple-add-actions { display: flex; flex-wrap: nowrap; gap: 8px; }
+  .apple-sheet-wide .apple-add-actions .apple-button { white-space: nowrap; padding: 8px 10px; font-size: .8rem; }
+}
+@media (max-width: 639px) {
+  .apple-sheet-wide .apple-add-summary { display: none; }
+  .apple-sheet-wide .apple-add-actions { width: 100%; }
+  .apple-sheet-wide .apple-add-actions .apple-button:last-child { flex: 1; }
 }
 @media (hover:hover) and (pointer:fine) { .apple-button:hover { filter: brightness(.97); } .apple-product-card:hover { border-color: rgba(180,66,10,.3); } }
 @media (prefers-reduced-motion: reduce) { .apple-ui *, .apple-ui *::before, .apple-bottom-tabs * { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } .apple-ui button:active,.apple-ui a:active,.apple-bottom-tabs a:active { transform: none !important; } }

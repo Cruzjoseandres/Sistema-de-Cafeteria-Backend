@@ -2,7 +2,7 @@ import { Drawer } from 'vaul';
 import { X } from 'lucide-react';
 
 export default function BottomSheet({ open, onOpenChange, title, children, footer, dismissible = true, className = '' }) {
-    return <Drawer.Root open={open} onOpenChange={onOpenChange} dismissible={dismissible} handleOnly={true}>
+    return <Drawer.Root open={open} onOpenChange={onOpenChange} dismissible={dismissible} handleOnly={true} repositionInputs={false}>
         <Drawer.Portal>
             <Drawer.Overlay className="apple-sheet-overlay" />
             <Drawer.Content className={`apple-ui apple-sheet ${className}`} aria-describedby={undefined}>

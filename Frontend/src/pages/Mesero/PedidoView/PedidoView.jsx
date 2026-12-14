@@ -782,8 +782,9 @@ const PedidoView = () => {
                                                         <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="apple-catalog-thumb" />
                                                         <div className="apple-catalog-copy">
                                                             <strong>{p.nombre}</strong>
-                                                            <span>{p.categoria?.nombre}</span>
+                                                            <span className="apple-catalog-category">{p.categoria?.nombre}</span>
                                                             <div className="apple-catalog-price-row">
+                                                                {p.categoria?.nombre && <span className="apple-catalog-category-inline">{p.categoria.nombre} ·</span>}
                                                                 <em className="apple-price apple-tnum">Bs. {parseFloat(p.precio).toFixed(2)}</em>
                                                                 {isAgotado && <span className="apple-badge tone-danger">Agotado</span>}
                                                             </div>
@@ -919,11 +920,11 @@ const PedidoView = () => {
                     </div>
                 </Modal.Body>
                 <Modal.Footer className="border-t bg-white px-4 py-3 flex justify-between items-center">
-                    <div className="flex items-center gap-2">
+                    <div className="apple-add-summary flex items-center gap-2">
                         <span className="text-muted font-semibold">Total a agregar:</span>
                         <span className="font-bold text-xl" style={{ color: 'var(--cafe-primary)' }}>Bs. {totalSeleccionados.toFixed(2)}</span>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="apple-add-actions flex gap-2">
                         <Button variant="outline-secondary" onClick={() => setShowAddItemModal(false)} className="px-4 py-2 font-semibold rounded-xl">Cancelar</Button>
                         <Button
                             variant="primary"
