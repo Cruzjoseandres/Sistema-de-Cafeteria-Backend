@@ -405,7 +405,9 @@ const PedidoView = () => {
                     </div>
                 </div>
 
-                <SegmentedControl value={subViewType} onChange={setSubViewType} options={[{ value: 'cuentas', label: 'Por Cuentas' }, { value: 'totales', label: 'Por Totales' }]} label="Agrupación del pedido" />
+                <div className="apple-order-view-tabs">
+                    <SegmentedControl value={subViewType} onChange={setSubViewType} options={[{ value: 'cuentas', label: 'Por Cuentas' }, { value: 'totales', label: 'Por Totales' }]} label="Agrupación del pedido" />
+                </div>
 
                 {cuentas.length === 0 ? (
                     <div className="py-5 text-center px-3 bg-white rounded border shadow-sm">

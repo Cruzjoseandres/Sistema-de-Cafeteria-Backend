@@ -175,7 +175,39 @@ body:has(.apple-bottom-tabs) .apple-staff-content { padding-bottom: calc(80px + 
 .apple-login-card h1 { font-size: 1.65rem; margin-top: 20px; text-align: center; }
 .apple-login-card > p { text-align: center; margin-bottom: 26px; }
 .apple-login-mark { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 20px; background: #F3EBE4; color: #B4420A; margin: auto; }
-.apple-public-link { display: block; text-align: center; margin-top: 26px; min-height: 44px; padding: 10px; font-size: .875rem; }
+.apple-public-link { display: flex; align-items: center; justify-content: center; gap: 4px; width: fit-content; margin: 26px auto 0; min-height: 44px; padding: 10px 16px; border-radius: 999px; background: #F5EFEA; color: #B4420A; font-size: .875rem; font-weight: 650; }
+.apple-link-pill { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; background: #F5EFEA; color: #B4420A; font-size: .82rem; font-weight: 650; white-space: nowrap; }
+.apple-order-view-tabs { margin-bottom: 16px; }
+.apple-detail-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.apple-availability { display: inline-flex; padding: 6px 10px; border-radius: 999px; font-size: .75rem; font-weight: 650; background: #ECFDF3; color: #166534; }
+.apple-availability.is-unavailable { background: #FEF2F2; color: #991B1B; }
+.apple-showcase-gallery { min-width: 0; }
+.apple-gallery-hero { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #F3EBE4; cursor: zoom-in; }
+.apple-gallery-hero:disabled { cursor: default; }
+.apple-gallery-zoom { position: absolute; right: 16px; bottom: 24px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #FCFAF8; color: #78350F; box-shadow: 0 2px 12px rgba(41,37,36,.12); }
+.apple-gallery-dots { display: flex; justify-content: center; padding: 4px 0 16px; }
+.apple-gallery-dots button { display: grid; place-items: center; width: 32px; height: 36px; border: 0; background: transparent; cursor: pointer; }
+.apple-gallery-dots span { width: 8px; height: 8px; border: 1.5px solid #A88B78; border-radius: 50%; }
+.apple-gallery-dots .is-active span { background: #B4420A; border-color: #B4420A; }
+.apple-photo-lightbox { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 64px 56px; border: 0; background: #1C1917; color: #FFFFFF; }
+.apple-photo-lightbox::backdrop { background: rgba(28,25,23,.94); }
+.apple-photo-lightbox[open] { display: flex; align-items: center; justify-content: center; }
+.apple-photo-lightbox .apple-lightbox-image { width: 100%; height: 100%; object-fit: contain; border-radius: 0; background: transparent; }
+.apple-photo-lightbox button { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(255,255,255,.1); color: #FFFFFF; cursor: pointer; }
+.apple-lightbox-close { top: max(16px,env(safe-area-inset-top)); right: 16px; }
+.apple-lightbox-prev { left: 8px; top: calc(50% - 22px); }
+.apple-lightbox-next { right: 8px; top: calc(50% - 22px); }
+.apple-lightbox-count { position: absolute; bottom: 16px; left: 0; width: 100%; margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.apple-related-products { margin-top: 32px; }
+.apple-related-products > h2 { font-size: 1.2rem; letter-spacing: -.025em; margin-bottom: 16px; }
+.apple-related-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 12px; }
+.apple-related-card { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid #EAE2DC; border-radius: 18px; background: #FFFFFF; color: #292524; }
+.apple-related-card > .apple-product-photo { width: 72px; height: 72px; border-radius: 12px; flex-shrink: 0; }
+.apple-related-card > div { flex: 1; min-width: 0; }
+.apple-related-card h3 { margin: 0 0 6px; font-size: .95rem; overflow-wrap: anywhere; }
+.apple-related-card .apple-price { font-weight: 700; font-variant-numeric: tabular-nums; }
+.apple-related-card > svg { flex-shrink: 0; color: #B4420A; }
+.apple-related-card:hover { border-color: #B4420A; }
 .apple-sheet-overlay { position: fixed; inset: 0; z-index: 1200; background: rgba(41,37,36,.35); }
 .apple-sheet { position: fixed; z-index: 1201; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 92dvh; display: flex; flex-direction: column; background: #FCFAF8; border-radius: 24px 24px 0 0; border: 1px solid rgba(120,53,15,.1); box-shadow: var(--shadow-sheet); outline: none; overflow: hidden; box-sizing: border-box; }
 .apple-sheet[data-vaul-drawer] { touch-action: pan-y; }
@@ -615,9 +647,13 @@ body.desktop-forced .apple-form-wide { grid-column: 1/-1; }
 @media (min-width: 960px) {
   .apple-bottom-tabs { display: none; }
   body:has(.apple-bottom-tabs) .apple-staff-content { padding-bottom: 0; }
-  .apple-desktop-nav { display: flex; gap: 4px; align-items: center; font-size: .8rem; }
-  .apple-desktop-nav a { padding: 12px 10px; min-height: 44px; color: #78716C; border-radius: 10px; }
-  .apple-desktop-nav .active { background: #F3EBE4; color: #B4420A; }
+  .apple-desktop-nav { display: inline-flex; gap: 12px; align-items: center; }
+  .apple-desktop-nav-track { display: inline-flex; align-items: center; gap: 2px; background: #F3EBE4; padding: 4px; border-radius: 999px; }
+  .apple-desktop-nav-track a { height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; font-weight: 600; color: #78716C; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; }
+  .apple-desktop-nav-track a:hover { background: rgba(255,255,255,.6); color: #B4420A; }
+  .apple-desktop-nav-track a.active { background: #FFFFFF; color: #B4420A; font-weight: 700; box-shadow: 0 1px 3px rgba(41,37,36,.08); }
+  .apple-desktop-nav a.apple-desktop-nav-primary { background: #B4420A; color: #FFFFFF; height: 38px; padding: 0 16px; border-radius: 999px; font-size: .84rem; font-weight: 650; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 2px 8px rgba(180,66,10,.22); }
+  .apple-desktop-nav a.apple-desktop-nav-primary:hover { background: #963708; color: #FFFFFF; }
   .apple-sheet { left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%,-50%) !important; width: min(600px,90vw); max-height: 88dvh; border-radius: 24px; }
   .apple-sheet-wide { width: min(1180px,94vw); }
   .apple-sheet-handle { display: none; }

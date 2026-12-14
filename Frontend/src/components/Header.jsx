@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Coffee, Download, LogIn, LogOut, UserRound } from 'lucide-react';
+import { createElement } from 'react';
+import { Coffee, Download, LogIn, LogOut, UserRound, UtensilsCrossed } from 'lucide-react';
 import { getUserInfo, isAuthenticated } from '../../utils/TokenUtilities';
 import useAuthentication from '../../hooks/useAuthentication';
 import { usePWA } from '../hooks/usePWA';
@@ -11,14 +12,19 @@ export default function Header() {
     const user = getUserInfo();
     const { isInstallable, installPWA } = usePWA();
     const { pathname } = useLocation();
+    const links = staffLinks(user?.rol);
+    const primaryAction = links.find(link => link.primary);
     if (/\/mesero\/pedido\//.test(pathname)) return null;
     const home = authenticated ? user?.rol === 'ADMINISTRADOR' ? '/admin' : '/mesero/mesas' : '/menu';
     return <header className="apple-ui apple-topbar">
         <div className="apple-topbar-inner">
             <Link className="apple-brand" to={home}><Coffee size={22} /><span>El Café de la Comadre</span></Link>
             {authenticated && <nav className="apple-desktop-nav" aria-label="Navegación">
-                {staffLinks(user?.rol).map(({ to, label }) => <NavLink key={label} to={to} end>{label}</NavLink>)}
-                {user?.rol === 'ADMINISTRADOR' && <NavLink to="/menu">Menú</NavLink>}
+                <div className="apple-desktop-nav-track">
+                    {links.filter(link => !link.primary).map(({ to, label, icon }) => <NavLink key={label} to={to} end>{createElement(icon, { size: 15, 'aria-hidden': true })}{label}</NavLink>)}
+                    {user?.rol === 'ADMINISTRADOR' && <NavLink to="/menu"><UtensilsCrossed size={15} aria-hidden="true" />Menú</NavLink>}
+                </div>
+                {primaryAction && <Link className="apple-desktop-nav-primary" to={primaryAction.to}><primaryAction.icon size={16} aria-hidden="true" />Nuevo</Link>}
             </nav>}
             <div className="apple-row">
                 {isInstallable && <button className="apple-install-pill" onClick={installPWA} aria-label="Instalar aplicación"><Download size={15} /><span>Instalar</span></button>}

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useRendimientoPersonal } from './useRendimientoPersonal';
 import { usePagination } from '../../../../hooks/usePagination';
@@ -51,7 +52,7 @@ export default function RendimientoPersonal() {
                 const pedidos = Number(item.pedidos_atendidos || 0);
                 const total = Number(item.total_recaudado || 0);
                 const ticketAvg = pedidos > 0 ? total / pedidos : 0;
-                return <article className="apple-card apple-list-card" key={item.usuario_id || index}><h3>{item.mesero}</h3><dl className="apple-data-list"><div><dt>Pedidos atendidos</dt><dd>{pedidos}</dd></div><div><dt>Ticket promedio</dt><dd>Bs. {ticketAvg.toFixed(2)}</dd></div><div><dt>Total recaudado</dt><dd className="apple-price">Bs. {total.toFixed(2)}</dd></div></dl><button className="apple-button secondary" disabled={loadingPedidos} onClick={() => fetchPedidosMesero(item.usuario_id, item.mesero)}>Ver pedidos →</button></article>;
+                return <article className="apple-card apple-list-card" key={item.usuario_id || index}><h3>{item.mesero}</h3><dl className="apple-data-list"><div><dt>Pedidos atendidos</dt><dd>{pedidos}</dd></div><div><dt>Ticket promedio</dt><dd>Bs. {ticketAvg.toFixed(2)}</dd></div><div><dt>Total recaudado</dt><dd className="apple-price">Bs. {total.toFixed(2)}</dd></div></dl><button className="apple-button secondary" disabled={loadingPedidos} onClick={() => fetchPedidosMesero(item.usuario_id, item.mesero)}>Ver pedidos <ChevronRight size={15} strokeWidth={2.2} aria-hidden="true" /></button></article>;
             })}</div>
             {!pagination.totalItems && <p className="apple-empty">No hay datos de rendimiento en este rango.</p>}
             <PaginationBar {...pagination} />

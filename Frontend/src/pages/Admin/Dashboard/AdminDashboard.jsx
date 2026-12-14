@@ -1,6 +1,6 @@
 import { createElement, useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { QrCode, Plus, Package, ChartNoAxesCombined, Wallet, Banknote, Receipt } from 'lucide-react';
+import { QrCode, Plus, Package, ChartNoAxesCombined, Wallet, Banknote, Receipt, ChevronRight } from 'lucide-react';
 import ReporteService from '../../../../services/ReporteService';
 import { getUserInfo } from '../../../../utils/TokenUtilities';
 import { PageHeading, ActivityCards, LoadingError } from '../../../components/ui/AdminShared';
@@ -61,7 +61,7 @@ export default function AdminDashboard() {
         </div>}
         <div className="apple-section-heading"><h2>Acciones rápidas</h2></div>
         <div className="apple-quick-actions apple-dashboard-actions"><button onClick={() => navigate('/admin/ventas')}><Plus size={23} />Nueva Venta</button><button onClick={openQr}><QrCode size={23} />Código QR de Cobro</button><button onClick={() => navigate('/admin/productos')}><Package size={23} />Productos</button><button onClick={() => navigate('/admin/reportes')}><ChartNoAxesCombined size={23} />Reportes</button></div>
-        <div className="apple-section-heading"><h2>Actividad Reciente</h2><Link to="/admin/actividad-reciente">Ver todo →</Link></div>
+        <div className="apple-section-heading"><h2>Actividad Reciente</h2><Link className="apple-link-pill" to="/admin/actividad-reciente">Ver todo <ChevronRight size={15} strokeWidth={2.2} aria-hidden="true" /></Link></div>
         <ActivityCards items={[...(kpis?.recent_orders || [])].reverse()} />
         </>}
     </section>;
