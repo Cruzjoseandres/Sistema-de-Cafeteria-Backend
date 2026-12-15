@@ -1,12 +1,12 @@
 import BottomTabBar from './components/BottomTabBar';
 import { PageSkeleton } from './components/ui/Skeleton';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import Header from './components/Header.jsx';
-import ProtectedRoute from './components/ProtectedRoute.jsx';
+import { StaffRoute, DefaultHomeRedirect } from './components/SessionGate.jsx';
+import { useSessionVerification } from './hooks/useSessionVerification.js';
 import AdminLayout from './components/AdminLayout/AdminLayout.jsx';
-import { getUserInfo, removeAccessToken, saveCsrfToken, saveUserInfo } from '../utils/TokenUtilities.js';
-import { getProfile } from '../services/AuthService.js';
+import { getUserInfo } from '../utils/TokenUtilities.js';
 import { useViewMode } from './hooks/useViewMode.js';
 import { useTheme } from './hooks/useTheme.js';
 
@@ -43,63 +43,11 @@ const PublicLayout = () => {
   );
 };
 
-const StaffRoute = ({ sessionReady, ...props }) => sessionReady
-  ? <ProtectedRoute {...props} />
-  : <PageSkeleton />;
-
-const DefaultHomeRedirect = ({ sessionReady }) => {
-  if (!sessionReady) return <PageSkeleton />;
-  const role = getUserInfo()?.rol;
-  const home = role === 'MESERO' ? '/mesero/mesas' : role === 'ADMINISTRADOR' ? '/admin' : '/menu';
-  return <Navigate to={home} replace />;
-};
-
 const App = () => {
   useTheme();
-  const [sessionReady, setSessionReady] = useState(false);
+  const { sessionStatus, retrySession } = useSessionVerification();
   // Aplica la clase desktop-forced si el usuario la tenía guardada
   useViewMode();
-
-  useEffect(() => {
-    let active = true;
-    const verifySession = async () => {
-      const currentUser = getUserInfo();
-      if (window.location.pathname === '/login') {
-        if (active) setSessionReady(true);
-        return;
-      }
-      try {
-        const profile = await getProfile();
-        if (!active) return;
-        if (profile?.csrf_token) saveCsrfToken(profile.csrf_token);
-        if (profile?.userId && profile?.rol) {
-          saveUserInfo({
-            id: profile.userId,
-            username: profile.username,
-            rol: profile.rol,
-            persona: currentUser?.persona,
-          });
-        }
-      } catch (error) {
-        if (!active) return;
-        if (error?.response?.status === 401) {
-          removeAccessToken();
-          if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/mesero')) {
-            window.location.href = '/login';
-          }
-        }
-      } finally {
-        if (active) setSessionReady(true);
-      }
-    };
-
-    verifySession();
-    const intervalId = setInterval(verifySession, 300000);
-    return () => {
-      active = false;
-      clearInterval(intervalId);
-    };
-  }, []);
 
   return (
     <Router>
@@ -112,14 +60,14 @@ const App = () => {
             <Route path="/producto/:id" element={<ProductoDetalle />} />
 
             {/* Redirect raíz al menú público */}
-            <Route path="/" element={<DefaultHomeRedirect sessionReady={sessionReady} />} />
-            <Route path="/mesero" element={<StaffRoute sessionReady={sessionReady} allowedRoles={['MESERO']}><Navigate to="/mesero/mesas" replace /></StaffRoute>} />
+            <Route path="/" element={<DefaultHomeRedirect sessionStatus={sessionStatus} retrySession={retrySession} />} />
+            <Route path="/mesero" element={<StaffRoute sessionStatus={sessionStatus} retrySession={retrySession} allowedRoles={['MESERO']}><Navigate to="/mesero/mesas" replace /></StaffRoute>} />
 
             {/* Rutas de Mesero */}
             <Route
               path="/mesero/mesas"
               element={
-                <StaffRoute sessionReady={sessionReady} allowedRoles={['MESERO']}>
+                <StaffRoute sessionStatus={sessionStatus} retrySession={retrySession} allowedRoles={['MESERO']}>
                   <MeseroMesas />
                 </StaffRoute>
               }
@@ -127,7 +75,7 @@ const App = () => {
             <Route
               path="/mesero/mis-pedidos"
               element={
-                <StaffRoute sessionReady={sessionReady} allowedRoles={['MESERO']}>
+                <StaffRoute sessionStatus={sessionStatus} retrySession={retrySession} allowedRoles={['MESERO']}>
                   <MeseroMisPedidos />
                 </StaffRoute>
               }
@@ -135,7 +83,7 @@ const App = () => {
             <Route
               path="/mesero/pedido/:id"
               element={
-                <StaffRoute sessionReady={sessionReady} allowedRoles={['MESERO']}>
+                <StaffRoute sessionStatus={sessionStatus} retrySession={retrySession} allowedRoles={['MESERO']}>
                   <PedidoView />
                 </StaffRoute>
               }
@@ -146,7 +94,7 @@ const App = () => {
           <Route
             path="/admin"
             element={
-              <StaffRoute sessionReady={sessionReady} allowedRoles={['ADMINISTRADOR']}>
+              <StaffRoute sessionStatus={sessionStatus} retrySession={retrySession} allowedRoles={['ADMINISTRADOR']}>
                 <AdminLayout />
               </StaffRoute>
             }
@@ -163,7 +111,7 @@ const App = () => {
             <Route path="menu" element={<MenuPublico />} />
             <Route path="producto/:id" element={<ProductoDetalle />} />
           </Route>
-          <Route path="*" element={<DefaultHomeRedirect sessionReady={sessionReady} />} />
+          <Route path="*" element={<DefaultHomeRedirect sessionStatus={sessionStatus} retrySession={retrySession} />} />
         </Routes>
       </Suspense>
     </Router>

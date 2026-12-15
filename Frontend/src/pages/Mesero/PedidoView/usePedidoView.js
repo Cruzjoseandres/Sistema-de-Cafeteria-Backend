@@ -32,6 +32,8 @@ export const usePedidoView = () => {
     const paymentIdempotencyKeyRef = useRef(null);
     const draftIdempotencyKeyRef = useRef(null);
     const draftPayloadSigRef = useRef('');
+    const draftRevisionRef = useRef(0);
+    const savingRef = useRef(false);
     const loadGenerationRef = useRef(0);
     const isMountedRef = useRef(false);
     const activeOrderIdRef = useRef(null);
@@ -56,7 +58,11 @@ export const usePedidoView = () => {
     const [occupiedMesaIds, setOccupiedMesaIds] = useState(new Set());
 
     const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
+    const [saving, setSavingState] = useState(false);
+    const setSaving = useCallback((value) => {
+        savingRef.current = value;
+        setSavingState(value);
+    }, []);
     const [error, setError] = useState(null);
 
     const [showAddCuentaModal, setShowAddCuentaModal] = useState(false);
@@ -113,16 +119,6 @@ export const usePedidoView = () => {
         setHasUnsavedChanges(false);
     }, []);
 
-    const loadCuentasYDetalles = async (pedidoId, gen = loadGenerationRef.current) => {
-        const isActive = () => isActiveLoad(gen, pedidoId);
-        const snapshot = await loadAccountsSnapshot(pedidoId, {
-            getCuentasByPedido, getDetallesByCuenta,
-        }, isActive);
-        if (!isActive() || !snapshot) return null;
-        publishAccounts(snapshot);
-        return snapshot.cuentas;
-    };
-
     const loadData = useCallback(async () => {
         if (!isMountedRef.current || String(id) !== String(activeOrderIdRef.current)) return;
         const gen = ++loadGenerationRef.current;
@@ -162,7 +158,7 @@ export const usePedidoView = () => {
         } finally {
             if (isActive()) setLoading(false);
         }
-    }, [id, isActiveLoad, publishAccounts, cancelConfirm]);
+    }, [id, isActiveLoad, publishAccounts, cancelConfirm, setSaving]);
 
     useEffect(() => {
         isMountedRef.current = true;
@@ -358,23 +354,25 @@ export const usePedidoView = () => {
                 draftPayloadSigRef.current = sig;
             }
 
+            const submittedRevision = draftRevisionRef.current;
             const result = await syncPedidoDraft(pedido.id, payload, draftIdempotencyKeyRef.current);
             if (!isActiveLoad(gen, pedido.id)) return { success: false };
             draftIdempotencyKeyRef.current = null;
             draftPayloadSigRef.current = '';
 
-            const cuentasData = result?.cuentas ?? await loadCuentasYDetalles(pedido.id, gen);
+            const snapshot = result?.cuentas && result?.detallesPorCuenta
+                ? { cuentas: result.cuentas, detalles: result.detallesPorCuenta }
+                : await loadAccountsSnapshot(pedido.id, { getCuentasByPedido, getDetallesByCuenta }, () => isActiveLoad(gen, pedido.id));
             if (!isActiveLoad(gen, pedido.id)) return { success: false };
-            if (result?.cuentas && result?.detallesPorCuenta) {
-                setCuentas(result.cuentas);
-                setDetallesPorCuenta(result.detallesPorCuenta);
-                setDraftCuentas(JSON.parse(JSON.stringify(result.cuentas)));
-                setDraftDetallesPorCuenta(JSON.parse(JSON.stringify(result.detallesPorCuenta)));
-                setHasUnsavedChanges(false);
+            if (draftRevisionRef.current !== submittedRevision) {
+                setHasUnsavedChanges(true);
+                return { success: false };
             }
+            if (!snapshot) return { success: false };
+            publishAccounts(snapshot);
 
             if (!silent) showSuccess('Cambios guardados exitosamente');
-            return { success: true, cuentaIdMap: result?.cuentaIdMap || {}, cuentasData };
+            return { success: true, cuentaIdMap: result?.cuentaIdMap || {}, cuentasData: snapshot.cuentas };
         } catch (error) {
             if (!isActiveLoad(gen, pedido.id)) return { success: false };
             console.error('Error al guardar borrador:', error);
@@ -386,12 +384,14 @@ export const usePedidoView = () => {
     };
 
     const handleCancelarCambios = async () => {
+        if (savingRef.current) return;
         const isActive = captureAction();
         if (!isActive()) return;
         if (!hasUnsavedChanges) return;
         const confirmed = await showConfirm('¿Descartar todos los cambios recientes sin guardar?');
-        if (!isActive()) return;
+        if (!isActive() || savingRef.current) return;
         if (confirmed) {
+            ++draftRevisionRef.current;
             setDraftCuentas(JSON.parse(JSON.stringify(cuentas)));
             setDraftDetallesPorCuenta(JSON.parse(JSON.stringify(detallesPorCuenta)));
             setHasUnsavedChanges(false);
@@ -401,6 +401,8 @@ export const usePedidoView = () => {
 
     // --- CUENTAS DRAFT ---
     const handleAddCuenta = () => {
+        if (savingRef.current) return;
+        ++draftRevisionRef.current;
         const newTempId = generateTempId();
         // Si el usuario no asignó nombre, auto-generar "Cuenta N"
         const autoNombre = asignarNombre && nombreCliente.trim()
@@ -426,6 +428,7 @@ export const usePedidoView = () => {
     };
 
     const handleDeleteCuenta = async (cuentaId) => {
+        if (savingRef.current) return;
         const isActive = captureAction();
         if (!isActive()) return;
         const targetCuenta = draftCuentas.find(c => c.id === cuentaId) || cuentas.find(c => c.id === cuentaId);
@@ -446,8 +449,9 @@ export const usePedidoView = () => {
             : '¿Estás seguro de quitar esta cuenta y todos sus items de tu borrador?';
 
         const confirmed = await showConfirm(confirmMessage);
-        if (!isActive()) return;
+        if (!isActive() || savingRef.current) return;
         if (confirmed) {
+            ++draftRevisionRef.current;
             setDraftCuentas(prev => prev.filter(c => c.id !== cuentaId));
             setDraftDetallesPorCuenta(prev => {
                 const next = { ...prev };
@@ -460,6 +464,7 @@ export const usePedidoView = () => {
 
     // --- AGREGAR PRODUCTOS CHECKLIST DRAFT ---
     const handleOpenAddItem = (cuentaId) => {
+        if (savingRef.current) return;
         setSelectedCuentaId(cuentaId);
         setBusquedaProducto('');
         setFiltroCategoria('');
@@ -531,8 +536,10 @@ export const usePedidoView = () => {
     };
 
     const handleAddMultipleItems = () => {
+        if (savingRef.current) return;
         const items = Object.entries(productosSeleccionados).filter(([, data]) => data.cantidad !== '' && parseInt(data.cantidad) > 0);
         if (items.length === 0) return;
+        ++draftRevisionRef.current;
 
         const nuevosDetalles = items.map(([id_producto, data]) => {
             const prod = productos.find(p => p.id === parseInt(id_producto));
@@ -564,6 +571,7 @@ export const usePedidoView = () => {
 
     // --- MODIFICAR PRODUCTOS EN LA CUENTA DRAFT ---
     const handleCambiarCantidadDetalle = async (detalleId, nuevaCantidad) => {
+        if (savingRef.current) return;
         const isActive = captureAction();
         if (!isActive()) return;
         const todosLosDetallesDraft = draftCuentas.flatMap(c => draftDetallesPorCuenta[c.id] || []);
@@ -580,6 +588,7 @@ export const usePedidoView = () => {
             return;
         }
 
+        ++draftRevisionRef.current;
         setDraftDetallesPorCuenta(prev => {
             const next = { ...prev };
             const cuentaId = detalle.cuenta.id;
@@ -638,6 +647,8 @@ export const usePedidoView = () => {
     };
 
     const handleDeleteDetalle = async (detalleId) => {
+        if (savingRef.current) return;
+        ++draftRevisionRef.current;
         setDraftDetallesPorCuenta(prev => {
             const next = { ...prev };
             for (const cuentaId in next) {
@@ -657,7 +668,9 @@ export const usePedidoView = () => {
     // Agrupa cambios de entrega para sincronizarlos con el servidor.
     // ------------------------------------
     const handleEntregarItem = (detalleId, nuevaCantidad) => {
+        if (savingRef.current) return;
         if (detalleId > 0) {
+            ++draftRevisionRef.current;
             deliveryPendingMap.current[detalleId] = nuevaCantidad;
 
             setDraftDetallesPorCuenta(prev => {

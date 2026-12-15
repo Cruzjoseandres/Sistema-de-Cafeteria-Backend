@@ -51,6 +51,59 @@ function dirtyOrder(fixture) {
     assert.equal(fixture.render().hasUnsavedChanges, true);
 }
 
+for (const action of ['handleDeleteDetalle', 'handleCambiarCantidadDetalle']) {
+    test(`${action}: edits attempted during a same-order save are blocked, then allowed after completion`, async () => {
+        const save = deferred();
+        const fixture = await mountOrder({
+            getDetallesByCuenta: async () => [{ id: 100, cuenta: { id: 10 }, cantidad: 2, producto: { id: 1, precio: 20 }, subtotal: 40 }],
+            syncPedidoDraft: () => save.promise,
+        });
+        await fixture.render().handleCambiarCantidadDetalle(100, 1);
+        const beforeSave = fixture.render();
+        const pending = beforeSave.handleGuardarCambios();
+        assert.equal(fixture.render().saving, true);
+        const draft = fixture.render().detallesPorCuenta;
+        const writes = fixture.harness.writes;
+
+        // Exercise callbacks captured both before and after React publishes saving=true.
+        await beforeSave[action](100, 3);
+        await fixture.render()[action](100, 3);
+        assert.equal(fixture.harness.writes, writes);
+        assert.deepEqual(fixture.render().detallesPorCuenta, draft);
+        assert.equal(fixture.render().hasUnsavedChanges, true);
+
+        save.resolve({ cuentas: [{ id: 10, total: 20 }], detallesPorCuenta: draft });
+        await pending;
+        assert.equal(fixture.render().saving, false);
+        assert.equal(fixture.render().hasUnsavedChanges, false);
+        assert.equal(fixture.render().detallesPorCuenta[10][0].cantidad, 1);
+
+        await fixture.render().handleDeleteDetalle(100);
+        assert.deepEqual(fixture.render().detallesPorCuenta[10], []);
+        assert.equal(fixture.render().hasUnsavedChanges, true);
+    });
+}
+
+for (const action of ['handleCancelarCambios', 'handleDeleteCuenta']) {
+    test(`${action}: confirmation opened before save cannot mutate its pending draft`, async () => {
+        const save = deferred();
+        const fixture = await mountOrder({ syncPedidoDraft: () => save.promise });
+        dirtyOrder(fixture);
+        const newCuenta = fixture.render().cuentas.find(c => c.isNew);
+        const confirmation = fixture.render()[action](newCuenta.id);
+        const draft = fixture.render().cuentas;
+        const details = fixture.render().detallesPorCuenta;
+        const pending = fixture.render().handleGuardarCambios();
+        fixture.confirmation.resolve(true);
+        await confirmation;
+        assert.deepEqual(fixture.render().cuentas, draft);
+        assert.equal(fixture.render().hasUnsavedChanges, true);
+        save.resolve({ cuentas: draft, detallesPorCuenta: details });
+        await pending;
+        assert.deepEqual(fixture.render().cuentas, draft);
+    });
+}
+
 test('stale Discard confirmation cannot overwrite order 2 draft or clear its dirty flag', async () => {
     const fixture = await mountOrder();
     dirtyOrder(fixture);

@@ -442,16 +442,16 @@ const PedidoView = () => {
                                                     <>
                                                         {canDeleteCuenta(cuenta) && (
                                                             <Button variant="outline-danger" size="sm" className="flex items-center justify-center gap-1 px-3 py-1 rounded whitespace-nowrap"
-                                                                onClick={() => handleDeleteCuenta(cuenta.id)}>
+                                                                disabled={saving} onClick={() => handleDeleteCuenta(cuenta.id)}>
                                                                 <span className="material-symbols-outlined text-base">delete</span> Descartar
                                                             </Button>
                                                         )}
                                                         <Button variant="primary" size="sm" className="flex items-center justify-center gap-1 px-3 py-1 rounded font-bold whitespace-nowrap"
-                                                            onClick={() => handleOpenAddItem(cuenta.id)}>
+                                                            disabled={saving} onClick={() => handleOpenAddItem(cuenta.id)}>
                                                             <span className="material-symbols-outlined text-base">add_circle</span> Añadir
                                                         </Button>
                                                         <Button variant="success" size="sm" className="flex items-center justify-center gap-1 px-3 py-1 rounded font-bold text-white whitespace-nowrap"
-                                                            onClick={() => handleOpenPaymentModal(cuenta.id)}>
+                                                            disabled={saving} onClick={() => handleOpenPaymentModal(cuenta.id)}>
                                                             <span className="material-symbols-outlined text-base">payments</span> Cobrar
                                                         </Button>
                                                     </>
@@ -553,13 +553,14 @@ const PedidoView = () => {
                                                                         {editable && <div className="apple-item-controls">
                                                                             <div className="apple-qty-stepper">
                                                                                     <Button variant="outline-secondary" size="sm" aria-label="Reducir cantidad"
-                                                                                        onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad - 1)}>
+                                                                                        disabled={saving} onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad - 1)}>
                                                                                         -
                                                                                     </Button>
                                                                                     <div className="apple-stepper-value">
                                                                                         <Form.Control
                                                                                             type="number"
                                                                                             aria-label="Cantidad del producto"
+                                                                                            disabled={saving}
                                                                                             className="p-0 text-center font-bold border-0 bg-transparent"
                                                                                             style={{ width: '34px', boxShadow: 'none' }}
                                                                                             defaultValue={det.cantidad}
@@ -578,12 +579,12 @@ const PedidoView = () => {
                                                                                         />
                                                                                     </div>
                                                                                     <Button variant="outline-secondary" size="sm" className="is-plus" aria-label="Aumentar cantidad"
-                                                                                        onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad + 1)}>
+                                                                                        disabled={saving} onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad + 1)}>
                                                                                         +
                                                                                     </Button>
                                                                                 </div>
                                                                             <Button variant="outline-danger" size="sm" className="apple-item-delete"
-                                                                                aria-label="Eliminar ítem" onClick={() => handleDeleteDetalle(det.id)}><Trash2 size={18} aria-hidden="true" /></Button>
+                                                                                disabled={saving} aria-label="Eliminar ítem" onClick={() => handleDeleteDetalle(det.id)}><Trash2 size={18} aria-hidden="true" /></Button>
                                                                         </div>}
                                                                     </div>
                                                                 );
@@ -659,7 +660,7 @@ const PedidoView = () => {
                     <Button
                         variant="primary"
                         onClick={handleAddCuenta}
-                        disabled={asignarNombre && !nombreCliente.trim()}
+                        disabled={saving || (asignarNombre && !nombreCliente.trim())}
                         className="px-4"
                     >
                         Crear Cuenta
@@ -909,7 +910,7 @@ const PedidoView = () => {
                         <Button
                             variant="primary"
                             onClick={handleAddMultipleItems}
-                            disabled={listaSeleccionados.length === 0}
+                            disabled={saving || listaSeleccionados.length === 0}
                             className="px-4 py-2 font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm border-0"
                             style={{ backgroundColor: 'var(--cafe-primary)', color: '#ffffff' }}
                         >
