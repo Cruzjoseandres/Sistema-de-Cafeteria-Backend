@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { CloudinaryService } from './cloudinary.service';
+import { v2 as cloudinary } from 'cloudinary';
 
 describe('CloudinaryService', () => {
   let service: CloudinaryService;
@@ -9,6 +10,26 @@ describe('CloudinaryService', () => {
       get: jest.fn().mockReturnValue('test'),
     } as unknown as ConfigService;
     service = new CloudinaryService(configService);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('distinguishes confirmed empty QR searches from operational failures', async () => {
+    const execute = jest
+      .fn()
+      .mockResolvedValueOnce({ resources: [] })
+      .mockRejectedValueOnce(new Error('Network failure'))
+      .mockResolvedValueOnce({});
+    jest.spyOn(cloudinary.search, 'expression').mockReturnValue({
+      sort_by: jest.fn().mockReturnThis(),
+      max_results: jest.fn().mockReturnThis(),
+      execute,
+    } as any);
+    await expect(service.getLatestQRUrl()).resolves.toBeNull();
+    await expect(service.getLatestQRUrl()).rejects.toThrow('Network failure');
+    await expect(service.getLatestQRUrl()).rejects.toThrow(
+      'Invalid Cloudinary QR search response',
+    );
   });
 
   it('extracts public_id cleanly from transformed Cloudinary URLs', () => {

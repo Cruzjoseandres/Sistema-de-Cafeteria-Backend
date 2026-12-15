@@ -1,4 +1,5 @@
 import { computeOccupiedMesas } from './occupiedMesas';
+import { loadAccountsSnapshot, loadOrderSnapshot } from './loadOrderSnapshot';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { getPedidoById, getAllPedidos, updatePedido, deletePedido, generateWhatsAppPdf, syncPedidoDraft } from '../../../../services/PedidoService';
@@ -31,6 +32,9 @@ export const usePedidoView = () => {
     const paymentIdempotencyKeyRef = useRef(null);
     const draftIdempotencyKeyRef = useRef(null);
     const draftPayloadSigRef = useRef('');
+    const loadGenerationRef = useRef(0);
+    const isMountedRef = useRef(false);
+    const activeOrderIdRef = useRef(null);
 
     // UI State for Modals
     const [showJustificativoModal, setShowJustificativoModal] = useState(false);
@@ -84,51 +88,74 @@ export const usePedidoView = () => {
 
     const { toast, confirm, showSuccess, showError, hideToast, showConfirm } = useNotification();
 
-    const loadData = useCallback(async () => {
-        try {
-            setLoading(true);
-            const [pedidoData, productosData, categoriasData, mesasData, pedidosData] = await Promise.all([
-                getPedidoById(id),
-                getAllProductos(),
-                getAllCategorias(),
-                getAllMesas(),
-                getAllPedidos({ soloActivos: true })
-            ]);
-            setPedido(pedidoData);
-            setProductos(productosData);
-            setCategorias(categoriasData);
-            setMesas(mesasData);
-            setOccupiedMesaIds(computeOccupiedMesas(pedidosData, pedidoData.id));
+    const isActiveLoad = useCallback((gen, pedidoId) => (
+        isMountedRef.current && gen === loadGenerationRef.current &&
+        String(pedidoId) === String(activeOrderIdRef.current)
+    ), []);
 
-            await loadCuentasYDetalles(pedidoData.id);
+    const invalidateLoad = useCallback(() => {
+        isMountedRef.current = false;
+        ++loadGenerationRef.current;
+    }, []);
+
+    const publishAccounts = useCallback(({ cuentas, detalles }) => {
+        setCuentas(cuentas);
+        setDraftCuentas(JSON.parse(JSON.stringify(cuentas)));
+        setDetallesPorCuenta(detalles);
+        setDraftDetallesPorCuenta(JSON.parse(JSON.stringify(detalles)));
+        setHasUnsavedChanges(false);
+    }, []);
+
+    const loadCuentasYDetalles = async (pedidoId, gen = loadGenerationRef.current) => {
+        const isActive = () => isActiveLoad(gen, pedidoId);
+        const snapshot = await loadAccountsSnapshot(pedidoId, {
+            getCuentasByPedido, getDetallesByCuenta,
+        }, isActive);
+        if (!isActive() || !snapshot) return null;
+        publishAccounts(snapshot);
+        return snapshot.cuentas;
+    };
+
+    const loadData = useCallback(async () => {
+        if (!isMountedRef.current || String(id) !== String(activeOrderIdRef.current)) return;
+        const gen = ++loadGenerationRef.current;
+        const isActive = () => isActiveLoad(gen, id);
+        if (!isActive()) return;
+        setLoading(true);
+        setError(null);
+        setPedido(null);
+        publishAccounts({ cuentas: [], detalles: {} });
+        setShowPaymentModal(false);
+        setShowAddCuentaModal(false);
+        setShowAddItemModal(false);
+        try {
+            const snapshot = await loadOrderSnapshot(id, {
+                getPedidoById, getAllProductos, getAllCategorias, getAllMesas,
+                getAllPedidos, getCuentasByPedido, getDetallesByCuenta,
+            }, isActive);
+            if (!isActive() || !snapshot) return;
+            setPedido(snapshot.pedido);
+            publishAccounts(snapshot);
+            setProductos(snapshot.productos);
+            setCategorias(snapshot.categorias);
+            setMesas(snapshot.mesas);
+            setOccupiedMesaIds(computeOccupiedMesas(snapshot.pedidos, snapshot.pedido.id));
             setError(null);
         } catch (err) {
+            if (!isActive()) return;
             console.error('Error al cargar datos del pedido:', err);
             setError('Error al cargar la información del pedido');
         } finally {
-            setLoading(false);
+            if (isActive()) setLoading(false);
         }
-    }, [id]);
+    }, [id, isActiveLoad, publishAccounts]);
 
     useEffect(() => {
+        isMountedRef.current = true;
+        activeOrderIdRef.current = id;
         loadData();
-    }, [loadData]);
-
-    const loadCuentasYDetalles = async (pedidoId) => {
-        const cuentasData = await getCuentasByPedido(pedidoId);
-        const details = await Promise.all(cuentasData.map(async ({ id }) => [
-            id, await getDetallesByCuenta(id)
-        ]));
-        const detallesMap = Object.fromEntries(details);
-
-        setCuentas(cuentasData);
-        setDraftCuentas(JSON.parse(JSON.stringify(cuentasData)));
-        setDetallesPorCuenta(detallesMap);
-        setDraftDetallesPorCuenta(JSON.parse(JSON.stringify(detallesMap))); // Deep clone
-
-        setHasUnsavedChanges(false);
-        return cuentasData;
-    };
+        return invalidateLoad;
+    }, [id, loadData, invalidateLoad]);
 
     const recalcularTotalesLocales = (cuentaId, nuevosDetalles) => {
         setDraftCuentas(prev => prev.map(c => {
@@ -141,10 +168,13 @@ export const usePedidoView = () => {
     };
 
     const handleChangeMesa = async (idMesa) => {
+        const gen = loadGenerationRef.current;
+        if (!pedido || !isActiveLoad(gen, pedido.id)) return;
         try {
             setSaving(true);
             const targetMesaId = idMesa === '' || idMesa === null || idMesa === 'null' ? null : Number(idMesa);
             const updated = await updatePedido(pedido.id, { id_mesa: targetMesaId });
+            if (!isActiveLoad(gen, pedido.id)) return;
             setPedido(updated);
             try {
                 const pedidosData = await getAllPedidos({ soloActivos: true });
@@ -237,6 +267,8 @@ export const usePedidoView = () => {
 
     // --- DRAFT GUARDAR Y DESCARTAR ---
     const handleGuardarCambios = async (silent = false) => {
+        const gen = loadGenerationRef.current;
+        if (!pedido || !isActiveLoad(gen, pedido.id)) return { success: false };
         setSaving(true);
         try {
             const draftCuentasIds = draftCuentas.map(c => c.id);
@@ -294,10 +326,12 @@ export const usePedidoView = () => {
             }
 
             const result = await syncPedidoDraft(pedido.id, payload, draftIdempotencyKeyRef.current);
+            if (!isActiveLoad(gen, pedido.id)) return { success: false };
             draftIdempotencyKeyRef.current = null;
             draftPayloadSigRef.current = '';
 
-            const cuentasData = result?.cuentas ?? await loadCuentasYDetalles(pedido.id);
+            const cuentasData = result?.cuentas ?? await loadCuentasYDetalles(pedido.id, gen);
+            if (!isActiveLoad(gen, pedido.id)) return { success: false };
             if (result?.cuentas && result?.detallesPorCuenta) {
                 setCuentas(result.cuentas);
                 setDetallesPorCuenta(result.detallesPorCuenta);

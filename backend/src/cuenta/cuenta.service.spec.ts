@@ -120,6 +120,61 @@ describe('CuentaService', () => {
     expect(cloudinaryMock.deleteImage).toHaveBeenCalledTimes(1);
   });
 
+  it('returns 503 on expired-cache lookup failure and retries immediately after recovery', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    cloudinaryMock.getLatestQRUrl
+      .mockResolvedValueOnce('valid-qr')
+      .mockRejectedValueOnce(new Error('Cloudinary unavailable'))
+      .mockResolvedValueOnce('recovered-qr');
+    const response = {
+      redirect: jest.fn(),
+      status: jest.fn().mockReturnThis(),
+      send: jest.fn(),
+    };
+    try {
+      await service.sendQRResponse(response as any);
+      now.mockReturnValue(31000);
+      await expect(
+        service.sendQRResponse(response as any),
+      ).rejects.toMatchObject({
+        status: 503,
+        message:
+          'No se pudo verificar el QR en este momento. Intenta nuevamente.',
+      });
+      expect(response.status).not.toHaveBeenCalled();
+      expect(response.redirect).toHaveBeenCalledTimes(1);
+      expect(service['currentQrUrl']).toBe('valid-qr');
+      expect(service['cachedAt']).toBe(1000);
+      await service.sendQRResponse(response as any);
+      expect(response.redirect).toHaveBeenLastCalledWith('recovered-qr');
+      expect(cloudinaryMock.getLatestQRUrl).toHaveBeenCalledTimes(3);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('clears a previously valid QR and returns 404 for confirmed absence', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    cloudinaryMock.getLatestQRUrl
+      .mockResolvedValueOnce('valid-qr')
+      .mockResolvedValueOnce(null);
+    const response = {
+      redirect: jest.fn(),
+      status: jest.fn().mockReturnThis(),
+      send: jest.fn(),
+    };
+    try {
+      await service.sendQRResponse(response as any);
+      now.mockReturnValue(31000);
+      await service.sendQRResponse(response as any);
+      expect(response.status).toHaveBeenCalledWith(404);
+      expect(response.send).toHaveBeenCalledWith('QR no configurado');
+      expect(service['currentQrUrl']).toBeNull();
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('rejects modifying monto_cambio or comprobantes on an already paid cuenta', async () => {
     const mockManager = {
       createQueryBuilder: jest.fn().mockReturnValue({

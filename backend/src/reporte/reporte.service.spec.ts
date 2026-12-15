@@ -22,9 +22,13 @@ describe('ReporteService audit history', () => {
     getMany: jest.fn(),
   };
   let service: ReporteService;
+  const accountFind = jest.fn();
+  const detailFind = jest.fn();
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    accountFind.mockReset().mockResolvedValue([]);
+    detailFind.mockReset().mockResolvedValue([]);
     const module = await Test.createTestingModule({
       providers: [
         ReporteService,
@@ -38,14 +42,14 @@ describe('ReporteService audit history', () => {
           provide: getRepositoryToken(Cuenta),
           useValue: {
             createQueryBuilder: jest.fn(() => query),
-            find: jest.fn().mockResolvedValue([]),
+            find: accountFind,
           },
         },
         {
           provide: getRepositoryToken(DetallePedido),
           useValue: {
             createQueryBuilder: jest.fn(() => query),
-            find: jest.fn().mockResolvedValue([]),
+            find: detailFind,
           },
         },
       ],
@@ -125,5 +129,91 @@ describe('ReporteService audit history', () => {
         ],
       },
     );
+  });
+
+  it.each(['activity', 'dashboard'])(
+    'includes canceled totals and products only in %s history, excluding them from sales',
+    async (endpoint) => {
+      const deletedOrder = {
+        id: 9,
+        D_E_L_E_T_E_D: true,
+        updated_at: new Date('2026-12-15T12:00:00Z'),
+      };
+      const account = {
+        id: 90,
+        pedido: deletedOrder,
+        total: 40,
+        D_E_L_E_T_E_D: true,
+      };
+      const detail = {
+        cuenta: account,
+        cantidad: 2,
+        producto: { nombre: 'Café' },
+        D_E_L_E_T_E_D: true,
+      };
+      // Model TypeORM's OR predicates: a false-only query cannot return deleted rows.
+      const matches = (where, row, relation) =>
+        (Array.isArray(where) ? where : [where]).some(
+          (clause) =>
+            clause[relation].id.value.includes(row[relation].id) &&
+            (clause.D_E_L_E_T_E_D === undefined ||
+              clause.D_E_L_E_T_E_D === row.D_E_L_E_T_E_D),
+        );
+      accountFind.mockImplementation(async ({ where }) =>
+        matches(where, account, 'pedido') ? [account] : [],
+      );
+      detailFind.mockImplementation(async ({ where }) =>
+        matches(where, detail, 'cuenta') ? [detail] : [],
+      );
+      query.getMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([deletedOrder]);
+      query.getRawOne.mockResolvedValue({});
+      const result =
+        endpoint === 'activity'
+          ? await service.getActividadReciente()
+          : await service.getDashboardKpis();
+      const rows = Array.isArray(result) ? result : result.recent_orders;
+      expect(rows).toEqual([
+        expect.objectContaining({
+          id: '#P0009',
+          amount: 40,
+          items: '[ELIMINADO] 2x Café',
+          statusCode: 'ELIMINADO',
+        }),
+      ]);
+      expect(accountFind.mock.calls[0][0].where[0].D_E_L_E_T_E_D).toBe(false);
+      expect(detailFind.mock.calls[0][0].where[0].D_E_L_E_T_E_D).toBe(false);
+      expect(query.where).toHaveBeenCalledWith('cuenta.D_E_L_E_T_E_D = false');
+      expect(query.andWhere).toHaveBeenCalledWith(
+        'pedido.D_E_L_E_T_E_D = false',
+      );
+      expect(query.andWhere).toHaveBeenCalledWith('cuenta.id_estado = 3');
+      if (!Array.isArray(result)) {
+        expect(result.total_sales_today).toBe(0);
+        expect(result.orders_processed_today).toBe(0);
+        expect(query.where).toHaveBeenCalledWith('dp.D_E_L_E_T_E_D = false');
+      }
+    },
+  );
+
+  it('labels both seeded active states as pending and paid accounts as paid', async () => {
+    const date = new Date('2026-12-15T12:00:00Z');
+    query.getMany
+      .mockResolvedValueOnce([{ id: 30, total: 10, fecha_pago: date }])
+      .mockResolvedValueOnce([
+        { id: 1, estado: { id: 1, nombre: 'ACTIVO' }, created_at: date },
+        { id: 2, estado: { id: 2, nombre: 'En Proceso' }, created_at: date },
+      ])
+      .mockResolvedValueOnce([]);
+    const rows = await service.getActividadReciente();
+    expect(rows.find((row) => row.id === '#P0001')?.statusCode).toBe(
+      'PENDIENTE',
+    );
+    expect(rows.find((row) => row.id === '#P0002')?.statusCode).toBe(
+      'PENDIENTE',
+    );
+    expect(rows.find((row) => row.id === '#C0030')?.statusCode).toBe('PAGADO');
   });
 });

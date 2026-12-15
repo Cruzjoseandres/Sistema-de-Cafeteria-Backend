@@ -356,12 +356,15 @@ export class ReporteService {
         .getMany(),
     ]);
 
-    const orders = [...pendingOrders, ...deletedOrders];
     const accounts = await this.cuentaRepository.find({
-      where: {
-        pedido: { id: In(orders.map((order) => order.id)) },
-        D_E_L_E_T_E_D: false,
-      },
+      // Only deleted orders may include soft-deleted accounts.
+      where: [
+        {
+          pedido: { id: In(pendingOrders.map((order) => order.id)) },
+          D_E_L_E_T_E_D: false,
+        },
+        { pedido: { id: In(deletedOrders.map((order) => order.id)) } },
+      ],
       relations: { pedido: true },
     });
 
@@ -373,11 +376,25 @@ export class ReporteService {
       accountsByOrder.set(orderId, group);
     }
 
+    const deletedOrderIds = new Set(deletedOrders.map((order) => order.id));
     const accountIds = [
-      ...new Set([...paidAccounts, ...accounts].map((account) => account.id)),
+      ...new Set(
+        [
+          ...paidAccounts,
+          ...accounts.filter(
+            (account) => !deletedOrderIds.has(account.pedido.id),
+          ),
+        ].map((account) => account.id),
+      ),
     ];
+    const deletedAccountIds = accounts
+      .filter((account) => deletedOrderIds.has(account.pedido.id))
+      .map((account) => account.id);
     const details = await this.detallePedidoRepository.find({
-      where: { cuenta: { id: In(accountIds) }, D_E_L_E_T_E_D: false },
+      where: [
+        { cuenta: { id: In(accountIds) }, D_E_L_E_T_E_D: false },
+        { cuenta: { id: In(deletedAccountIds) } },
+      ],
       relations: { cuenta: true, producto: true },
     });
 
@@ -414,6 +431,7 @@ export class ReporteService {
           ...summary,
           items: `[ELIMINADO] ${summary.items}`,
           status: 'ELIMINADO',
+          statusCode: 'ELIMINADO',
           justificativo: order.justificativo_eliminacion,
           date: order.updated_at,
         };
@@ -421,6 +439,7 @@ export class ReporteService {
       ...pendingOrders.map((order) => ({
         ...orderSummary(order),
         status: order.estado?.nombre || 'Abierto',
+        statusCode: 'PENDIENTE',
         date: order.created_at,
       })),
       ...paidAccounts.map((account) => ({
@@ -429,6 +448,7 @@ export class ReporteService {
           itemsByAccount.get(account.id)?.join(', ') || 'Sin items detallados',
         amount: Number(account.total),
         status: 'Completado',
+        statusCode: 'PAGADO',
         date: account.fecha_pago ?? account.updated_at,
       })),
     ];

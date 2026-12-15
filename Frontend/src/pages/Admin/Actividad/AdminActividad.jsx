@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { matchesActivityStatus } from './activityFilter';
 import ReporteService from '../../../../services/ReporteService';
 import { usePagination } from '../../../hooks/usePagination';
 import PaginationBar from '../../../components/PaginationBar';
@@ -19,7 +20,7 @@ export default function AdminActividad() {
         };
         fetchActividad();
     }, []);
-    const filtered = actividad.filter(order => `${order.id} ${order.items || ''} ${order.justificativo || ''}`.toLowerCase().includes(search.toLowerCase()) && (status === 'Todos' || status === 'Completados' && /completado|pagado/i.test(order.status) || status === 'Pendientes' && /pendiente|activo/i.test(order.status) || status === 'Eliminados' && /eliminado/i.test(order.status)));
+    const filtered = actividad.filter(order => `${order.id} ${order.items || ''} ${order.justificativo || ''}`.toLowerCase().includes(search.toLowerCase()) && matchesActivityStatus(order, status));
     const pagination = usePagination(filtered);
     return <section className="apple-page"><PageHeading title="Actividad Reciente" subtitle="Cada movimiento, con todos sus detalles." />
         <div className="apple-order-filters"><SearchField value={search} onChange={setSearch} placeholder="Buscar pedido, artículos o motivo…" /><SegmentedControl value={status} onChange={setStatus} options={['Todos', 'Completados', 'Pendientes', 'Eliminados']} label="Estado de la actividad" /></div>

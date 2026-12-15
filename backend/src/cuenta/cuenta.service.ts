@@ -5,6 +5,7 @@ import {
   HttpStatus,
   BadRequestException,
   ConflictException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -527,7 +528,14 @@ export class CuentaService {
         ? configuredTtl
         : 30000;
     if (this.cachedAt === null || Date.now() - this.cachedAt >= ttl) {
-      const url = await this.cloudinaryService.getLatestQRUrl();
+      let url: string | null;
+      try {
+        url = await this.cloudinaryService.getLatestQRUrl();
+      } catch {
+        throw new ServiceUnavailableException(
+          'No se pudo verificar el QR en este momento. Intenta nuevamente.',
+        );
+      }
       this.currentQrUrl = url;
       this.currentQrPublicId = url
         ? this.cloudinaryService.extractPublicId(url)
