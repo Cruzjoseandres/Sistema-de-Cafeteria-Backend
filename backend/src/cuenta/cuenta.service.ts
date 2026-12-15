@@ -26,6 +26,7 @@ export class CuentaService {
   private currentQrUrl: string | null = null;
   private currentQrPublicId: string | null = null;
   private cachedAt: number | null = null;
+  private qrRevision = 0;
   constructor(
     @InjectRepository(Cuenta)
     private cuentaRepository: Repository<Cuenta>,
@@ -507,6 +508,7 @@ export class CuentaService {
     const publicId = this.cloudinaryService.extractPublicId(url);
 
     // 2. Confirmar la nueva referencia en memoria
+    ++this.qrRevision;
     this.currentQrUrl = url;
     this.currentQrPublicId = publicId;
     this.cachedAt = Date.now();
@@ -528,6 +530,7 @@ export class CuentaService {
         ? configuredTtl
         : 30000;
     if (this.cachedAt === null || Date.now() - this.cachedAt >= ttl) {
+      const revisionBefore = this.qrRevision;
       let url: string | null;
       try {
         url = await this.cloudinaryService.getLatestQRUrl();
@@ -536,11 +539,14 @@ export class CuentaService {
           'No se pudo verificar el QR en este momento. Intenta nuevamente.',
         );
       }
-      this.currentQrUrl = url;
-      this.currentQrPublicId = url
-        ? this.cloudinaryService.extractPublicId(url)
-        : null;
-      this.cachedAt = Date.now();
+      // A completed upload owns the cache over any older in-flight search.
+      if (this.qrRevision === revisionBefore) {
+        this.currentQrUrl = url;
+        this.currentQrPublicId = url
+          ? this.cloudinaryService.extractPublicId(url)
+          : null;
+        this.cachedAt = url ? Date.now() : null;
+      }
     }
     if (this.currentQrUrl) {
       // Redirigir al cliente a la URL de Cloudinary

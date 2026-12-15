@@ -170,10 +170,67 @@ describe('CuentaService', () => {
       expect(response.status).toHaveBeenCalledWith(404);
       expect(response.send).toHaveBeenCalledWith('QR no configurado');
       expect(service['currentQrUrl']).toBeNull();
+      expect(service['cachedAt']).toBeNull();
     } finally {
       now.mockRestore();
     }
   });
+
+  it('retries a confirmed missing QR immediately so another instance upload is visible', async () => {
+    cloudinaryMock.getLatestQRUrl
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('new-qr');
+    const response = {
+      redirect: jest.fn(),
+      status: jest.fn().mockReturnThis(),
+      send: jest.fn(),
+    };
+    await service.sendQRResponse(response as any);
+    expect(response.status).toHaveBeenCalledWith(404);
+    expect(response.send).toHaveBeenCalledWith('QR no configurado');
+    await service.sendQRResponse(response as any);
+    expect(response.redirect).toHaveBeenCalledWith('new-qr');
+    expect(cloudinaryMock.getLatestQRUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['old-qr', null])(
+    'keeps a completed upload over a suspended expired-cache lookup returning %s',
+    async (staleUrl) => {
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+      let resolveLookup!: (url: string | null) => void;
+      const suspendedLookup = new Promise<string | null>((resolve) => {
+        resolveLookup = resolve;
+      });
+      cloudinaryMock.getLatestQRUrl
+        .mockResolvedValueOnce('old-qr')
+        .mockReturnValueOnce(suspendedLookup);
+      cloudinaryMock.uploadImage.mockResolvedValue('new-qr');
+      const response = {
+        redirect: jest.fn(),
+        status: jest.fn().mockReturnThis(),
+        send: jest.fn(),
+      };
+      try {
+        await service.sendQRResponse(response as any);
+        now.mockReturnValue(31000);
+        const pending = service.sendQRResponse(response as any);
+        await service.uploadQRToCloudinary({
+          buffer: Buffer.from('qr'),
+        } as Express.Multer.File);
+        now.mockReturnValue(32000);
+        resolveLookup(staleUrl);
+        await pending;
+        expect(response.redirect).toHaveBeenLastCalledWith('new-qr');
+        expect(service['currentQrUrl']).toBe('new-qr');
+        expect(service['cachedAt']).toBe(31000);
+        await service.sendQRResponse(response as any);
+        expect(response.redirect).toHaveBeenLastCalledWith('new-qr');
+        expect(cloudinaryMock.getLatestQRUrl).toHaveBeenCalledTimes(2);
+      } finally {
+        now.mockRestore();
+      }
+    },
+  );
 
   it('rejects modifying monto_cambio or comprobantes on an already paid cuenta', async () => {
     const mockManager = {

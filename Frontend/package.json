@@ -7,7 +7,7 @@
     "start": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/pages/Mesero/PedidoView/*.test.mjs src/pages/Admin/Actividad/*.test.mjs",
+    "test": "node --test src/pages/Mesero/PedidoView/*.test.mjs src/pages/Admin/Actividad/*.test.mjs src/pages/Admin/Reportes/*.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

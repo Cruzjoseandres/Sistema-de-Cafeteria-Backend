@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useLatestRequest } from '../useLatestRequest';
 import { getVentasGenerales } from '../../../../../services/ReporteService';
 import { usePagination } from '../../../../hooks/usePagination';
 
@@ -6,22 +7,27 @@ export const useVentasGenerales = () => {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const { begin } = useLatestRequest();
 
-    const fetchData = async (startDate = null, endDate = null) => {
+    const fetchData = useCallback(async (startDate = null, endDate = null) => {
+        const isCurrent = begin();
+        setError(null);
         try {
             setLoading(true);
             const result = await getVentasGenerales(startDate, endDate);
+            if (!isCurrent()) return;
             setData(result);
         } catch {
+            if (!isCurrent()) return;
             setError('Error al obtener ventas generales');
         } finally {
-            setLoading(false);
+            if (isCurrent()) setLoading(false);
         }
-    };
+    }, [begin]);
 
     useEffect(() => {
         fetchData();
-    }, []);
+    }, [fetchData]);
 
     const totalIngresos = data.reduce((sum, item) => sum + item.total_ventas, 0);
     const totalEfectivo = data.reduce((sum, item) => sum + (item.total_efectivo || 0), 0);

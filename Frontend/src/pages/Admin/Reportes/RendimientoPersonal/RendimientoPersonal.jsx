@@ -9,7 +9,7 @@ import { DateRange, MetricStrip, LoadingError } from '../../../../components/ui/
 import { RankedBarChart } from '../../../../components/ui/CafeCharts';
 
 export default function RendimientoPersonal() {
-    const { data, loading, error, fetchData, pedidosMesero, loadingPedidos, showModal, selectedMesero, fetchPedidosMesero, closeModal } = useRendimientoPersonal();
+    const { data, loading, error, fetchData, pedidosMesero, loadingPedidos, showModal, selectedMesero, detailError, fetchPedidosMesero, closeModal } = useRendimientoPersonal();
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [rankMode, setRankMode] = useState('recaudado'); // 'recaudado' | 'pedidos'
@@ -58,7 +58,7 @@ export default function RendimientoPersonal() {
             <PaginationBar {...pagination} />
         </>}
         <BottomSheet open={showModal} onOpenChange={open => !open && closeModal()} title={`Pedidos Atendidos: ${selectedMesero || ''}`}>
-            <LoadingError loading={loadingPedidos} />{!loadingPedidos && <><div className="apple-activity-list">{pedidosPagination.paginatedData.map(pedido => <article className="apple-card apple-list-card" key={pedido.id}><div className="apple-row-between"><h3>Pedido #{pedido.id}</h3><span className="apple-badge">{pedido.estado_nombre}</span></div><p className="apple-muted">{new Date(pedido.fecha).toLocaleString()} · Mesa {pedido.mesa_numero}</p><strong className="apple-price">Bs. {Number(pedido.total_recaudado || 0).toFixed(2)}</strong><button className="apple-button secondary" onClick={() => navigate(`/admin/pedido/${pedido.id}?mode=view`, { state: { from: '/admin/reportes' } })}>Ver Detalle</button></article>)}</div>{!pedidosPagination.totalItems && <p className="apple-empty">No se encontraron pedidos para este mesero en este rango.</p>}<PaginationBar {...pedidosPagination} /></>}
+            <LoadingError loading={loadingPedidos} error={detailError} />{!loadingPedidos && !detailError && <><div className="apple-activity-list">{pedidosPagination.paginatedData.map(pedido => <article className="apple-card apple-list-card" key={pedido.id}><div className="apple-row-between"><h3>Pedido #{pedido.id}</h3><span className="apple-badge">{pedido.estado_nombre}</span></div><p className="apple-muted">{new Date(pedido.fecha).toLocaleString()} · Mesa {pedido.mesa_numero}</p><strong className="apple-price">Bs. {Number(pedido.total_recaudado || 0).toFixed(2)}</strong><button className="apple-button secondary" onClick={() => navigate(`/admin/pedido/${pedido.id}?mode=view`, { state: { from: '/admin/reportes' } })}>Ver Detalle</button></article>)}</div>{!pedidosPagination.totalItems && <p className="apple-empty">No se encontraron pedidos para este mesero en este rango.</p>}<PaginationBar {...pedidosPagination} /></>}
         </BottomSheet>
     </div>;
 }

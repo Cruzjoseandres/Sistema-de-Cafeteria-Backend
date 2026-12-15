@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 
 /**
  * Hook para manejar notificaciones Toast y modal de confirmación
@@ -10,6 +10,13 @@ export const useNotification = () => {
 
     // Confirm modal state
     const [confirm, setConfirm] = useState({ show: false, message: '', onConfirm: null, confirmText: 'Sí, eliminar', confirmVariant: 'danger' });
+    const pendingConfirmRef = useRef(null);
+
+    const cancelConfirm = useCallback(() => {
+        pendingConfirmRef.current?.(false);
+        pendingConfirmRef.current = null;
+        setConfirm(prev => ({ ...prev, show: false, onConfirm: null }));
+    }, []);
 
     const showSuccess = (message) => {
         setToast({ show: true, message, variant: 'success' });
@@ -39,14 +46,18 @@ export const useNotification = () => {
     };
 
     const showConfirm = (message, options = {}) => {
+        cancelConfirm();
         const { confirmText = 'Sí, eliminar', confirmVariant = 'danger' } = options;
         return new Promise((resolve) => {
+            pendingConfirmRef.current = resolve;
             setConfirm({
                 show: true,
                 message,
                 confirmText,
                 confirmVariant,
                 onConfirm: (result) => {
+                    if (pendingConfirmRef.current !== resolve) return;
+                    pendingConfirmRef.current = null;
                     setConfirm({ show: false, message: '', confirmText: 'Sí, eliminar', confirmVariant: 'danger', onConfirm: null });
                     resolve(result);
                 }
@@ -61,5 +72,6 @@ export const useNotification = () => {
         showError,
         hideToast,
         showConfirm,
+        cancelConfirm,
     };
 };
