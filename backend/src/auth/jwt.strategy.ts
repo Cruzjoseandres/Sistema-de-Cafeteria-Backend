@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UsuarioService } from '../usuario/usuario.service';
+import { hasActiveRole } from './role-access';
 
 const INACTIVE_STATES = new Set([
   'inactivo',
@@ -49,7 +50,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       (INACTIVE_STATES.has(estadoNombre) ||
         INACTIVE_STATES.has(estadoAmbito) ||
         user?.estado?.D_E_L_E_T_E_D === true);
-    if (!user || user.D_E_L_E_T_E_D || isInactive) {
+    if (!user || user.D_E_L_E_T_E_D || isInactive || !hasActiveRole(user.rol)) {
       throw new UnauthorizedException('Usuario inactivo o bloqueado');
     }
     const currentRol = user.rol?.nombre;

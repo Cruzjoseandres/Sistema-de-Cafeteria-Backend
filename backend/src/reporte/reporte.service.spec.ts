@@ -7,6 +7,11 @@ import { DetallePedido } from '../detalle-pedido/entities/detalle-pedido.entity'
 
 describe('ReporteService audit history', () => {
   const query = {
+    select: jest.fn().mockReturnThis(),
+    addSelect: jest.fn().mockReturnThis(),
+    groupBy: jest.fn().mockReturnThis(),
+    addGroupBy: jest.fn().mockReturnThis(),
+    getRawOne: jest.fn().mockResolvedValue({}),
     leftJoinAndSelect: jest.fn().mockReturnThis(),
     innerJoin: jest.fn().mockReturnThis(),
     innerJoinAndSelect: jest.fn().mockReturnThis(),
@@ -39,6 +44,7 @@ describe('ReporteService audit history', () => {
         {
           provide: getRepositoryToken(DetallePedido),
           useValue: {
+            createQueryBuilder: jest.fn(() => query),
             find: jest.fn().mockResolvedValue([]),
           },
         },
@@ -65,6 +71,42 @@ describe('ReporteService audit history', () => {
       'pedido.eliminado_por',
       'eliminado_por',
     );
+  });
+
+  it('returns all five Dec 14 payments before three Dec 13 orders, excluding Dec 12 deletions', async () => {
+    query.getMany
+      .mockResolvedValueOnce(
+        Array.from({ length: 5 }, (_, i) => ({
+          id: i + 1,
+          total: 60,
+          fecha_pago: new Date('2026-12-14T12:00:00Z'),
+        })),
+      )
+      .mockResolvedValueOnce(
+        Array.from({ length: 3 }, (_, i) => ({
+          id: i + 6,
+          estado: { nombre: 'ACTIVO' },
+          created_at: new Date('2026-12-13T12:00:00Z'),
+        })),
+      )
+      .mockResolvedValueOnce(
+        Array.from({ length: 3 }, (_, i) => ({
+          id: i + 9,
+          updated_at: new Date('2026-12-12T12:00:00Z'),
+        })),
+      );
+    const result = await service.getDashboardKpis();
+    expect(result.recent_orders.map((row) => row.id)).toEqual([
+      '#C0001',
+      '#C0002',
+      '#C0003',
+      '#C0004',
+      '#C0005',
+      '#P0006',
+      '#P0007',
+      '#P0008',
+    ]);
+    expect(result.recent_orders.every((row) => !('date' in row))).toBe(true);
   });
 
   it('accepts stable open-state IDs and all seeded and legacy names in recent activity', async () => {

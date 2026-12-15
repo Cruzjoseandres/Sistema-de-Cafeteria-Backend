@@ -1,3 +1,4 @@
+import { computeOccupiedMesas } from './occupiedMesas';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { getPedidoById, getAllPedidos, updatePedido, deletePedido, generateWhatsAppPdf, syncPedidoDraft } from '../../../../services/PedidoService';
@@ -82,20 +83,6 @@ export const usePedidoView = () => {
     const [whatsappPhone, setWhatsappPhone] = useState('');
 
     const { toast, confirm, showSuccess, showError, hideToast, showConfirm } = useNotification();
-
-    const computeOccupiedMesas = (pedidosList, currentPedidoId) => {
-        const occupied = new Set();
-        (pedidosList || []).forEach((p) => {
-            const isActive = p?.estado?.id === 1 || p?.estado?.nombre === 'ACTIVO';
-            const mesa = p?.mesa;
-            if (!isActive || !mesa || p.id === currentPedidoId) return;
-            const isParaLlevar = mesa.numero === 0 || mesa.descripcion?.toUpperCase() === 'PARA LLEVAR';
-            if (!isParaLlevar && !mesa.es_juntada) {
-                occupied.add(mesa.id);
-            }
-        });
-        return occupied;
-    };
 
     const loadData = useCallback(async () => {
         try {
@@ -930,6 +917,7 @@ export const usePedidoView = () => {
 
                 const payload = {
                     id_estado: 3,
+                    expected_total: Number(unpaid[0].total),
                     tipo_pago: paymentData.tipo_pago,
                     monto_pagado: Number(paymentData.monto_pagado),
                     monto_cambio: Number(paymentData.monto_cambio),
@@ -946,6 +934,11 @@ export const usePedidoView = () => {
         } catch (err) {
             console.error(err);
             showError(err, 'Error al procesar el pago. Revisa que el pedido y la cuenta estén guardados antes de cobrar.');
+            if (err?.response?.status === 409) {
+                paymentIdempotencyKeyRef.current = null;
+                setShowPaymentModal(false);
+                await loadData();
+            }
         } finally {
             setSaving(false);
         }

@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { hasActiveRole } from './role-access';
 import { UsuarioService } from '../usuario/usuario.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -12,6 +13,9 @@ export class AuthService {
 
   async validateUser(username: string, pass: string): Promise<any> {
     const user = await this.usuarioService.findByUsername(username);
+    if (user && !hasActiveRole(user.rol)) {
+      throw new UnauthorizedException('Rol inactivo o eliminado');
+    }
     const estadoNombre = String(user?.estado?.nombre ?? '')
       .trim()
       .toLowerCase();
@@ -38,6 +42,9 @@ export class AuthService {
   }
 
   async login(user: any) {
+    if (!hasActiveRole(user?.rol)) {
+      throw new UnauthorizedException('Rol inactivo o eliminado');
+    }
     // Injectamos el rol para que el Frontend lo pueda leer sin necesidad de pedirlo.
     const payload = {
       username: user.username,

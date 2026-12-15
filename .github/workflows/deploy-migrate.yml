@@ -47,7 +47,11 @@ jobs:
         run: |
           npm ci
           npm run lint
+          npm test
           npm run build
+
+      - name: Verify migration TLS configuration
+        run: node --test .github/workflows/deploy-migrate.test.mjs
 
   migrate_and_deploy:
     name: Run TypeORM Migrations & Trigger Render
@@ -76,6 +80,7 @@ jobs:
           DEV_DB_USERNAME: ${{ secrets.DEV_DB_USERNAME }}
           DEV_DB_PASSWORD: ${{ secrets.DEV_DB_PASSWORD }}
           DEV_DB_NAME: ${{ secrets.DEV_DB_NAME }}
+          DEV_DB_SSL_CA: ${{ secrets.DEV_DB_SSL_CA }}
           DEV_DB_SSL_REJECT_UNAUTHORIZED: ${{ secrets.DEV_DB_SSL_REJECT_UNAUTHORIZED }}
           DEV_RENDER_DEPLOY_HOOK_URL: ${{ secrets.DEV_RENDER_DEPLOY_HOOK_URL }}
           PROD_DB_HOST: ${{ secrets.PROD_DB_HOST }}
@@ -83,6 +88,7 @@ jobs:
           PROD_DB_USERNAME: ${{ secrets.PROD_DB_USERNAME }}
           PROD_DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
           PROD_DB_NAME: ${{ secrets.PROD_DB_NAME }}
+          PROD_DB_SSL_CA: ${{ secrets.PROD_DB_SSL_CA }}
           PROD_DB_SSL_REJECT_UNAUTHORIZED: ${{ secrets.PROD_DB_SSL_REJECT_UNAUTHORIZED }}
           PROD_RENDER_DEPLOY_HOOK_URL: ${{ secrets.PROD_RENDER_DEPLOY_HOOK_URL }}
         run: |
@@ -92,7 +98,8 @@ jobs:
             DB_USERNAME="$PROD_DB_USERNAME"
             DB_PASSWORD="$PROD_DB_PASSWORD"
             DB_NAME="$PROD_DB_NAME"
-            DB_SSL_REJECT_UNAUTHORIZED="${PROD_DB_SSL_REJECT_UNAUTHORIZED:-false}"
+            DB_SSL_REJECT_UNAUTHORIZED="${PROD_DB_SSL_REJECT_UNAUTHORIZED:-true}"
+            DB_SSL_CA="$PROD_DB_SSL_CA"
             RENDER_HOOK="$PROD_RENDER_DEPLOY_HOOK_URL"
           else
             DB_HOST="$DEV_DB_HOST"
@@ -100,7 +107,8 @@ jobs:
             DB_USERNAME="$DEV_DB_USERNAME"
             DB_PASSWORD="$DEV_DB_PASSWORD"
             DB_NAME="$DEV_DB_NAME"
-            DB_SSL_REJECT_UNAUTHORIZED="${DEV_DB_SSL_REJECT_UNAUTHORIZED:-false}"
+            DB_SSL_REJECT_UNAUTHORIZED="${DEV_DB_SSL_REJECT_UNAUTHORIZED:-true}"
+            DB_SSL_CA="$DEV_DB_SSL_CA"
             RENDER_HOOK="$DEV_RENDER_DEPLOY_HOOK_URL"
           fi
 
@@ -119,6 +127,11 @@ jobs:
             echo "DB_PASSWORD=$DB_PASSWORD"
             echo "DB_NAME=$DB_NAME"
             echo "DB_SSL_REJECT_UNAUTHORIZED=$DB_SSL_REJECT_UNAUTHORIZED"
+            if [ -n "$DB_SSL_CA" ]; then
+              echo "DB_SSL_CA<<EOF"
+              printf '%s\n' "$DB_SSL_CA"
+              echo "EOF"
+            fi
             echo "RENDER_HOOK=$RENDER_HOOK"
           } >> "$GITHUB_ENV"
 

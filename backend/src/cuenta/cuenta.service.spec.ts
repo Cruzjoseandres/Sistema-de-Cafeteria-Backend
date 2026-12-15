@@ -13,6 +13,7 @@ describe('CuentaService', () => {
     uploadImage: jest.Mock;
     deleteImage: jest.Mock;
     extractPublicId: jest.Mock;
+    getLatestQRUrl: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -21,6 +22,7 @@ describe('CuentaService', () => {
       uploadImage: jest.fn(),
       deleteImage: jest.fn().mockResolvedValue(undefined),
       extractPublicId: jest.fn((url: string) => `id:${url}`),
+      getLatestQRUrl: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -36,6 +38,86 @@ describe('CuentaService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('rejects a stale individual payment without changing state and accepts the confirmed total', async () => {
+    const cuenta = { id: 10, total: 60, estado: { id: 1 }, monto_pagado: 0 };
+    const qb = {
+      select: jest.fn().mockReturnThis(),
+      setLock: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      getRawOne: jest.fn().mockResolvedValue({ pedidoId: 99 }),
+      getOne: jest.fn().mockResolvedValue({ id: 10 }),
+    };
+    const manager = {
+      createQueryBuilder: jest.fn(() => qb),
+      findOneOrFail: jest.fn().mockResolvedValue(cuenta),
+      findOne: jest.fn().mockResolvedValue(cuenta),
+      save: jest.fn(),
+    };
+    transactionMock.mockImplementation(async (cb) => cb(manager));
+    const payment = {
+      id_estado: 3,
+      tipo_pago: 'QR',
+      monto_pagado: 50,
+      expected_total: 50,
+    };
+    await expect(service.update(10, payment)).rejects.toMatchObject({
+      status: 409,
+      message: expect.stringContaining('Bs. 60.00'),
+    });
+    expect(cuenta.estado.id).toBe(1);
+    expect(cuenta.monto_pagado).toBe(0);
+    expect(manager.save).not.toHaveBeenCalled();
+    await service.update(10, { ...payment, expected_total: 60 });
+    expect(cuenta.estado.id).toBe(3);
+    expect(cuenta.monto_pagado).toBe(60);
+    expect(manager.save).toHaveBeenCalledWith(cuenta);
+  });
+
+  it('refreshes the QR from Cloudinary after TTL expiry and on a separate instance', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    cloudinaryMock.getLatestQRUrl
+      .mockResolvedValueOnce('old')
+      .mockResolvedValue('new');
+    const response = { redirect: jest.fn() };
+    try {
+      await service.sendQRResponse(response as any);
+      now.mockReturnValue(30999);
+      await service.sendQRResponse(response as any);
+      expect(cloudinaryMock.getLatestQRUrl).toHaveBeenCalledTimes(1);
+      now.mockReturnValue(31000);
+      await service.sendQRResponse(response as any);
+      expect(response.redirect).toHaveBeenLastCalledWith('new');
+      expect(cloudinaryMock.getLatestQRUrl).toHaveBeenCalledTimes(2);
+      const second = new CuentaService(
+        {} as any,
+        cloudinaryMock as any,
+        {} as any,
+      );
+      await second.sendQRResponse(response as any);
+      expect(response.redirect).toHaveBeenLastCalledWith('new');
+      expect(cloudinaryMock.getLatestQRUrl).toHaveBeenCalledTimes(3);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('stores a newly uploaded QR before deleting only the previous asset', async () => {
+    cloudinaryMock.uploadImage
+      .mockResolvedValueOnce('old')
+      .mockResolvedValueOnce('new');
+    const file = { buffer: Buffer.from('qr') } as Express.Multer.File;
+    await service.uploadQRToCloudinary(file);
+    cloudinaryMock.deleteImage.mockImplementation(async (id) => {
+      expect(id).toBe('id:old');
+      const response = { redirect: jest.fn() };
+      await service.sendQRResponse(response as any);
+      expect(response.redirect).toHaveBeenCalledWith('new');
+    });
+    await service.uploadQRToCloudinary(file);
+    expect(cloudinaryMock.deleteImage).toHaveBeenCalledTimes(1);
   });
 
   it('rejects modifying monto_cambio or comprobantes on an already paid cuenta', async () => {

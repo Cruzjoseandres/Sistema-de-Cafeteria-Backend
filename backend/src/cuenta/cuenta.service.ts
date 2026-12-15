@@ -19,13 +19,12 @@ import { DetallePedido } from '../detalle-pedido/entities/detalle-pedido.entity'
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
 const QR_FOLDER = 'cafeteria_qr';
-// En producción esta variable se podría persistir en BD o en Redis.
-// Para este proyecto, una variable en memoria es suficiente.
-let currentQrUrl: string | null = null;
-let currentQrPublicId: string | null = null;
 
 @Injectable()
 export class CuentaService {
+  private currentQrUrl: string | null = null;
+  private currentQrPublicId: string | null = null;
+  private cachedAt: number | null = null;
   constructor(
     @InjectRepository(Cuenta)
     private cuentaRepository: Repository<Cuenta>,
@@ -165,6 +164,16 @@ export class CuentaService {
         where: { id },
         relations: ['estado'],
       });
+      if (
+        updateCuentaDto.expected_total !== undefined &&
+        updateCuentaDto.expected_total !== null &&
+        Math.round(Number(updateCuentaDto.expected_total) * 100) !==
+          Math.round(Number(cuenta.total) * 100)
+      ) {
+        throw new ConflictException(
+          `El total de la cuenta cambió a Bs. ${Number(cuenta.total).toFixed(2)}. Confirme el importe actualizado antes de cobrar.`,
+        );
+      }
       const financialFields = [
         'tipo_pago',
         'monto_pagado',
@@ -487,7 +496,7 @@ export class CuentaService {
       );
     }
 
-    const previousPublicId = currentQrPublicId;
+    const previousPublicId = this.currentQrPublicId;
 
     // 1. Subir el nuevo QR primero; si falla, el QR vigente sigue intacto
     const url = await this.cloudinaryService.uploadImage(
@@ -497,8 +506,9 @@ export class CuentaService {
     const publicId = this.cloudinaryService.extractPublicId(url);
 
     // 2. Confirmar la nueva referencia en memoria
-    currentQrUrl = url;
-    currentQrPublicId = publicId;
+    this.currentQrUrl = url;
+    this.currentQrPublicId = publicId;
+    this.cachedAt = Date.now();
 
     // 3. Retirar el QR anterior solo después de confirmar el reemplazo
     if (previousPublicId && previousPublicId !== publicId) {
@@ -511,17 +521,22 @@ export class CuentaService {
   }
 
   async sendQRResponse(res: Response): Promise<void> {
-    if (!currentQrUrl) {
-      currentQrUrl = await this.cloudinaryService.getLatestQRUrl();
-      if (currentQrUrl) {
-        currentQrPublicId =
-          this.cloudinaryService.extractPublicId(currentQrUrl);
-      }
+    const configuredTtl = Number(process.env.QR_CACHE_TTL_MS ?? 30000);
+    const ttl =
+      Number.isFinite(configuredTtl) && configuredTtl >= 0
+        ? configuredTtl
+        : 30000;
+    if (this.cachedAt === null || Date.now() - this.cachedAt >= ttl) {
+      const url = await this.cloudinaryService.getLatestQRUrl();
+      this.currentQrUrl = url;
+      this.currentQrPublicId = url
+        ? this.cloudinaryService.extractPublicId(url)
+        : null;
+      this.cachedAt = Date.now();
     }
-
-    if (currentQrUrl) {
+    if (this.currentQrUrl) {
       // Redirigir al cliente a la URL de Cloudinary
-      res.redirect(currentQrUrl);
+      res.redirect(this.currentQrUrl);
     } else {
       res.status(HttpStatus.NOT_FOUND).send('QR no configurado');
     }
@@ -538,6 +553,6 @@ export class CuentaService {
     message: string;
     filename: string;
   } {
-    return { message: 'QR procesado', filename: currentQrUrl || '' };
+    return { message: 'QR procesado', filename: this.currentQrUrl || '' };
   }
 }

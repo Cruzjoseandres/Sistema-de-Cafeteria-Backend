@@ -169,6 +169,13 @@ export class DetallePedidoService {
   }
 
   async update(id: number, updateDetallePedidoDto: UpdateDetallePedidoDto) {
+    const deliveryOnly =
+      updateDetallePedidoDto.cantidad_entregada !== undefined &&
+      Object.keys(updateDetallePedidoDto).every(
+        (key) =>
+          key === 'cantidad_entregada' ||
+          updateDetallePedidoDto[key] === undefined,
+      );
     return this.dataSource.transaction(async (manager) => {
       const ref = await manager
         .createQueryBuilder(DetallePedido, 'dp')
@@ -180,12 +187,18 @@ export class DetallePedidoService {
         throw new NotFoundException(`Detalle #${id} no encontrado`);
       const [cuenta] = await this.lockAccounts(manager, [Number(ref.cuentaId)]);
       if (!cuenta) throw new NotFoundException('Cuenta no encontrada');
-      if (cuenta.estadoId === 3)
+      if (cuenta.estadoId === 3 && !deliveryOnly)
         throw new BadRequestException('La cuenta ya fue pagada');
 
       // Re-leer el detalle DESPUÉS de adquirir el bloqueo sobre la cuenta
       const detalle = await manager.findOne(DetallePedido, {
-        where: { id, D_E_L_E_T_E_D: false },
+        where: {
+          id,
+          D_E_L_E_T_E_D: false,
+          ...(deliveryOnly && {
+            cuenta: { D_E_L_E_T_E_D: false, pedido: { D_E_L_E_T_E_D: false } },
+          }),
+        },
         relations: ['producto', 'cuenta'],
       });
       if (!detalle) throw new NotFoundException(`Detalle #${id} no encontrado`);
@@ -201,7 +214,11 @@ export class DetallePedidoService {
         updateDetallePedidoDto.cantidad_entregada !== undefined
           ? Number(updateDetallePedidoDto.cantidad_entregada)
           : Number(detalle.cantidad_entregada || 0);
-      if (finalEntregada < 0 || finalEntregada > finalCantidad) {
+      if (
+        !Number.isInteger(finalEntregada) ||
+        finalEntregada < 0 ||
+        finalEntregada > finalCantidad
+      ) {
         throw new BadRequestException(
           'La cantidad entregada debe estar entre 0 y la cantidad solicitada',
         );
@@ -264,16 +281,21 @@ export class DetallePedidoService {
         const cuentaId = refMap.get(Number(id))!;
         if (!accountEstadoMap.has(cuentaId))
           throw new NotFoundException('Cuenta no encontrada');
-        if (accountEstadoMap.get(cuentaId) === 3)
-          throw new BadRequestException('La cuenta ya fue pagada');
-
         const detalle = await manager.findOne(DetallePedido, {
-          where: { id: Number(id), D_E_L_E_T_E_D: false },
+          where: {
+            id: Number(id),
+            D_E_L_E_T_E_D: false,
+            cuenta: { D_E_L_E_T_E_D: false, pedido: { D_E_L_E_T_E_D: false } },
+          },
         });
         if (!detalle)
           throw new NotFoundException(`Detalle #${id} no encontrado`);
         const delivered = Number(cantidad_entregada);
-        if (delivered < 0 || delivered > detalle.cantidad)
+        if (
+          !Number.isInteger(delivered) ||
+          delivered < 0 ||
+          delivered > detalle.cantidad
+        )
           throw new BadRequestException(
             'La cantidad entregada debe estar entre 0 y la cantidad solicitada',
           );

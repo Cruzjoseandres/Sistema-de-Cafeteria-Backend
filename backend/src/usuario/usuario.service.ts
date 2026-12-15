@@ -67,6 +67,7 @@ export class UsuarioService {
     return this.usuarioRepository
       .createQueryBuilder('usuario')
       .leftJoinAndSelect('usuario.rol', 'rol')
+      .leftJoinAndSelect('rol.estado', 'rol_estado')
       .leftJoinAndSelect('usuario.persona', 'persona')
       .leftJoinAndSelect('usuario.estado', 'estado')
       .addSelect('usuario.password')
@@ -86,7 +87,7 @@ export class UsuarioService {
   async findOne(id: number) {
     const usuario = await this.usuarioRepository.findOne({
       where: { id, D_E_L_E_T_E_D: false },
-      relations: ['rol', 'persona', 'estado'],
+      relations: ['rol', 'rol.estado', 'persona', 'estado'],
     });
     if (!usuario) {
       throw new NotFoundException(`Usuario #${id} no encontrado`);

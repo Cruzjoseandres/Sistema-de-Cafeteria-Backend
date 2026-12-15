@@ -272,6 +272,7 @@ export class ReporteService {
         ? { name: item.nombre, orders: Number(item.cantidad) }
         : null,
       recent_orders: activity
+        .sort((a, b) => b.date.getTime() - a.date.getTime())
         .slice(0, 8)
         .map(({ date: _date, ...entry }) => entry),
     };

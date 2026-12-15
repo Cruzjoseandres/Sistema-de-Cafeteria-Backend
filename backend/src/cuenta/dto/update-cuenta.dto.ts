@@ -9,6 +9,10 @@ import {
 } from 'class-validator';
 export class UpdateCuentaDto {
   @IsOptional()
+  @IsNumber()
+  @Min(0)
+  expected_total?: number;
+  @IsOptional()
   @IsString()
   nombre_cliente?: string;
   @IsOptional()

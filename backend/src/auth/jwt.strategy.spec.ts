@@ -39,6 +39,21 @@ describe('JwtStrategy', () => {
     });
   });
 
+  it.each([
+    null,
+    { nombre: 'ADMINISTRADOR', D_E_L_E_T_E_D: true },
+    { nombre: 'ADMINISTRADOR', estado: { nombre: 'Inactivo' } },
+  ])('rejects a missing, deleted or inactive role: %j', async (rol) => {
+    usuarioServiceMock.findOne.mockResolvedValue({
+      id: 7,
+      rol,
+      estado: { nombre: 'Activo' },
+    });
+    await expect(strategy.validate({ sub: 7 })).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
   it('rejects an already-open session immediately when the user is blocked/inactive', async () => {
     usuarioServiceMock.findOne.mockResolvedValue({
       id: 7,
