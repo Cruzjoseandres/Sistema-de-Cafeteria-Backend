@@ -118,6 +118,16 @@ jobs:
             exit 0
           fi
 
+          if [ -n "$DB_SSL_CA" ]; then
+            CA_EOF="$(node -e "console.log('DB_SSL_CA_' + require('crypto').randomBytes(16).toString('hex'))")" || exit 1
+            case "$DB_SSL_CA" in
+              *"$CA_EOF"*)
+                echo "::error::CA environment delimiter collision. Refusing to export configuration."
+                exit 1
+                ;;
+            esac
+          fi
+
           echo "configured=true" >> "$GITHUB_OUTPUT"
           echo "has_hook=$([ -n "$RENDER_HOOK" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           {
@@ -128,9 +138,9 @@ jobs:
             echo "DB_NAME=$DB_NAME"
             echo "DB_SSL_REJECT_UNAUTHORIZED=$DB_SSL_REJECT_UNAUTHORIZED"
             if [ -n "$DB_SSL_CA" ]; then
-              echo "DB_SSL_CA<<EOF"
+              printf 'DB_SSL_CA<<%s\n' "$CA_EOF"
               printf '%s\n' "$DB_SSL_CA"
-              echo "EOF"
+              printf '%s\n' "$CA_EOF"
             fi
             echo "RENDER_HOOK=$RENDER_HOOK"
           } >> "$GITHUB_ENV"
