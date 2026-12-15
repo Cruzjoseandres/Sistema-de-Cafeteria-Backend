@@ -1,6 +1,11 @@
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UsuarioService } from '../usuario/usuario.service';
 import { hasActiveRole } from './role-access';
@@ -36,8 +41,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     let user: any;
     try {
       user = await this.usuarioService.findOne(Number(payload.sub));
-    } catch {
-      throw new UnauthorizedException('Usuario no encontrado o eliminado');
+    } catch (err) {
+      if (err instanceof NotFoundException) {
+        throw new UnauthorizedException('Usuario no encontrado o eliminado');
+      }
+      if (err instanceof UnauthorizedException) {
+        throw err;
+      }
+      throw new ServiceUnavailableException(
+        'Servicio temporalmente no disponible. Intenta nuevamente.',
+      );
     }
     const estadoNombre = String(user?.estado?.nombre ?? '')
       .trim()

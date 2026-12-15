@@ -1,4 +1,8 @@
-import { UnauthorizedException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt.strategy';
 
@@ -16,6 +20,38 @@ describe('JwtStrategy', () => {
     };
 
     strategy = new JwtStrategy(configService, usuarioServiceMock as any);
+  });
+
+  it('rejects a missing user with 401', async () => {
+    usuarioServiceMock.findOne.mockRejectedValue(new NotFoundException());
+
+    const request = strategy.validate({ sub: 7 });
+    await expect(request).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(request).rejects.toMatchObject({
+      status: 401,
+      message: 'Usuario no encontrado o eliminado',
+    });
+  });
+
+  it('rejects a database connection failure with 503 instead of 401', async () => {
+    usuarioServiceMock.findOne.mockRejectedValue(
+      Object.assign(new Error('connection failure'), { code: '08006' }),
+    );
+
+    const request = strategy.validate({ sub: 7 });
+    await expect(request).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(request).rejects.not.toBeInstanceOf(UnauthorizedException);
+    await expect(request).rejects.toMatchObject({
+      status: 503,
+      message: 'Servicio temporalmente no disponible. Intenta nuevamente.',
+    });
+  });
+
+  it('preserves an explicit unauthorized rejection from the user service', async () => {
+    const error = new UnauthorizedException('Usuario bloqueado');
+    usuarioServiceMock.findOne.mockRejectedValue(error);
+
+    await expect(strategy.validate({ sub: 7 })).rejects.toBe(error);
   });
 
   it('allows an active user whose role matches the JWT', async () => {
