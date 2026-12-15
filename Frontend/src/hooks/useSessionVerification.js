@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getUserInfo, removeAccessToken, saveCsrfToken, saveUserInfo } from '../../utils/TokenUtilities.js';
+import { getUserInfo, removeAccessToken, saveCsrfToken, saveUserInfo, getSessionEpoch, subscribeSessionEpoch } from '../../utils/TokenUtilities.js';
 import { getProfile } from '../../services/AuthService.js';
 
 export const useSessionVerification = () => {
     const [sessionStatus, setSessionStatus] = useState('loading');
     const requestRef = useRef({ id: 0 });
+    const mountedRef = useRef(false);
 
     const retrySession = useCallback(async () => {
+        const sessionEpoch = getSessionEpoch();
         const request = ++requestRef.current.id;
+        const isCurrent = () => mountedRef.current && request === requestRef.current.id && sessionEpoch === getSessionEpoch();
         const currentUser = getUserInfo();
         if (window.location.pathname === '/login') {
             setSessionStatus('ready');
@@ -16,7 +19,7 @@ export const useSessionVerification = () => {
         if (!currentUser) setSessionStatus('loading');
         try {
             const profile = await getProfile();
-            if (request !== requestRef.current.id) return;
+            if (!isCurrent()) return;
             if (profile?.csrf_token) saveCsrfToken(profile.csrf_token);
             if (profile?.userId && profile?.rol) {
                 saveUserInfo({
@@ -28,7 +31,7 @@ export const useSessionVerification = () => {
             }
             setSessionStatus('ready');
         } catch (error) {
-            if (request !== requestRef.current.id) return;
+            if (!isCurrent()) return;
             if (error?.response?.status === 401) {
                 removeAccessToken();
                 setSessionStatus('ready');
@@ -39,10 +42,17 @@ export const useSessionVerification = () => {
     }, []);
 
     useEffect(() => {
+        mountedRef.current = true;
         const requests = requestRef.current;
+        // Local auth transitions supersede verification, including an unavailable gate.
+        const unsubscribe = subscribeSessionEpoch(() => {
+            if (mountedRef.current) setSessionStatus('ready');
+        });
         void retrySession();
         const intervalId = setInterval(retrySession, 300000);
         return () => {
+            mountedRef.current = false;
+            unsubscribe();
             ++requests.id;
             clearInterval(intervalId);
         };

@@ -5,7 +5,7 @@ import { createElement, Fragment } from 'react';
 // Compile production JSX while replacing only its imports with controlled boundaries.
 export async function evaluateJsx(url, names, bindings) {
     const source = readFileSync(url, 'utf8')
-        .replace(/^import .*;\r?\n/gm, '')
+        .replace(/^import [\s\S]*?;\r?\n/gm, '')
         .replace(/^export default .*;\r?$/gm, '')
         .replace(/export (const|function) /g, '$1 ');
     const { code } = await transformWithEsbuild(source, url.pathname, {

@@ -1,6 +1,19 @@
 // La sesión JWT vive exclusivamente en una cookie HttpOnly manejada por el servidor.
 // Nunca se almacena el JWT en localStorage ni sessionStorage.
 let memoryCsrfToken = null;
+let sessionEpoch = 0;
+const sessionListeners = new Set();
+
+const getSessionEpoch = () => sessionEpoch;
+const bumpSessionEpoch = () => {
+    ++sessionEpoch;
+    sessionListeners.forEach(listener => listener());
+    return sessionEpoch;
+};
+const subscribeSessionEpoch = (listener) => {
+    sessionListeners.add(listener);
+    return () => sessionListeners.delete(listener);
+};
 
 // Limpiar cualquier token heredado en localStorage de versiones anteriores
 try {
@@ -72,6 +85,9 @@ const getUserFromToken = () => {
 const isAuthenticated = () => Boolean(getUserInfo()?.rol);
 
 export {
+    getSessionEpoch,
+    bumpSessionEpoch,
+    subscribeSessionEpoch,
     saveCsrfToken,
     getCsrfToken,
     removeAccessToken,
