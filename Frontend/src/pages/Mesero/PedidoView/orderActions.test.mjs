@@ -51,6 +51,76 @@ function dirtyOrder(fixture) {
     assert.equal(fixture.render().hasUnsavedChanges, true);
 }
 
+for (const target of [10, 'ALL']) {
+    test(`${target === 'ALL' ? 'bulk' : 'individual'} payment retains its lock after nested save and through refresh`, async () => {
+        const save = deferred();
+        const payment = deferred();
+        const refresh = deferred();
+        const savedCuentas = [{ id: 10, total: 20, estado: { id: 1 } }, { id: 20, total: 40, estado: { id: 1 } }];
+        const savedDetails = {
+            10: [{ id: 100, cuenta: { id: 10 }, cantidad: 1, producto: { id: 1, precio: 20 }, subtotal: 20 }],
+            20: [{ id: 200, cuenta: { id: 20 }, cantidad: 2, producto: { id: 1, precio: 20 }, subtotal: 40 }],
+        };
+        let loads = 0;
+        let charges = 0;
+        const charge = () => { ++charges; return payment.promise; };
+        const fixture = await mountOrder({
+            getPedidoById: () => ++loads === 1 ? Promise.resolve({ id: 1 }) : refresh.promise,
+            getCuentasByPedido: async () => loads === 1 ? savedCuentas.map(c => ({ ...c, total: 40 })) : savedCuentas,
+            getDetallesByCuenta: async id => id === 10 && loads === 1
+                ? [{ ...savedDetails[10][0], cantidad: 2, subtotal: 40 }]
+                : savedDetails[id],
+            syncPedidoDraft: () => save.promise,
+            updateCuenta: charge, cobrarTodoPedido: charge,
+        });
+        await fixture.render().handleCambiarCantidadDetalle(100, 1);
+        fixture.render().handleOpenPaymentModal(target);
+        fixture.render().handlePaymentDataChange('tipo_pago', 'QR');
+        const pending = fixture.render().handleProcessPayment();
+        assert.equal(fixture.render().saving, true);
+        save.resolve({ cuentas: savedCuentas, detallesPorCuenta: savedDetails });
+        await settle();
+        assert.equal(charges, 1);
+        assert.equal(fixture.render().saving, true, 'nested save must not release the payment lock');
+
+        fixture.render().handleClosePaymentModal();
+        assert.equal(fixture.render().showPaymentModal, true);
+        await fixture.render().handleDeleteDetalle(200);
+        await fixture.render().handleCambiarCantidadDetalle(200, 1);
+        assert.deepEqual(fixture.render().detallesPorCuenta[20], savedDetails[20]);
+
+        payment.resolve({});
+        await settle();
+        assert.equal(loads, 2);
+        assert.equal(fixture.render().saving, true, 'refresh is still owned by the payment');
+        await fixture.render().handleDeleteDetalle(200);
+        assert.deepEqual(fixture.render().detallesPorCuenta[20], savedDetails[20]);
+        refresh.resolve({ id: 1 });
+        await pending;
+        assert.deepEqual(fixture.render().detallesPorCuenta[20], savedDetails[20]);
+        assert.equal(fixture.render().saving, false);
+        assert.equal(fixture.render().hasUnsavedChanges, false);
+    });
+}
+
+test('failed nested draft save releases both locks without charging or discarding edits', async () => {
+    let charges = 0;
+    const fixture = await mountOrder({
+        syncPedidoDraft: async () => { throw new Error('offline'); },
+        updateCuenta: async () => { ++charges; },
+        console: { error() {} },
+    });
+    dirtyOrder(fixture);
+    fixture.render().handleOpenPaymentModal(10);
+    fixture.render().handlePaymentDataChange('tipo_pago', 'QR');
+    await fixture.render().handleProcessPayment();
+    assert.equal(charges, 0);
+    assert.equal(fixture.render().saving, false);
+    assert.equal(fixture.render().hasUnsavedChanges, true);
+    await fixture.render().handleDeleteDetalle(100);
+    assert.deepEqual(fixture.render().detallesPorCuenta[10], []);
+});
+
 for (const action of ['handleDeleteDetalle', 'handleCambiarCantidadDetalle']) {
     test(`${action}: edits attempted during a same-order save are blocked, then allowed after completion`, async () => {
         const save = deferred();

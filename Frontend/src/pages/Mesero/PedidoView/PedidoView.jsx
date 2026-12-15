@@ -392,13 +392,13 @@ const PedidoView = () => {
                     </h4>
                     <div className="flex gap-2 flex-wrap items-center">
                         {isEdit && !isPedidoCompletado && cuentas.filter(c => !c.estado || c.estado.id !== 3).length > 1 && (
-                            <Button variant="success" size="sm" className="flex items-center gap-1 font-bold shadow-sm rounded px-3 py-1 text-white" onClick={() => handleOpenPaymentModal('ALL')}>
+                            <Button variant="success" size="sm" disabled={saving} className="flex items-center gap-1 font-bold shadow-sm rounded px-3 py-1 text-white" onClick={() => handleOpenPaymentModal('ALL')}>
                                 <span className="material-symbols-outlined text-base">payments</span>
                                 Cobrar Todo (Bs. {cuentas.filter(c => !c.estado || c.estado.id !== 3).reduce((sum, c) => sum + Number(c.total||0), 0).toFixed(2)})
                             </Button>
                         )}
                         {isEdit && !isPedidoCompletado && (
-                            <Button variant="primary" size="sm" onClick={() => setShowAddCuentaModal(true)} className="flex items-center gap-1 font-bold rounded px-3 py-1">
+                            <Button variant="primary" size="sm" disabled={saving} onClick={() => setShowAddCuentaModal(true)} className="flex items-center gap-1 font-bold rounded px-3 py-1">
                                 <span className="material-symbols-outlined text-base">person_add</span> Nueva Cuenta
                             </Button>
                         )}
@@ -1032,7 +1032,7 @@ const PedidoView = () => {
                     </Form>
                 </Modal.Body>
                 <Modal.Footer className="border-t-0 pt-0 px-4 pb-4 border-t">
-                    <Button variant="light" onClick={handleClosePaymentModal} className="px-4 border">Cancelar</Button>
+                    <Button variant="light" disabled={saving} onClick={handleClosePaymentModal} className="px-4 border">Cancelar</Button>
                     <Button
                         variant="success"
                         onClick={handleProcessPayment}

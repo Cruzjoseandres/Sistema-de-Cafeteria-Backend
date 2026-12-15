@@ -34,6 +34,7 @@ export const usePedidoView = () => {
     const draftPayloadSigRef = useRef('');
     const draftRevisionRef = useRef(0);
     const savingRef = useRef(false);
+    const savingCountRef = useRef(0);
     const loadGenerationRef = useRef(0);
     const isMountedRef = useRef(false);
     const activeOrderIdRef = useRef(null);
@@ -59,9 +60,16 @@ export const usePedidoView = () => {
 
     const [loading, setLoading] = useState(true);
     const [saving, setSavingState] = useState(false);
-    const setSaving = useCallback((value) => {
-        savingRef.current = value;
-        setSavingState(value);
+    // A nested draft save releases only its own share of the payment's lock.
+    const beginSaving = useCallback(() => {
+        ++savingCountRef.current;
+        savingRef.current = true;
+        setSavingState(true);
+    }, []);
+    const endSaving = useCallback(() => {
+        savingCountRef.current = Math.max(0, savingCountRef.current - 1);
+        savingRef.current = savingCountRef.current > 0;
+        setSavingState(savingRef.current);
     }, []);
     const [error, setError] = useState(null);
 
@@ -111,7 +119,11 @@ export const usePedidoView = () => {
         return () => orderId != null && isActiveLoad(actionGen, orderId);
     };
 
-    const publishAccounts = useCallback(({ cuentas, detalles }) => {
+    const publishAccounts = useCallback(({ cuentas, detalles }, submittedRevision = draftRevisionRef.current) => {
+        if (submittedRevision !== draftRevisionRef.current) {
+            setHasUnsavedChanges(true);
+            return;
+        }
         setCuentas(cuentas);
         setDraftCuentas(JSON.parse(JSON.stringify(cuentas)));
         setDetallesPorCuenta(detalles);
@@ -119,25 +131,30 @@ export const usePedidoView = () => {
         setHasUnsavedChanges(false);
     }, []);
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async ({ refresh = false, expectedGeneration = loadGenerationRef.current, submittedRevision = draftRevisionRef.current } = {}) => {
         if (!isMountedRef.current || String(id) !== String(activeOrderIdRef.current)) return;
-        const gen = ++loadGenerationRef.current;
-        cancelConfirm();
+        const gen = refresh ? expectedGeneration : ++loadGenerationRef.current;
         const isActive = () => isActiveLoad(gen, id);
         if (!isActive()) return;
+        cancelConfirm();
         setLoading(true);
         setError(null);
-        setPedido(null);
-        publishAccounts({ cuentas: [], detalles: {} });
-        setShowPaymentModal(false);
-        setShowAddCuentaModal(false);
-        setShowAddItemModal(false);
-        setShowJustificativoModal(false);
-        setShowWhatsappModal(false);
-        setSaving(false);
-        paymentIdempotencyKeyRef.current = null;
-        draftIdempotencyKeyRef.current = null;
-        draftPayloadSigRef.current = '';
+        // A payment refresh keeps its generation, current draft and outer lock.
+        if (!refresh) {
+            setPedido(null);
+            publishAccounts({ cuentas: [], detalles: {} });
+            setShowPaymentModal(false);
+            setShowAddCuentaModal(false);
+            setShowAddItemModal(false);
+            setShowJustificativoModal(false);
+            setShowWhatsappModal(false);
+            savingCountRef.current = 0;
+            savingRef.current = false;
+            setSavingState(false);
+            paymentIdempotencyKeyRef.current = null;
+            draftIdempotencyKeyRef.current = null;
+            draftPayloadSigRef.current = '';
+        }
         try {
             const snapshot = await loadOrderSnapshot(id, {
                 getPedidoById, getAllProductos, getAllCategorias, getAllMesas,
@@ -145,7 +162,7 @@ export const usePedidoView = () => {
             }, isActive);
             if (!isActive() || !snapshot) return;
             setPedido(snapshot.pedido);
-            publishAccounts(snapshot);
+            publishAccounts(snapshot, submittedRevision);
             setProductos(snapshot.productos);
             setCategorias(snapshot.categorias);
             setMesas(snapshot.mesas);
@@ -158,7 +175,7 @@ export const usePedidoView = () => {
         } finally {
             if (isActive()) setLoading(false);
         }
-    }, [id, isActiveLoad, publishAccounts, cancelConfirm, setSaving]);
+    }, [id, isActiveLoad, publishAccounts, cancelConfirm]);
 
     useEffect(() => {
         isMountedRef.current = true;
@@ -181,7 +198,7 @@ export const usePedidoView = () => {
         const gen = loadGenerationRef.current;
         if (!pedido || !isActiveLoad(gen, pedido.id)) return;
         try {
-            setSaving(true);
+            beginSaving();
             const targetMesaId = idMesa === '' || idMesa === null || idMesa === 'null' ? null : Number(idMesa);
             const updated = await updatePedido(pedido.id, { id_mesa: targetMesaId });
             if (!isActiveLoad(gen, pedido.id)) return;
@@ -208,7 +225,7 @@ export const usePedidoView = () => {
             if (!isActiveLoad(gen, pedido.id)) return;
             showError(err, 'No se pudo asignar/cambiar la mesa. Verifica si ya está ocupada.');
         } finally {
-            if (isActiveLoad(gen, pedido.id)) setSaving(false);
+            if (isActiveLoad(gen, pedido.id)) endSaving();
         }
     };
 
@@ -278,7 +295,7 @@ export const usePedidoView = () => {
         }
 
         try {
-            setSaving(true);
+            beginSaving();
             await deletePedido(pedido.id, justificativoText.trim());
             if (!isActive()) return;
             showSuccess('Pedido eliminado y guardado en auditoría');
@@ -290,7 +307,7 @@ export const usePedidoView = () => {
             console.error(err);
             showError(err, 'Error al eliminar el pedido');
         } finally {
-            if (isActive()) setSaving(false);
+            if (isActive()) endSaving();
         }
     };
 
@@ -298,7 +315,7 @@ export const usePedidoView = () => {
     const handleGuardarCambios = async (silent = false) => {
         const gen = loadGenerationRef.current;
         if (!pedido || !isActiveLoad(gen, pedido.id)) return { success: false };
-        setSaving(true);
+        beginSaving();
         try {
             const draftCuentasIds = draftCuentas.map(c => c.id);
             const deletedCuentaIds = cuentas
@@ -379,7 +396,7 @@ export const usePedidoView = () => {
             showError(error, 'Ocurrió un problema guardando tu pedido. Revisa tu conexión.');
             return { success: false, cuentaIdMap: {} };
         } finally {
-            if (isActiveLoad(gen, pedido.id)) setSaving(false);
+            if (isActiveLoad(gen, pedido.id)) endSaving();
         }
     };
 
@@ -832,6 +849,7 @@ export const usePedidoView = () => {
     // ----- PAYMENT HANDLING -----
 
     const handleOpenPaymentModal = (cuentaId) => {
+        if (savingRef.current) return;
         let totalCuentaVal = 0;
         if (cuentaId === 'ALL') {
             const unpaid = draftCuentas.filter(c => !c.estado || c.estado.id !== 3);
@@ -859,6 +877,7 @@ export const usePedidoView = () => {
     };
 
     const handleClosePaymentModal = () => {
+        if (savingRef.current) return;
         paymentIdempotencyKeyRef.current = null;
         setShowPaymentModal(false);
     };
@@ -920,6 +939,9 @@ export const usePedidoView = () => {
     };
 
     const handleProcessPayment = async () => {
+        if (savingRef.current) return;
+        const gen = loadGenerationRef.current;
+        const submittedRevision = draftRevisionRef.current;
         const isActive = captureAction();
         if (!isActive()) return;
         if (paymentData.tipo_pago === 'Mixto') {
@@ -947,7 +969,7 @@ export const usePedidoView = () => {
         }
 
         try {
-            setSaving(true);
+            beginSaving();
             let targetCuentaId = paymentData.cuentaId;
             let currentCuentas = cuentas;
 
@@ -1030,8 +1052,7 @@ export const usePedidoView = () => {
 
             paymentIdempotencyKeyRef.current = null;
             setShowPaymentModal(false);
-            setSaving(false);
-            loadData(); // Reload to refresh statuses
+            await loadData({ refresh: true, expectedGeneration: gen, submittedRevision });
         } catch (err) {
             if (!isActive()) return;
             console.error(err);
@@ -1039,12 +1060,11 @@ export const usePedidoView = () => {
             if (err?.response?.status === 409) {
                 paymentIdempotencyKeyRef.current = null;
                 setShowPaymentModal(false);
-                setSaving(false);
-                await loadData();
+                await loadData({ refresh: true, expectedGeneration: gen, submittedRevision });
                 if (!isActive()) return;
             }
         } finally {
-            if (isActive()) setSaving(false);
+            if (isActive()) endSaving();
         }
     };
 
@@ -1069,7 +1089,7 @@ export const usePedidoView = () => {
         }
 
         try {
-            setSaving(true);
+            beginSaving();
             const pdfUrl = await generateWhatsAppPdf(id);
             if (!isActive()) return;
 
@@ -1086,7 +1106,7 @@ export const usePedidoView = () => {
             console.error(err);
             showError(err, 'Error al generar el PDF del pedido.');
         } finally {
-            if (isActive()) setSaving(false);
+            if (isActive()) endSaving();
         }
     };
 
