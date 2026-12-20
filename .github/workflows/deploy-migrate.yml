@@ -129,6 +129,7 @@ jobs:
           fi
 
           echo "configured=true" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
           echo "has_hook=$([ -n "$RENDER_HOOK" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           {
             echo "DB_HOST=$DB_HOST"
@@ -150,6 +151,69 @@ jobs:
         run: |
           yarn install --frozen-lockfile
           yarn build
+
+      - name: Check for pending TypeORM migrations
+        id: pending_migrations
+        if: steps.env_cfg.outputs.configured == 'true'
+        shell: bash
+        env:
+          NODE_ENV: production
+          TYPEORM_SYNCHRONIZE: 'false'
+          DB_SSL: 'true'
+        run: |
+          set -euo pipefail
+          MIGRATIONS=$(npx typeorm migration:show -d dist/data-source.js)
+          printf '%s\n' "$MIGRATIONS"
+          if printf '%s\n' "$MIGRATIONS" | grep -E '\[ \]' > /dev/null; then
+            echo "has_pending=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_pending=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pre-Migration Backup
+        id: db_backup
+        if: steps.env_cfg.outputs.configured == 'true' && steps.pending_migrations.outputs.has_pending == 'true'
+        shell: bash
+        env:
+          TARGET: ${{ steps.env_cfg.outputs.target }}
+        run: |
+          set -euo pipefail
+          TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ)
+          BACKUP_FILE="${RUNNER_TEMP}/backup-${TARGET}-${TIMESTAMP}.sql.gz"
+          CA_FILE=''
+          trap 'if [ -n "$CA_FILE" ]; then rm -f "$CA_FILE"; fi' EXIT
+          DOCKER_ARGS=()
+          if [ -n "${DB_SSL_CA:-}" ]; then
+            CA_FILE=$(mktemp "${RUNNER_TEMP}/db-backup-ca.XXXXXX")
+            chmod 600 "$CA_FILE"
+            node -e "process.stdout.write(process.env.DB_SSL_CA.replace(/\\\\n/g, '\\n'))" > "$CA_FILE"
+            DOCKER_ARGS+=(--mount "type=bind,source=${CA_FILE},target=/certs/ca.crt,readonly")
+            export PGSSLMODE=verify-full PGSSLROOTCERT=/certs/ca.crt
+            DOCKER_ARGS+=(-e PGSSLROOTCERT)
+          elif [ "${DB_SSL_REJECT_UNAUTHORIZED:-true}" = 'false' ]; then
+            export PGSSLMODE=require
+          else
+            export PGSSLMODE=verify-full
+          fi
+          export PGHOST="$DB_HOST" PGPORT="$DB_PORT" PGUSER="$DB_USERNAME"
+          export PGPASSWORD="$DB_PASSWORD" PGDATABASE="$DB_NAME"
+          docker run --rm "${DOCKER_ARGS[@]}" \
+            -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE \
+            postgres:17-alpine pg_dump --schema=public --no-owner --no-privileges \
+            | gzip > "$BACKUP_FILE"
+          [ -s "$BACKUP_FILE" ]
+          # An empty dump still produces a non-empty gzip header; reject it too.
+          [ "$(gzip -cd "$BACKUP_FILE" | wc -c)" -gt 0 ]
+          echo "backup_path=$BACKUP_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Pre-Migration Backup Artifact
+        if: steps.env_cfg.outputs.configured == 'true' && steps.pending_migrations.outputs.has_pending == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ steps.env_cfg.outputs.target }}-${{ github.run_id }}
+          path: ${{ steps.db_backup.outputs.backup_path }}
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Run TypeORM Migrations (Production Safe)
         if: steps.env_cfg.outputs.configured == 'true'

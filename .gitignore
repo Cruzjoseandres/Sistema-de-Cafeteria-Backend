@@ -28,3 +28,5 @@ coverage/
 .agents/
 skills-lock.json
 graphify-out/
+auditoria/
+prototipos/
