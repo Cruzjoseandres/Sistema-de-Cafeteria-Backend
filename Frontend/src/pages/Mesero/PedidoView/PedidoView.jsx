@@ -864,14 +864,16 @@ const PedidoView = () => {
                                     const isAgotado = !p.disponible;
                                     return (
                                         <article key={p.id} className="apple-catalog-card is-selected">
-                                            <div className="apple-catalog-top">
+                                            <div className="apple-catalog-top apple-catalog-selected-top">
                                                 <div className="apple-catalog-info">
                                                     <ProductPhoto src={p.imagePaths?.[0]} name={p.nombre} className="apple-catalog-thumb" />
                                                     <div className="apple-catalog-copy">
                                                         <strong>{p.nombre}</strong>
-                                                        <span>Bs. {parseFloat(p.precio).toFixed(2)} c/u</span>
-                                                        <div className="apple-catalog-price-row">
-                                                            <em className="apple-price apple-tnum">Bs. {(item.cantidad * parseFloat(p.precio)).toFixed(2)}</em>
+                                                        <div className="apple-catalog-selected-prices">
+                                                            <span>Bs. {parseFloat(p.precio).toFixed(2)} c/u</span>
+                                                            <div className="apple-catalog-price-row">
+                                                                <em className="apple-price apple-tnum">Bs. {(item.cantidad * parseFloat(p.precio)).toFixed(2)}</em>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
