@@ -316,9 +316,6 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
 .apple-item-edit-price { color: var(--color-accent); font-size: .76rem; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .apple-item-edit-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .apple-item-edit-note { display: flex; margin-top: 4px; }
-.apple-ui .apple-order-line-edit .apple-qty-stepper button { min-width: 32px; width: 32px; min-height: 32px; height: 32px; }
-.apple-ui .apple-order-line-edit .apple-qty-stepper input { width: 30px !important; min-height: 32px !important; height: 32px; }
-.apple-ui .apple-order-line-edit .apple-item-delete { min-width: 36px; width: 36px; min-height: 36px; height: 36px; }
 .apple-item-quantity { padding: 3px 7px; color: var(--color-coffee); background: var(--color-warm); border-radius: 7px; font-size: .8rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .apple-ui .apple-item-delete { display: flex; align-items: center; justify-content: center; min-width: 38px; width: 38px; height: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 12px; background: var(--color-danger-soft); color: var(--color-danger); }
 .apple-order-line-deliver { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 8px; align-items: center; }
@@ -330,6 +327,9 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
 .apple-ui .apple-order-line .apple-qty-stepper button { min-width: 36px; width: 36px; min-height: 36px; height: 36px; padding: 0; }
 .apple-ui .apple-order-line .apple-qty-stepper .is-plus { color: #FFFFFF !important; }
 .apple-ui .apple-order-line .apple-qty-stepper input { width: 34px !important; min-height: 36px !important; height: 36px; border-radius: 0; appearance: textfield; font-variant-numeric: tabular-nums; }
+.apple-ui .apple-order-line-edit .apple-qty-stepper button { min-width: 32px; width: 32px; min-height: 32px; height: 32px; }
+.apple-ui .apple-order-line-edit .apple-qty-stepper input { width: 30px !important; min-height: 30px !important; height: 30px; }
+.apple-ui .apple-order-line-edit .apple-item-delete { min-width: 36px; width: 36px; min-height: 36px; height: 36px; }
 .apple-order-line input::-webkit-inner-spin-button,.apple-order-line input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .apple-delivered-stepper .apple-stepper-value { font-size: .75rem; color: var(--color-muted); }
 .apple-ui .apple-delivered-stepper input { width: 25px !important; }
