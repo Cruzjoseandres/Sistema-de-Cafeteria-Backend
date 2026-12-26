@@ -19,24 +19,33 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['el-cafe-comadre-logo-transparent.png'],
+      includeAssets: ['el-cafe-comadre-logo-transparent.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
       manifest: {
-        name: 'CafeteriaPRD',
-        short_name: 'CafeteriaPRD',
-        description: 'Sistema de Gestión - Cafetería',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        name: 'El Café de la Comadre',
+        short_name: 'El Café',
+        description: 'Menú digital y gestión de pedidos · El Café de la Comadre',
+        lang: 'es',
+        theme_color: '#FCFAF8',
+        background_color: '#FCFAF8',
         display: 'standalone',
         icons: [
           {
-            src: '/el-cafe-comadre-logo-transparent.png',
+            src: '/pwa-192x192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
-            src: '/el-cafe-comadre-logo-transparent.png',
+            src: '/pwa-512x512.png',
             sizes: '512x512',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: '/pwa-maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
           }
         ]
       }

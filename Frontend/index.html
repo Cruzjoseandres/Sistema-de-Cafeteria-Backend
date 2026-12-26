@@ -3,7 +3,8 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image" href="/el-cafe-comadre-logo-transparent.png" />
+  <link rel="icon" type="image/png" href="/pwa-192x192.png" />
+  <link rel="apple-touch-icon" href="/pwa-192x192.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,12 +13,55 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
     rel="stylesheet" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#ffffff" />
-  <title>El Cafe de la Comadre</title>
+  <meta name="theme-color" content="#FCFAF8" />
+  <script>
+    try {
+      if (localStorage.getItem('cafe_theme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+        document.querySelector('meta[name="theme-color"]').content = '#141210';
+      }
+    } catch { /* Storage may be disabled; keep the light theme. */ }
+  </script>
+  <style>
+    html { background: #FCFAF8; }
+    html[data-theme="dark"] { background: #141210; }
+    .cafe-splash {
+      box-sizing: border-box;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      background: #FCFAF8;
+      color: #252229;
+      text-align: center;
+      font-family: Outfit, Inter, system-ui, sans-serif;
+    }
+    [data-theme="dark"] .cafe-splash { background: #141210; color: #F7EEE8; }
+    .cafe-splash__logo { width: 112px; height: 112px; filter: drop-shadow(0 12px 20px rgba(65, 34, 20, .15)); }
+    .cafe-splash__title { margin: 25px 0 7px; font-size: clamp(24px, 6vw, 30px); font-weight: 700; letter-spacing: -.035em; line-height: 1.15; }
+    .cafe-splash__eyebrow { margin: 0; color: #8E766C; font-size: 10px; font-weight: 700; letter-spacing: .22em; }
+    [data-theme="dark"] .cafe-splash__eyebrow { color: #C2A89A; }
+    .cafe-splash__progress { width: 82px; height: 4px; margin-top: 31px; overflow: hidden; border-radius: 99px; background: rgba(180, 66, 10, .14); }
+    .cafe-splash__progress::after { content: ''; display: block; width: 38%; height: 100%; border-radius: inherit; background: #B4420A; animation: cafe-splash-progress 1.4s ease-in-out infinite alternate; }
+    [data-theme="dark"] .cafe-splash__progress::after { background: #D95F26; }
+    @keyframes cafe-splash-progress { from { transform: translateX(0); } to { transform: translateX(165%); } }
+    @media (prefers-reduced-motion: reduce) { .cafe-splash__progress::after { animation: none; } }
+  </style>
+  <title>El Café de la Comadre</title>
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div class="cafe-splash" role="status" aria-label="Cargando El Café de la Comadre">
+      <img class="cafe-splash__logo" src="/pwa-192x192.png" width="112" height="112" alt="" />
+      <h1 class="cafe-splash__title">El Café de la Comadre</h1>
+      <p class="cafe-splash__eyebrow">CARGANDO TU CAFETERÍA</p>
+      <div class="cafe-splash__progress" aria-hidden="true"></div>
+    </div>
+  </div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 
