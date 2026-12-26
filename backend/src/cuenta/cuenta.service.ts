@@ -19,8 +19,6 @@ import { Pedido } from '../pedido/entities/pedido.entity';
 import { DetallePedido } from '../detalle-pedido/entities/detalle-pedido.entity';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
-const QR_FOLDER = 'cafeteria_qr';
-
 @Injectable()
 export class CuentaService {
   private currentQrUrl: string | null = null;
@@ -503,7 +501,7 @@ export class CuentaService {
     // 1. Subir el nuevo QR primero; si falla, el QR vigente sigue intacto
     const url = await this.cloudinaryService.uploadImage(
       file.buffer,
-      QR_FOLDER,
+      this.cloudinaryService.getQrFolder(),
     );
     const publicId = this.cloudinaryService.extractPublicId(url);
 

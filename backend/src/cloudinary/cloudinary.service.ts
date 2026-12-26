@@ -5,11 +5,24 @@ import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
 @Injectable()
 export class CloudinaryService {
   constructor(private configService: ConfigService) {
+    this.getQrFolder();
     cloudinary.config({
       cloud_name: this.configService.get<string>('CLOUDINARY_CLOUD_NAME'),
       api_key: this.configService.get<string>('CLOUDINARY_API_KEY'),
       api_secret: this.configService.get<string>('CLOUDINARY_API_SECRET'),
     });
+  }
+
+  getQrFolder(): string {
+    const folder =
+      this.configService.get<string>('CLOUDINARY_QR_FOLDER')?.trim() ||
+      'cafeteria_qr';
+    if (!/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(folder)) {
+      throw new Error(
+        'Invalid CLOUDINARY_QR_FOLDER: use letters, numbers, underscores, hyphens, and single slashes between folder names',
+      );
+    }
+    return folder;
   }
 
   /**
@@ -28,7 +41,7 @@ export class CloudinaryService {
             folder,
             // Preserve QR corners and quiet zones; crop only product photos.
             transformation: [
-              folder === 'cafeteria_qr'
+              folder === this.getQrFolder()
                 ? { width: 800, height: 800, crop: 'limit' }
                 : { width: 800, height: 800, crop: 'fill', gravity: 'auto' },
             ],
@@ -105,7 +118,7 @@ export class CloudinaryService {
    */
   async getLatestQRUrl(): Promise<string | null> {
     const result = await cloudinary.search
-      .expression(`folder:cafeteria_qr`)
+      .expression(`folder:${this.getQrFolder()}`)
       .sort_by('created_at', 'desc')
       .max_results(1)
       .execute();

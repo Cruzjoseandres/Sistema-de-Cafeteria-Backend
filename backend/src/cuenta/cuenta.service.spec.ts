@@ -10,6 +10,7 @@ describe('CuentaService', () => {
   let service: CuentaService;
   let transactionMock: jest.Mock;
   let cloudinaryMock: {
+    getQrFolder: jest.Mock;
     uploadImage: jest.Mock;
     deleteImage: jest.Mock;
     extractPublicId: jest.Mock;
@@ -19,6 +20,7 @@ describe('CuentaService', () => {
   beforeEach(async () => {
     transactionMock = jest.fn();
     cloudinaryMock = {
+      getQrFolder: jest.fn().mockReturnValue('cafeteria_qr_dev'),
       uploadImage: jest.fn(),
       deleteImage: jest.fn().mockResolvedValue(undefined),
       extractPublicId: jest.fn((url: string) => `id:${url}`),
@@ -110,6 +112,11 @@ describe('CuentaService', () => {
       .mockResolvedValueOnce('new');
     const file = { buffer: Buffer.from('qr') } as Express.Multer.File;
     await service.uploadQRToCloudinary(file);
+    expect(cloudinaryMock.getQrFolder).toHaveBeenCalledWith();
+    expect(cloudinaryMock.uploadImage).toHaveBeenCalledWith(
+      file.buffer,
+      'cafeteria_qr_dev',
+    );
     cloudinaryMock.deleteImage.mockImplementation(async (id) => {
       expect(id).toBe('id:old');
       const response = { redirect: jest.fn() };
