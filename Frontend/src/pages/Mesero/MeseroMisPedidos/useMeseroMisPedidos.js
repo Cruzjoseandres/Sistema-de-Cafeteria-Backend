@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getMisPedidos } from '../../../../services/PedidoService';
 import { useNavigate } from 'react-router-dom';
 import { usePagination } from '../../../hooks/usePagination';
+import { comparePendingDeliveryOrders } from '../pendingDeliverySort';
 
 export const useMeseroMisPedidos = () => {
     const [pedidos, setPedidos] = useState([]);
@@ -54,11 +55,7 @@ export const useMeseroMisPedidos = () => {
     });
 
     if (filterStatus === 'Por entregar') {
-        filteredPedidos.sort((a, b) =>
-            new Date(a.fecha_apertura || a.created_at).getTime() - new Date(b.fecha_apertura || b.created_at).getTime()
-            || new Date(a.created_at || a.fecha_apertura).getTime() - new Date(b.created_at || b.fecha_apertura).getTime()
-            || Number(a.id) - Number(b.id)
-        );
+        filteredPedidos.sort(comparePendingDeliveryOrders);
     }
 
     const pagination = usePagination(filteredPedidos, 10, 'mis-pedidos');

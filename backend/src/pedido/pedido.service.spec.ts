@@ -93,8 +93,18 @@ describe('PedidoService', () => {
         ];
         mockOrders(pedidos);
         summaryQuery.getRawMany.mockResolvedValue([
-          { pedido_id: '10', total_items: '8', items_pendientes_entrega: '3' },
-          { pedido_id: '11', total_items: '4', items_pendientes_entrega: '0' },
+          {
+            pedido_id: '10',
+            total_items: '8',
+            items_pendientes_entrega: '3',
+            primera_entrega_pendiente_at: new Date('2026-12-26T10:25:00Z'),
+          },
+          {
+            pedido_id: '11',
+            total_items: '4',
+            items_pendientes_entrega: '0',
+            primera_entrega_pendiente_at: null,
+          },
         ]);
 
         const result = await list(service);
@@ -107,6 +117,7 @@ describe('PedidoService', () => {
             total_items: 8,
             items_pendientes_entrega: 3,
             tiene_entrega_pendiente: true,
+            primera_entrega_pendiente_at: '2026-12-26T10:25:00.000Z',
           },
           {
             id: 11,
@@ -114,6 +125,7 @@ describe('PedidoService', () => {
             total_items: 4,
             items_pendientes_entrega: 0,
             tiene_entrega_pendiente: false,
+            primera_entrega_pendiente_at: null,
           },
           {
             id: 12,
@@ -121,6 +133,7 @@ describe('PedidoService', () => {
             total_items: 0,
             items_pendientes_entrega: 0,
             tiene_entrega_pendiente: false,
+            primera_entrega_pendiente_at: null,
           },
         ]);
         expect(detalleRepository.createQueryBuilder).toHaveBeenCalledTimes(1);
@@ -147,6 +160,10 @@ describe('PedidoService', () => {
         expect(summaryQuery.addSelect).toHaveBeenCalledWith(
           'COALESCE(SUM(GREATEST(detalle.cantidad - COALESCE(detalle.cantidad_entregada, 0), 0)), 0)',
           'items_pendientes_entrega',
+        );
+        expect(summaryQuery.addSelect).toHaveBeenCalledWith(
+          'MIN(CASE WHEN detalle.cantidad > COALESCE(detalle.cantidad_entregada, 0) THEN CASE WHEN COALESCE(detalle.cantidad_entregada, 0) > 0 THEN GREATEST(detalle.created_at, COALESCE(detalle.updated_at, detalle.created_at)) ELSE detalle.created_at END END)',
+          'primera_entrega_pendiente_at',
         );
       });
     },

@@ -134,6 +134,10 @@ export class PedidoService {
         'COALESCE(SUM(GREATEST(detalle.cantidad - COALESCE(detalle.cantidad_entregada, 0), 0)), 0)',
         'items_pendientes_entrega',
       )
+      .addSelect(
+        'MIN(CASE WHEN detalle.cantidad > COALESCE(detalle.cantidad_entregada, 0) THEN CASE WHEN COALESCE(detalle.cantidad_entregada, 0) > 0 THEN GREATEST(detalle.created_at, COALESCE(detalle.updated_at, detalle.created_at)) ELSE detalle.created_at END END)',
+        'primera_entrega_pendiente_at',
+      )
       .where('cuenta.id_pedido IN (:...pedidoIds)', {
         pedidoIds: pedidos.map((pedido) => pedido.id),
       })
@@ -144,6 +148,7 @@ export class PedidoService {
         pedido_id: number | string;
         total_items: number | string;
         items_pendientes_entrega: number | string;
+        primera_entrega_pendiente_at: Date | string | null;
       }>();
     const byPedido = new Map(
       summaries.map((row) => [Number(row.pedido_id), row]),
@@ -155,6 +160,10 @@ export class PedidoService {
         total_items: Number(summary?.total_items ?? 0),
         items_pendientes_entrega: pending,
         tiene_entrega_pendiente: pending > 0,
+        primera_entrega_pendiente_at:
+          pending > 0 && summary?.primera_entrega_pendiente_at
+            ? new Date(summary.primera_entrega_pendiente_at).toISOString()
+            : null,
       });
     }
     return pedidos;

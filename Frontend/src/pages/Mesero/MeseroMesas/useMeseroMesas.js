@@ -4,6 +4,7 @@ import { getAllMesas } from '../../../../services/MesaService';
 import { createPedido, getAllPedidos } from '../../../../services/PedidoService';
 import { useNotification } from '../../../../hooks/useNotification';
 import { getUserFromToken, getUserInfo } from '../../../../utils/TokenUtilities';
+import { comparePendingDeliveryOrders } from '../pendingDeliverySort';
 
 export const useMeseroMesas = () => {
     const navigate = useNavigate();
@@ -115,7 +116,7 @@ export const useMeseroMesas = () => {
         return true;
     });
     if (filtroEntrega === 'pendientes') {
-        pedidosActivosFiltrados.sort((a, b) => new Date(a.fecha_apertura) - new Date(b.fecha_apertura));
+        pedidosActivosFiltrados.sort(comparePendingDeliveryOrders);
     }
 
     return {
