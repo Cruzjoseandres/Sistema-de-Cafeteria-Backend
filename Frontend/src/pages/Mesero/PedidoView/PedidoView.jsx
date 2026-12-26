@@ -544,13 +544,17 @@ const PedidoView = () => {
                                                                         </div>
                                                                     </div>
                                                                 ) : (
-                                                                    <div key={det.id} className="apple-order-line">
-                                                                        <div className="apple-item-topline">
-                                                                            {!editable && <span className="apple-item-quantity">{det.cantidad}×</span>}
-                                                                            {description}
-                                                                            <span className="apple-item-subtotal">Bs. {Number(det.subtotal).toFixed(2)}</span>
-                                                                        </div>
-                                                                        {editable && <div className="apple-item-controls">
+                                                                    <div key={det.id} className={`apple-order-line ${editable ? 'apple-order-line-edit' : ''}`}>
+                                                                        {editable ? <>
+                                                                            <div className="apple-item-edit-row">
+                                                                                <div className="apple-item-edit-copy">
+                                                                                    <span className="apple-item-name">{det.producto?.nombre}</span>
+                                                                                    <span className="apple-item-edit-price">
+                                                                                        {Number(det.cantidad) > 1 && <>Bs. {Number(det.precio_unitario ?? det.producto?.precio ?? 0).toFixed(2)} c/u · </>}
+                                                                                        Bs. {Number(det.subtotal).toFixed(2)}
+                                                                                    </span>
+                                                                                </div>
+                                                                                <div className="apple-item-edit-actions">
                                                                             <div className="apple-qty-stepper">
                                                                                     <Button variant="outline-secondary" size="sm" aria-label="Reducir cantidad"
                                                                                         disabled={saving} onClick={() => handleCambiarCantidadDetalle(det.id, det.cantidad - 1)}>
@@ -585,6 +589,13 @@ const PedidoView = () => {
                                                                                 </div>
                                                                             <Button variant="outline-danger" size="sm" className="apple-item-delete"
                                                                                 disabled={saving} aria-label="Eliminar ítem" onClick={() => handleDeleteDetalle(det.id)}><Trash2 size={18} aria-hidden="true" /></Button>
+                                                                                </div>
+                                                                            </div>
+                                                                            {det.comentario?.trim() && <div className="apple-item-edit-note"><span className="apple-item-note"><strong>Nota:</strong> {det.comentario.trim()}</span></div>}
+                                                                        </> : <div className="apple-item-topline">
+                                                                            <span className="apple-item-quantity">{det.cantidad}×</span>
+                                                                            {description}
+                                                                            <span className="apple-item-subtotal">Bs. {Number(det.subtotal).toFixed(2)}</span>
                                                                         </div>}
                                                                     </div>
                                                                 );

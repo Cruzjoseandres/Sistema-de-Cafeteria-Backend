@@ -150,6 +150,14 @@ body:has(.apple-bottom-tabs) .apple-staff-content { padding-bottom: calc(80px + 
 .apple-search { display: flex; align-items: center; gap: 8px; background: var(--color-warm-track); border: 1px solid transparent; border-radius: 13px; padding-left: 14px; color: var(--color-muted); transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease; }
 .apple-search:focus-within { background: var(--color-card); border-color: rgba(180,66,10,.35); box-shadow: 0 0 0 3px rgba(180,66,10,.10); }
 .apple-search input,.apple-search input:focus,.apple-search input:focus-visible { min-width: 0; background: transparent !important; border: 0 !important; outline: none !important; box-shadow: none !important; margin: 0 !important; }
+.apple-search input[type="search"]::-webkit-search-decoration,
+.apple-search input[type="search"]::-webkit-search-cancel-button,
+.apple-search input[type="search"]::-webkit-search-results-button,
+.apple-search input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
 .apple-search > svg { flex-shrink: 0; }
 .apple-back-button { width: 42px; height: 42px; flex: 0 0 42px; padding: 0; border-radius: 999px; background: var(--color-card); border: 1px solid rgba(var(--cafe-border-rgb),.12); color: var(--color-ink); box-shadow: 0 1px 3px rgba(41,37,36,.07); display: inline-flex; align-items: center; justify-content: center; transition: transform 100ms ease-out, background-color 140ms ease; }
 .apple-ui .apple-back-button:active { transform: scale(.95); background: var(--color-warm); }
@@ -301,6 +309,16 @@ body:has([data-vaul-drawer]) [data-sonner-toaster] { top: 16px !important; }
 .apple-item-note { background: var(--color-warning-soft); color: #92400E; font-size: .75rem; line-height: 1.45; padding: 3px 7px; border-radius: 6px; overflow-wrap: anywhere; max-width: 100%; }
 .apple-item-subtotal { color: var(--color-ink); font-size: .94rem; font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .apple-item-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
+.apple-order-line-edit { padding: 6px 0; }
+.apple-item-edit-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.apple-item-edit-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.apple-item-edit-copy .apple-item-name { line-height: 1.2; font-weight: 700; }
+.apple-item-edit-price { color: var(--color-accent); font-size: .76rem; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apple-item-edit-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.apple-item-edit-note { display: flex; margin-top: 4px; }
+.apple-ui .apple-order-line-edit .apple-qty-stepper button { min-width: 32px; width: 32px; min-height: 32px; height: 32px; }
+.apple-ui .apple-order-line-edit .apple-qty-stepper input { width: 30px !important; min-height: 32px !important; height: 32px; }
+.apple-ui .apple-order-line-edit .apple-item-delete { min-width: 36px; width: 36px; min-height: 36px; height: 36px; }
 .apple-item-quantity { padding: 3px 7px; color: var(--color-coffee); background: var(--color-warm); border-radius: 7px; font-size: .8rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .apple-ui .apple-item-delete { display: flex; align-items: center; justify-content: center; min-width: 38px; width: 38px; height: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 12px; background: var(--color-danger-soft); color: var(--color-danger); }
 .apple-order-line-deliver { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 8px; align-items: center; }
