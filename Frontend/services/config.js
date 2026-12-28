@@ -1,9 +1,8 @@
 // Configuración centralizada de la API
-// En desarrollo: usa localhost
-// En producción: usa la variable de entorno VITE_API_URL
+// En desarrollo: usa localhost (o VITE_API_URL si se define)
+// En producción: usa VITE_API_URL o '/api' (proxy same-origin en Cloudflare Pages)
 
-if (import.meta.env.PROD && !import.meta.env.VITE_API_URL) {
-    console.error('Falta VITE_API_URL en la compilación de producción del frontend.');
-}
-
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+export const API_URL = (
+    import.meta.env.VITE_API_URL ||
+    (import.meta.env.PROD ? '/api' : 'http://localhost:3000')
+).replace(/\/+$/, '');
